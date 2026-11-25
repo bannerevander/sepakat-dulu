@@ -1,0 +1,14 @@
+{
+  "name": "sepakat-dulu",
+  "private": true,
+  "packageManager": "pnpm@12.9.1",
+  "scripts": {
+    "dev": "pnpm --filter web dev",
+    "build": "pnpm --filter web build",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "pnpm -r --if-present lint",
+    "test": "pnpm -r --if-present test",
+    "test:db": "node -e \"console.log('test:db belum ada (menunggu migrasi DB)')\"",
+    "test:e2e": "node -e \"console.log('test:e2e belum ada (Playwright menyusul)')\""
+  }
+}
