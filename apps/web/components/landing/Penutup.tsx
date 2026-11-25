@@ -10,14 +10,15 @@ const BATAS_IKON = [BadgeCheck, ClockPlus, ReceiptText];
 export function UntukSiapa() {
   const t = id.untukSiapa;
   return (
-    <section id="untuk-siapa" aria-labelledby="judul-siapa" className="scroll-mt-20 mx-auto max-w-[1200px] px-4 py-20 md:px-6 lg:px-8 lg:py-28">
+    <section id="untuk-siapa" aria-labelledby="judul-siapa" className="scroll-mt-20 bg-surface">
+    <div className="mx-auto max-w-[1200px] px-4 py-20 md:px-6 lg:px-8 lg:py-28">
       <Judul id="judul-siapa" eyebrow={t.eyebrow} judul={t.judul} />
       <Reveal delay={80}>
         <ul className="mt-10 flex flex-wrap gap-2.5">
           {t.sektor.map((s, i) => {
             const Ikon = SEKTOR_IKON[i] ?? Factory;
             return (
-              <li key={s} className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2.5 text-[15px] font-semibold">
+              <li key={s} className="inline-flex items-center gap-2 rounded-full border border-line bg-background px-4 py-2.5 text-[15px] font-semibold">
                 <Ikon className="size-[18px] text-primary" aria-hidden />
                 {s}
               </li>
@@ -29,13 +30,14 @@ export function UntukSiapa() {
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {t.peran.map((p, i) => (
           <Reveal key={p.nama} delay={i * 70} className="h-full">
-            <div className="h-full rounded-[var(--radius-lg)] border border-line bg-surface p-5">
+            <div className="h-full rounded-[var(--radius-lg)] border border-line bg-background p-5">
               <p className="text-[17px] font-bold">{p.nama}</p>
               <p className="mt-1.5 text-[15px] leading-[1.6] text-muted">{p.isi}</p>
             </div>
           </Reveal>
         ))}
       </div>
+    </div>
     </section>
   );
 }
@@ -43,7 +45,7 @@ export function UntukSiapa() {
 export function Batas() {
   const t = id.batas;
   return (
-    <section aria-labelledby="judul-batas" className="border-t border-line bg-surface">
+    <section aria-labelledby="judul-batas" className="border-y border-indigo-100 bg-indigo-50">
       <div className="mx-auto max-w-[1200px] px-4 py-20 md:px-6 lg:px-8 lg:py-24">
         <Judul id="judul-batas" eyebrow={t.eyebrow} judul={t.judul} />
         <div className="mt-10 grid gap-8 md:grid-cols-3">
@@ -88,7 +90,7 @@ function CincinDetak({ className = "" }: { className?: string }) {
 export function CtaAkhir() {
   const t = id.ctaAkhir;
   return (
-    <section aria-labelledby="judul-cta" className="px-4 pb-20 md:px-6 lg:px-8">
+    <section aria-labelledby="judul-cta" className="bg-surface px-4 py-20 md:px-6 lg:px-8">
       <Reveal>
         <div className="relative mx-auto max-w-[1200px] overflow-hidden rounded-[28px] bg-indigo-900 px-6 py-16 text-center sm:px-12 lg:py-20">
           <CincinDetak className="absolute -left-24 -top-24 size-[360px] text-indigo-700" />
@@ -116,7 +118,7 @@ export function Kaki() {
   const t = id.kaki;
   const n = id.nav;
   return (
-    <footer className="border-t border-line bg-surface">
+    <footer className="border-t border-line bg-background">
       <div className="mx-auto grid max-w-[1200px] gap-10 px-4 py-14 md:grid-cols-[1.4fr_1fr_1fr] md:px-6 lg:px-8">
         <div>
           <Merek />

@@ -83,7 +83,8 @@ export function CobaSendiri() {
   const Ikon = g.ikon;
 
   return (
-    <section id="coba" aria-labelledby="judul-coba" className="scroll-mt-20 mx-auto max-w-[1200px] px-4 py-20 md:px-6 lg:px-8 lg:py-28">
+    <section id="coba" aria-labelledby="judul-coba" className="scroll-mt-20 border-b border-jingga-100 bg-[linear-gradient(180deg,var(--jingga-50),#FFFBF7)]">
+      <div className="mx-auto max-w-[1200px] px-4 py-20 md:px-6 lg:px-8 lg:py-28">
       <div className="grid items-center gap-12 lg:grid-cols-[1fr_minmax(0,460px)] lg:gap-16">
         <div>
           <Judul id="judul-coba" eyebrow={t.eyebrow} judul={t.judul} sub={t.sub} />
@@ -173,6 +174,7 @@ export function CobaSendiri() {
             </div>
           </div>
         </Reveal>
+      </div>
       </div>
     </section>
   );

@@ -64,8 +64,9 @@ export function HeroVisual() {
     let batal = false;
     const c = kanvas.current;
     if (!c) return;
-    muatAdegan()
-      .then((mod) => {
+    // Label hari digambar di kanvas, jadi tunggu font siap dulu.
+    Promise.all([muatAdegan(), document.fonts.ready])
+      .then(([mod]) => {
         if (batal || !mod) return;
         try {
           const fontFamily = getComputedStyle(document.body).fontFamily;
@@ -171,7 +172,9 @@ export function HeroVisual() {
       <p className="sr-only">{t.deskripsiVisual}</p>
 
       {/* lantai lembut di bawah objek */}
-      <div aria-hidden className="absolute inset-x-[12%] bottom-[6%] h-[12%] rounded-[50%] bg-[radial-gradient(closest-side,rgb(33_53_136/0.16),transparent)]" />
+      {!mode3d && (
+        <div aria-hidden className="absolute inset-x-[12%] bottom-[6%] h-[12%] rounded-[50%] bg-[radial-gradient(closest-side,rgb(33_53_136/0.16),transparent)]" />
+      )}
 
       <canvas
         ref={kanvas}
@@ -192,7 +195,7 @@ export function HeroVisual() {
       )}
 
       {/* Kartu cerita: mengikuti fase adegan, bergeser sedikit mengikuti kursor */}
-      <div aria-hidden className="kartu-parallax pointer-events-none absolute left-[-2%] top-[60%] w-[min(270px,52%)] [--dx:16px] [--dy:12px]">
+      <div aria-hidden className={`kartu-parallax pointer-events-none absolute w-[min(270px,64%)] sm:w-[min(270px,48%)] [--dx:16px] [--dy:12px] left-0 top-[2%] ${mode3d ? "sm:left-[-3%] sm:top-[4%]" : "sm:left-[-2%] sm:top-[60%]"}`}>
         <div className="anim-naik rounded-[18px] border border-line bg-surface/95 p-3.5 shadow-[var(--shadow-float)] [animation-delay:450ms]">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-foreground">
@@ -224,7 +227,7 @@ export function HeroVisual() {
 
       <div
         aria-hidden
-        className={`kartu-parallax pointer-events-none absolute bottom-[4%] right-[-2%] w-[min(240px,46%)] transition-[opacity,translate] duration-500 ease-[var(--ease-emphasized)] [--dx:-12px] [--dy:10px] ${
+        className={`kartu-parallax pointer-events-none absolute w-[min(240px,50%)] sm:w-[min(240px,42%)] transition-[opacity,translate] bottom-[-7%] right-[4%] ${mode3d ? "" : "sm:bottom-[4%] sm:right-[-2%]"} duration-500 ease-[var(--ease-emphasized)] [--dx:-12px] [--dy:10px] ${
           sudahKunci ? "opacity-100" : "translate-y-3 opacity-0"
         }`}
       >
