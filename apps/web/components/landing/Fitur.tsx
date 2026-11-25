@@ -23,7 +23,7 @@ function Kartu({ ikon, nama, isi, className = "", children, delay = 0 }: { ikon:
 
 export function Fitur() {
   return (
-    <section id="fitur" aria-labelledby="judul-fitur" className="scroll-mt-20 border-y border-line bg-surface/60">
+    <section id="fitur" aria-labelledby="judul-fitur" className="scroll-mt-20 border-b border-line bg-background">
       <div className="mx-auto max-w-[1200px] px-4 py-20 md:px-6 lg:px-8 lg:py-28">
         <Judul id="judul-fitur" eyebrow={t.eyebrow} judul={t.judul} />
         <div className="mt-12 grid gap-4 lg:grid-cols-6">
