@@ -1,0 +1,254 @@
+{
+  "meta": {
+    "nama": "Sepakat Dulu",
+    "judul": "Sepakat Dulu — Uji janji produksi sebelum disanggupi",
+    "deskripsi": "Untuk UMKM produksi berbasis pesanan: uji janji dengan 1 hari apes, cari jalan aman tanpa lembur mendadak, lalu kunci kesepakatan dengan bukti yang ketahuan kalau diubah."
+  },
+  "umum": {
+    "dataSimulasi": "Data simulasi",
+    "lewatiKeIsi": "Lewati ke isi utama",
+    "tas": "tas"
+  },
+  "nav": {
+    "label": "Navigasi utama",
+    "beranda": "Sepakat Dulu, ke beranda",
+    "caraKerja": "Cara kerja",
+    "coba": "Coba sendiri",
+    "fitur": "Fitur",
+    "untukSiapa": "Untuk siapa",
+    "cta": "Coba sekarang",
+    "bukaMenu": "Buka menu",
+    "tutupMenu": "Tutup menu"
+  },
+  "hero": {
+    "eyebrow": "Untuk UMKM produksi berbasis pesanan",
+    "judul1": "Uji dulu,",
+    "judul2": "baru sepakat.",
+    "sub": "Sebelum menyanggupi tenggat, Sepakat Dulu menguji janji produksi dengan satu hari apes. Kalau rawan, sistem mencarikan jalan aman tanpa lembur mendadak, lalu mengunci kesepakatan dengan bukti yang ketahuan kalau diubah.",
+    "ctaUtama": "Coba sekarang",
+    "ctaKedua": "Lihat cara kerja",
+    "bukti1": "Tanpa daftar",
+    "bukti2": "Hasil seketika di HP",
+    "bukti3": "Lembur tetap di bawah batas hukum",
+    "jeda": "Jeda animasi",
+    "putar": "Putar animasi",
+    "deskripsiVisual": "Ilustrasi: stopwatch Sepakat Dulu menguji janji 500 tas. Satu hari apes membuat Kamis rawan, satu paket dipindah ke Jumat, lalu janji terkunci.",
+    "kartuUji": "Uji Hari Apes",
+    "kartuUjiPesanan": "500 tas · tenggat Kamis",
+    "fase": {
+      "uji": "Menguji dengan 1 hari apes…",
+      "apes": "Rawan · Kamis siap 360 dari 400",
+      "cari": "Jalan aman: geser 40 tas ke Jumat",
+      "kunci": "Aman · janji terkunci"
+    },
+    "kartuBukti": "Bukti Sepakat",
+    "kartuBuktiSidik": "Sidik jari",
+    "kartuBuktiUtuh": "Isi utuh",
+    "kartuLain": "Pesanan lain tetap aman"
+  },
+  "masalah": {
+    "eyebrow": "Masalahnya nyata",
+    "judul": "Janji produksi sering disanggupi tanpa dihitung.",
+    "sub": "Akibatnya pesanan terlambat, pekerja lembur mendadak, dan janji ke pelanggan lain ikut tergeser. Tiga kasus publik yang sudah kami periksa:",
+    "kasus": [
+      {
+        "angka": "18 dari 29",
+        "kalimat": "18 dari 29 pesanan buku sekolah pada Juni–Agustus 2018 selesai melewati tenggat.",
+        "tempat": "CV Arya Duta, Depok (percetakan)",
+        "sumber": "Praditya (2021), SIJIE 2(1)",
+        "url": "https://jim.unindra.ac.id/index.php/sijie/article/download/576/365"
+      },
+      {
+        "angka": "12 dari 12",
+        "kalimat": "Analisis kapasitas menunjukkan kebutuhan waktu jahit melampaui waktu tersedia pada seluruh 12 periode yang dikaji; pesanan seragam kerap terlambat.",
+        "tempat": "Konveksi HIA, Galang, Deli Serdang",
+        "sumber": "Al Fiqih, Arfah & Harahap (2025), Jurnal ARTI 20(2)",
+        "url": "https://ejurnal.sttdumai.ac.id/index.php/arti/article/download/1724/710/8204"
+      },
+      {
+        "angka": "418 siswa",
+        "kalimat": "Menurut Orbit, 418 siswa baru mengikuti hari pertama MPLS (13 Juli 2026) dengan seragam SMP karena seragam SMA belum selesai.",
+        "tempat": "SMAN 4 Medan",
+        "sumber": "Orbit, 14 Juli 2026 — penyebab keterlambatan tidak dirinci; contoh dampak bagi pembeli",
+        "url": "https://orbitdigitaldaily.com/hari-pertama-sekolah-siswa-baru-sman-4-medan-masih-berseragam-smp/"
+      }
+    ],
+    "bukaSumber": "Buka sumber"
+  },
+  "caraKerja": {
+    "eyebrow": "Cara kerja",
+    "judul": "Satu siklus, empat langkah.",
+    "sub": "Setiap janji melewati siklus yang sama, sebelum dan sesudah disepakati.",
+    "langkah": [
+      {
+        "kode": "UJI",
+        "nama": "Uji Hari Apes",
+        "isi": "Menguji apakah janji tetap terpenuhi walau satu tahap kehilangan kapasitas selama satu hari.",
+        "contoh": "Kamis: siap 400 kalau lancar, 360 kalau ada hari apes."
+      },
+      {
+        "kode": "CARI",
+        "nama": "Jalan Aman",
+        "isi": "Kalau rawan, mesin mencari perubahan terkecil yang aman. Setiap perubahan punya pemilik yang jelas.",
+        "contoh": "Geser 40 tas ke Jumat · yang bertindak: pembeli."
+      },
+      {
+        "kode": "KUNCI",
+        "nama": "Kunci Janji",
+        "isi": "Kapasitas dikunci tanpa menggeser pesanan lain, lalu terbit Bukti Sepakat yang ketahuan kalau diubah.",
+        "contoh": "Sidik jari 7F3A9C21 · rantai utuh."
+      },
+      {
+        "kode": "BELAJAR",
+        "nama": "Lapor Harian",
+        "isi": "Hasil nyata tiap hari dipakai untuk menyarankan besar hari apes yang lebih tepat. Manusia yang memutuskan.",
+        "contoh": "Saran: jahit −60 pcs, dari 12 hari data."
+      }
+    ]
+  },
+  "coba": {
+    "eyebrow": "Coba sendiri",
+    "judul": "Rasakan dalam 10 detik.",
+    "sub": "Geser jumlah yang Anda janjikan untuk Kamis. Mesin langsung menguji dengan satu hari apes dan memberi tahu apakah janji itu aman.",
+    "catatan": "Contoh konveksi: pesanan 500 tas, tahap jahit 140 · 140 · 120 tas per hari, hari apes membuat satu hari kurang 40 tas.",
+    "pertanyaan": "Pesanan 500 tas. Berapa yang Anda janjikan siap Kamis sore?",
+    "kurangi": "Kurangi 20 tas",
+    "tambah": "Tambah 20 tas",
+    "geser": "Jumlah siap Kamis",
+    "zonaAman": "Aman",
+    "zonaRawan": "Rawan",
+    "zonaKurang": "Waktunya tidak cukup",
+    "sisa": "Sisa diserahkan Jumat sore",
+    "status": {
+      "aman": {
+        "judul": "Aman",
+        "isi": "{n} tas siap Kamis walau ada 1 hari apes."
+      },
+      "rawan": {
+        "judul": "Rawan",
+        "isi": "{n} tas siap Kamis kalau lancar. Kalau ada 1 hari apes, yang siap 360."
+      },
+      "kurang": {
+        "judul": "Waktunya tidak cukup",
+        "isi": "Kamis paling banyak 400 tas meski lancar. Kurang {k} tas."
+      }
+    }
+  },
+  "fitur": {
+    "eyebrow": "Fitur",
+    "judul": "Dibuat untuk kerja layak, bukan sekadar tepat waktu.",
+    "item": {
+      "lembur": {
+        "nama": "Pagar lembur",
+        "isi": "Batas 4 jam per hari dan 18 jam per minggu (PP 35/2021) tidak bisa dinaikkan. Lembur hanya muncul sebagai pilihan tercatat yang disetujui kepala produksi.",
+        "meter": "Lembur tercatat minggu ini",
+        "batas": "dari batas bengkel 10 jam"
+      },
+      "gerbang": {
+        "nama": "Gerbang kepala produksi",
+        "isi": "Penawaran baru bisa dibagikan setelah kapasitasnya disahkan orang yang paling tahu lantai produksi.",
+        "alasan": "Kapasitas Jahit Kamis belum disahkan kepala produksi.",
+        "tombol": "Bagikan ke pembeli",
+        "sah": "Disahkan kepala produksi"
+      },
+      "pembeli": {
+        "nama": "Simulasi di HP pembeli",
+        "isi": "Pembeli membuka tautan dari WhatsApp tanpa akun, menjawab kebutuhan minimum dulu, lalu mencoba sendiri jadwal yang aman.",
+        "pilihan": "Pilihan A",
+        "jadwal": "360 Kamis + 140 Jumat · Rp0",
+        "aman": "Aman",
+        "kirim": "Kirim pilihan ke bengkel"
+      },
+      "bukti": {
+        "nama": "Bukti Sepakat",
+        "isi": "Kuitansi digital dengan sidik jari dan tanda tangan. Pindai QR untuk memastikan isinya tidak berubah diam-diam.",
+        "utuh": "Isi Bukti Sepakat utuh",
+        "baris": [
+          [
+            "Kamis, 3 Des · 16.00 WIB",
+            "360 tas"
+          ],
+          [
+            "Jumat, 4 Des · 16.00 WIB",
+            "140 tas"
+          ]
+        ],
+        "sidik": "Sidik jari",
+        "periksa": "Tanda tangan pemasok sah · rantai utuh"
+      },
+      "mitra": {
+        "nama": "Bagi ke mitra",
+        "isi": "Kalau kapasitas sendiri tidak cukup, sebagian pesanan bisa dikerjakan bengkel lain daripada memaksa lembur.",
+        "anda": "Bengkel Anda · 360 tas",
+        "mitra": "Mitra · 140 tas"
+      },
+      "lain": {
+        "nama": "Pesanan lain terlindungi",
+        "isi": "Mengunci janji baru tidak pernah menggeser jatah pelanggan lain. Setiap konfirmasi diperiksa ulang di server.",
+        "label": "pesanan lain tetap aman"
+      }
+    }
+  },
+  "untukSiapa": {
+    "eyebrow": "Untuk siapa",
+    "judul": "Untuk bengkel yang bekerja berdasarkan pesanan.",
+    "sektor": [
+      "Konveksi & merchandise",
+      "Percetakan & kemasan",
+      "Mebel modular",
+      "Fabrikasi logam kecil",
+      "Bakery pesanan"
+    ],
+    "peranJudul": "Setiap pihak melihat yang ia butuhkan",
+    "peran": [
+      {
+        "nama": "Pemilik",
+        "isi": "Menjawab permintaan dengan cepat dan benar."
+      },
+      {
+        "nama": "Kepala produksi",
+        "isi": "Mengesahkan kapasitas dan menyetujui lembur."
+      },
+      {
+        "nama": "Pembeli",
+        "isi": "Tahu yang pasti siap, kapan, dengan syarat apa. Tanpa akun."
+      },
+      {
+        "nama": "Pemeriksa",
+        "isi": "Memindai QR untuk memastikan kesepakatan utuh."
+      }
+    ]
+  },
+  "batas": {
+    "eyebrow": "Batas yang kami jaga",
+    "judul": "Jujur soal apa yang dilakukan sistem.",
+    "item": [
+      {
+        "nama": "Tanpa AI untuk keputusan janji",
+        "isi": "Mesin menguji skenario hari apes yang disahkan kepala produksi. Hasilnya bisa diperiksa baris demi baris."
+      },
+      {
+        "nama": "Lembur tidak dilarang",
+        "isi": "Lembur dibuat terlihat, dibatasi, dan disetujui sebelum dijanjikan, bukan tekanan diam-diam."
+      },
+      {
+        "nama": "Bukti, bukan sulap",
+        "isi": "Bukti Sepakat melindungi dari perubahan diam-diam di basis data. Ini bukan bukti barang sudah diterima."
+      }
+    ]
+  },
+  "ctaAkhir": {
+    "judul": "Uji janji berikutnya sebelum disanggupi.",
+    "sub": "Coba dengan data contoh. Tidak perlu daftar.",
+    "tombol": "Coba sekarang"
+  },
+  "kaki": {
+    "tagline": "Uji dulu, baru sepakat.",
+    "produk": "Produk",
+    "proyek": "Proyek",
+    "lomba": "SEVENT X 2026 · Kategori Website",
+    "sdg": "SDG 8 · Pekerjaan layak dan pertumbuhan ekonomi",
+    "catatan": "Angka contoh di situs ini adalah data simulasi, kecuali disebut lain.",
+    "hak": "© 2026 Tim Sepakat Dulu"
+  }
+}
