@@ -1,15 +1,14 @@
 import "server-only";
-import { db } from "@/server/db";
+import { WORKSPACE_DEMO } from "@/server/demo/sesi";
+import type { Tx } from "@/server/konfirmasi/workspace";
 import type { KotakMasukDemo } from "./kontrak-kotak-masuk";
 
-export const WORKSPACE_DEMO = "20000000-0000-4000-8000-000000000001";
+export { WORKSPACE_DEMO };
 
 // Hanya pesanan simulasi yang menjadi bagian dari alur demo publik.
 const KODE_SEED = ["k-demo", "sma-cendana", "desa-sunggal", "toko-pelita"];
 
-export async function bacaKotakMasukDemo(workspace: string | null, idPermintaan: string[]): Promise<KotakMasukDemo | null> {
-  if (workspace !== "demo") return null;
-  const sql = db();
+export async function bacaKotakMasukDemo(sql: Tx, workspace: string, idPermintaan: string[]): Promise<KotakMasukDemo> {
   const [hasil] = await sql<KotakMasukDemo[]>`
     with kode_seed as (
       select kode, urutan from jsonb_array_elements_text(${sql.json(KODE_SEED)})
@@ -21,17 +20,17 @@ export async function bacaKotakMasukDemo(workspace: string | null, idPermintaan:
     cross join lateral (
       select jsonb_agg(jsonb_build_object(
         'id', p.id, 'kode', p.kode, 'label', p.label_pembeli, 'produk', p.keluarga_produk,
-        'jumlah', p.jumlah_total, 'status', p.status, 'statusPenawaran', n.status,
+        'jumlah', p.jumlah_total, 'status', p.status, 'statusPenawaran', n.status, 'idPenawaran', n.id,
         'tanggalWajib', n.permintaan -> 'tenggat' -> -1 ->> 'tanggal'
-      ) order by seed.urutan) as daftar
+      ) order by seed.urutan nulls last, p.dibuat_pada desc, p.id) as daftar
       from public.pesanan p
-      join kode_seed seed on seed.kode = p.kode
+      left join kode_seed seed on seed.kode = p.kode
       left join lateral (
-        select n.status, n.permintaan from public.penawaran n
+        select n.id, n.status, n.permintaan from public.penawaran n
         where n.workspace_id = p.workspace_id and n.pesanan_id = p.id
         order by n.versi desc limit 1
       ) n on true
-      where p.workspace_id = w.id
+      where p.workspace_id = w.id and p.kode not like 'riwayat-demo-%'
     ) pesanan
     cross join lateral (
       select jsonb_agg(jsonb_build_object(
@@ -39,11 +38,12 @@ export async function bacaKotakMasukDemo(workspace: string | null, idPermintaan:
         'tanggalWajib', to_char(r.tanggal_wajib, 'YYYY-MM-DD'), 'catatan', r.catatan
       ) order by r.dibuat_pada desc, r.id) as daftar
       from public.permintaan_masuk r
-      where r.workspace_id = w.id and r.status = 'baru' and r.id in (
+      join public.workspaces asal on asal.id = r.workspace_id and asal.demo and asal.sesi_demo_id is null
+      where r.workspace_id = ${WORKSPACE_DEMO} and r.status = 'baru' and r.id in (
         select id::uuid from jsonb_array_elements_text(${sql.json(idPermintaan)}) as daftar(id)
       )
     ) permintaan
-    where w.id = ${WORKSPACE_DEMO}::uuid and w.demo and w.sesi_demo_id is null
+    where w.id = ${workspace} and w.demo and w.sesi_demo_id is not null
   `;
-  return hasil ?? null;
+  return hasil ?? { pesanan: [], permintaan: [] };
 }

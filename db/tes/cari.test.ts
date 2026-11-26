@@ -11,8 +11,11 @@ import type { ResponsKotakMasuk } from "@/server/data/kontrak-kotak-masuk";
 import { WORKSPACE_DEMO } from "@/server/data/kotak-masuk";
 import { bacaBengkel } from "@/server/data/pencarian-bengkel";
 import { profil } from "@/server/data/profil-publik";
+import { salinDemo } from "@/server/demo/salin";
+import { COOKIE_SESI_DEMO } from "@/server/demo/sesi";
 
 let sql: postgres.Sql;
+let sesi: string;
 const cookie = new Map<string, string>();
 const tulisCookie = vi.fn((key: string, isi: string) => cookie.set(key, isi));
 
@@ -26,8 +29,9 @@ vi.mock("next/headers", () => ({
   }),
 }));
 
-beforeAll(() => {
+beforeAll(async () => {
   sql = postgres(process.env.TEST_DATABASE_URL!, { prepare: false, connect_timeout: 5 });
+  ({ sesi } = await sql.begin(salinDemo));
 });
 afterEach(() => {
   cookie.clear();
@@ -42,13 +46,16 @@ const kebutuhan = { produk: "tas", kota: "", jumlah: 400, hari: 3 } as const;
 const formulir = { ...kebutuhan, label: " Panitia uji ", kontak: "+62 812-3456-7890", catatan: "a".repeat(280) };
 
 async function kotak(workspace = "demo", akses?: string) {
-  const headers = akses ? { cookie: `${COOKIE_KOTAK_MASUK}=${akses}` } : undefined;
+  const cookies = [`${COOKIE_SESI_DEMO}=${sesi}.${tandaLaju("sesi-demo", sesi)}`];
+  if (akses) cookies.push(`${COOKIE_KOTAK_MASUK}=${akses}`);
+  const headers = { cookie: cookies.join("; ") };
   const r = await GET(new NextRequest(`http://localhost/api/kotak-masuk?workspace=${workspace}`, { headers }));
   expect(r.headers.get("cache-control")).toBe("private, no-store");
   return { status: r.status, isi: await r.json() as ResponsKotakMasuk };
 }
 
-it("membaca pesanan seed dari koneksi baru tanpa cookie", async () => {
+it("membaca pesanan yang disalin dari seed tanpa cookie permintaan", async () => {
+  vi.stubEnv("RATE_LIMIT_SECRET", randomBytes(32).toString("hex"));
   const hasil = await kotak();
   expect(hasil.status).toBe(200);
   expect(hasil.isi).toMatchObject({
@@ -147,7 +154,9 @@ describe("Batas laju PostgreSQL", () => {
     expect(await a.ambil("kontak/6281234567890", 1, 60_000, 100)).toBe(true);
     expect(await b.ambil("kontak/6281234567890", 1, 60_000, 100)).toBe(true);
     expect(await b.ambil("kontak/6281234567890", 1, 60_000, 101)).toBe(false);
-    expect(await sql`select kunci from public.batas_laju order by kunci`).toEqual([
+    expect(await sql`select kunci from public.batas_laju where kunci in (
+      ${tandaLaju("kuota", kunci)}, ${tandaLaju("kuota", "kontak/6281234567890")}
+    ) order by kunci`).toEqual([
       { kunci: tandaLaju("kuota", kunci) },
       { kunci: tandaLaju("kuota", "kontak/6281234567890") },
     ].sort((x, y) => x.kunci.localeCompare(y.kunci)));
@@ -219,9 +228,9 @@ describe("Permintaan dan Kotak Masuk demo", () => {
       expect((await bacaBengkel(kebutuhan)).map((b) => b.slug)).toEqual([binjai]);
       expect(await kirimPermintaan(medan, formulir)).toEqual({ ok: false, galat: ["PRODUK"] });
       await sql`update public.workspaces set sesi_demo_id = gen_random_uuid() where id = ${WORKSPACE_DEMO}`;
-      expect((await kotak()).status).toBe(403);
+      expect((await kotak()).status).toBe(200);
       await sql`update public.workspaces set sesi_demo_id = null, demo = false where id = ${WORKSPACE_DEMO}`;
-      expect((await kotak()).status).toBe(403);
+      expect((await kotak()).status).toBe(200);
     } finally {
       await sql`update public.workspaces set sesi_demo_id = null, demo = true where id = ${WORKSPACE_DEMO}`;
       await sql`update public.profil_publik set tampil = true where slug = ${medan}`;

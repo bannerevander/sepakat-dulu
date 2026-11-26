@@ -52,14 +52,12 @@ afterAll(async () => {
   }
 });
 
-// Salin angka seed ke minggu mendatang agar tes tetap berlaku setelah tanggal lomba.
+// Pakai tanggal tetap kalender demo agar tes tetap berlaku setelah tanggal lomba.
 // Semua mutasi skenario memakai workspace milik tes sendiri.
 async function fixture() {
   const ws = randomUUID(),
     seed = "20000000-0000-4000-8000-000000000001";
-  const [hari] =
-    await sql`select (date_trunc('week',current_date)+interval '14 days')::date::text as awal`;
-  const awal = String(hari.awal);
+  const awal = "2026-11-30";
   await sql.begin(async (tx) => {
     await tx`insert into workspaces(id,nama,template_id,versi_template,demo)
       select ${ws},'Uji konfirmasi',template_id,versi_template,true from workspaces where id=${seed}`;
@@ -322,7 +320,7 @@ it("revisi hanya mengganti reservasi sejak hari ini dan mempertahankan komitmen 
   const lama = await konfirmasi(sql, awal.id, null, randomUUID(), x.r);
   const [masaLalu] =
     await sql`insert into alokasi(workspace_id,pesanan_id,kesepakatan_id,tahap_id,tanggal,jenis,jumlah)
-    select ${f.ws},${awal.pesanan},${lama.idKesepakatan},id,current_date-2,'normal',1
+    select ${f.ws},${awal.pesanan},${lama.idKesepakatan},id,date '2026-11-25','normal',1
     from tahap where workspace_id=${f.ws} and urutan=1 returning id`;
   const [revisi] =
     await sql`insert into penawaran(workspace_id,pesanan_id,versi,permintaan,versi_template,prasyarat_pada)
