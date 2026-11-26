@@ -9,6 +9,9 @@
     "lint": "pnpm -r --if-present lint",
     "test": "pnpm -r --if-present test",
     "test:db": "node -e \"console.log('test:db belum ada (menunggu migrasi DB)')\"",
-    "test:e2e": "node -e \"console.log('test:e2e belum ada (Playwright menyusul)')\""
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1"
   }
 }
