@@ -1,6 +1,9 @@
 import "server-only";
 import { setTimeout as tunda } from "node:timers/promises";
-import { cari, profil } from "@/lib/cari/bengkel";
+import { cari } from "@/lib/cari/bengkel";
+import { bacaBengkel } from "@/server/data/pencarian-bengkel";
+import { simpanPermintaan } from "@/server/data/permintaan-masuk";
+import { profil } from "@/server/data/profil-publik";
 import type { PenyimpanLaju } from "./batas-laju";
 import { periksaKebutuhan, periksaPermintaan, slugPublik } from "./validasi";
 
@@ -22,19 +25,26 @@ export async function cariTerbatas(laju: PenyimpanLaju, ip: string, masukan: unk
   // Kota tidak membedakan kuota karena profil yang sama bisa muncul di semua kota.
   if (!await laju.ambil(["variasi", ip, produk, hari].join("/"), VARIASI_JUMLAH, SEHARI, jumlah)) return terlaluSering();
   const mulai = performance.now();
-  const hasil = cari(k.nilai);
+  const hasil = cari(k.nilai, await bacaBengkel(k.nilai));
   // Samarkan beda waktu jalur mesin yang singkat, termasuk hasil kosong.
   const sisa = 100 - (performance.now() - mulai);
   if (sisa > 0) await tunda(Math.ceil(sisa));
   return { ok: true, hasil } as const;
 }
 
-export async function mintaTerbatas(laju: PenyimpanLaju, ip: string, slug: unknown, masukan: unknown) {
+export async function mintaTerbatas(
+  laju: PenyimpanLaju, ip: string, slug: unknown, masukan: unknown,
+  beriAksesDemo?: (id: string) => Promise<void>,
+) {
   if (!await laju.ambil("minta/" + ip, 20, SEPULUH_MENIT)) return terlaluSering();
   const s = slugPublik.safeParse(slug);
-  const r = periksaPermintaan(masukan, s.success ? profil(s.data) : null);
+  const r = periksaPermintaan(masukan, s.success ? await profil(s.data) : null);
   if (r.jenis === "galat") return { ok: false, galat: r.galat } as const;
-  if (r.jenis === "sah" && !await laju.ambil("kontak/" + r.nilai.kontak, 5, SEHARI)) return terlaluSering();
-  // shortcut: kotak masuk demo dikelola UI. Simpan hanya permintaan sah saat DB terhubung.
+  if (r.jenis === "jebakan") return { ok: true } as const;
+  if (!s.success) return { ok: false, galat: ["PRODUK"] } as const;
+  if (!await laju.ambil("kontak/" + r.nilai.kontak, 5, SEHARI)) return terlaluSering();
+  const baris = await simpanPermintaan(s.data, r.nilai);
+  if (!baris) return { ok: false, galat: ["PRODUK"] } as const;
+  if (baris.demo) await beriAksesDemo?.(baris.id);
   return { ok: true } as const;
 }
