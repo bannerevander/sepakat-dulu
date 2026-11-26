@@ -36,7 +36,7 @@ export function MintaPenawaran({ slug, nama, produk: daftarProduk }: { slug: str
     mulai(async () => {
       try {
         const r = await kirimPermintaan(slug, { produk, jumlah: Number(jumlah), hari, label, kontak, catatan, situs });
-        if (!r.ok) return setGalat(r.galat.map((g) => t.galat[g]));
+        if (!r.ok) return setGalat("kode" in r ? [t.galat.TERLALU_SERING] : r.galat.map((g) => t.galat[g]));
         setGalat([]);
         setTerkirim(true);
         if (demoKotak) ubahDemo({ permintaan: { label: label.trim(), produk, jumlah: Number(jumlah), hari } });

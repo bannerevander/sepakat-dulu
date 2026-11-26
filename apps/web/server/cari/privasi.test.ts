@@ -95,7 +95,7 @@ describe("Batas laju bergulir", () => {
 
   it("membatasi variasi jumlah lintas filter kota, pencarian jumlah sama tetap tersedia", async () => {
     const laju = new LajuMemori();
-    for (const jumlah of [300, 350, 400, 450, 500, 400]) {
+    for (const jumlah of [300, 320, 340, 360, 380, 400, 420, 440, 460, 480, 400]) {
       expect((await cariTerbatas(laju, "a", { ...kebutuhan, jumlah })).ok).toBe(true);
     }
     expect(await cariTerbatas(laju, "a", { ...kebutuhan, jumlah: 550, kota: "Medan" })).toEqual(terbatas);
