@@ -9,6 +9,7 @@ export {
   kunciMingguSenin,
   parseTanggalLokal,
 } from "./kalender";
+export { sarankanDelta, validasiInputSarankanDelta } from "./sarankanDelta";
 export { hitungSidikJariInput, kanonikalisasiJson, sha256Hex } from "./sidikJari";
 export { ujiJanji } from "./ujiJanji";
 export {
@@ -19,14 +20,19 @@ export {
 
 export {
   GalatValidasiMesin,
+  MINIMUM_HARI_SARAN_DELTA,
+  PERSENTIL_SARAN_DELTA,
   PROFIL_YURISDIKSI_ID,
   type AlasanDitahan,
   type AturanSerah,
   type BarisKartuBukti,
   type BatasLemburYurisdiksi,
   type BatasWaktuTenggat,
+  type CatatanLaporHarian,
+  type DasarHasilSarankanDelta,
   type HasilHitungSiap,
   type HasilJalanAman,
+  type HasilSarankanDelta,
   type HasilTanggalSemuaSiap,
   type HasilUjiBatasAtas,
   type HasilUjiJanji,
@@ -36,6 +42,7 @@ export {
   type InfoTahapPembatas,
   type InputHitungSiap,
   type InputMesin,
+  type InputSarankanDelta,
   type JadwalReservasi,
   type JenisHari,
   type KartuBuktiHitungan,
@@ -51,11 +58,13 @@ export {
   type PemilikTindakan,
   type PenempatanLemburSel,
   type ProfilYurisdiksi,
+  type RentangTanggal,
   type ReservasiTahap,
   type RincianTuas,
   type SkenarioHariApes,
   type SlotHari,
   type StatusJalanAman,
+  type StatusSaranDelta,
   type StatusUjiJanji,
   type Tahap,
   type TanggalLokal,
