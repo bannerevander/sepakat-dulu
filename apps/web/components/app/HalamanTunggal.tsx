@@ -4,11 +4,12 @@ import { CirclePause } from "lucide-react";
 import id from "@/i18n/id.json";
 
 /** Kerangka halaman tanpa akun (pembeli, pekerja, galat): satu kolom 480 px di tengah (design.md §6.1). */
-export function HalamanTunggal({ judul, sub, children }: { judul: string; sub?: string; children: ReactNode }) {
+export function HalamanTunggal({ judul, sub, children, lebar = false }: { judul: string; sub?: string; children: ReactNode; lebar?: boolean }) {
+  const maks = lebar ? "max-w-[720px]" : "max-w-[480px]";
   return (
     <div className="min-h-dvh bg-background">
       <header className="border-b border-line bg-surface">
-        <div className="mx-auto flex max-w-[480px] items-center gap-3 px-4 py-3">
+        <div className={`mx-auto flex ${maks} items-center gap-3 px-4 py-3`}>
           <Image src="/brand/logo.png" alt="" width={36} height={36} className="size-9" priority />
           <div>
             <p className="text-[16px] font-bold leading-5">{judul}</p>
@@ -16,7 +17,7 @@ export function HalamanTunggal({ judul, sub, children }: { judul: string; sub?: 
           </div>
         </div>
       </header>
-      <main id="isi" className="mx-auto grid max-w-[480px] gap-4 px-4 py-6">
+      <main id="isi" className={`mx-auto grid ${maks} gap-4 px-4 py-6`}>
         {children}
       </main>
     </div>

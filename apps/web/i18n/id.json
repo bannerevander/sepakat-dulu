@@ -18,7 +18,8 @@
     "untukSiapa": "Untuk siapa",
     "cta": "Coba demo",
     "bukaMenu": "Buka menu",
-    "tutupMenu": "Tutup menu"
+    "tutupMenu": "Tutup menu",
+    "cari": "Cari bengkel"
   },
   "hero": {
     "eyebrow": "Untuk UMKM produksi berbasis pesanan",
@@ -44,7 +45,8 @@
     "kartuBukti": "Bukti Sepakat",
     "kartuBuktiSidik": "Sidik jari",
     "kartuBuktiUtuh": "Isi utuh",
-    "kartuLain": "Pesanan lain tetap aman"
+    "kartuLain": "Pesanan lain tetap aman",
+    "ctaPembeli": "Anda pembeli? Cari bengkel yang sanggup"
   },
   "masalah": {
     "eyebrow": "Masalahnya nyata",
@@ -274,7 +276,9 @@
       "mitra": "Mitra",
       "pengaturan": "Pengaturan produksi",
       "mulai": "Siapkan usaha baru",
-      "catat": "Catat pesanan"
+      "catat": "Catat pesanan",
+      "cari": "Cari bengkel",
+      "profil": "Profil publik"
     },
     "usaha": "Konveksi Medan-A",
     "kotak": {
@@ -295,7 +299,9 @@
       "panduanIsi": "Buka pesanan 500 tas, tekan Uji Hari Apes, lalu ikuti cara supaya aman.",
       "panduanTombol": "Buka pesanan 500 tas",
       "periksaData": "Periksa data produksi",
-      "lihatDasbor": "Lihat dasbor lengkap"
+      "lihatDasbor": "Lihat dasbor lengkap",
+      "catatUji": "catat dan uji",
+      "wajibAda": "wajib ada {t}"
     },
     "status": {
       "aman": "Aman",
@@ -306,7 +312,8 @@
       "menungguPembeli": "Menunggu pembeli",
       "diterima": "Pilihan diterima",
       "terkunci": "Janji terkunci",
-      "belumDiuji": "Belum diuji"
+      "belumDiuji": "Belum diuji",
+      "permintaan": "Permintaan baru"
     },
     "pesanan": {
       "kembali": "Kotak Masuk",
@@ -512,7 +519,8 @@
         "dasbor": "Janji ditepati, lembur tercatat, pesanan lain tetap aman.",
         "mitra": "Catat tawaran kapasitas dari bengkel lain.",
         "mulai": "Wizard 3 langkah untuk usaha yang baru mendaftar.",
-        "catat": "Catat permintaan baru lalu uji langsung dengan mesin."
+        "catat": "Catat permintaan baru lalu uji langsung dengan mesin.",
+        "profil": "Atur tampilan bengkel di pencarian pembeli."
       }
     },
     "catat": {
@@ -800,6 +808,102 @@
       "500Isi": "Isian Anda tidak hilang. Coba lagi sebentar lagi.",
       "ulangi": "Coba lagi",
       "keDepan": "Ke halaman depan"
+    },
+    "cari": {
+      "judul": "Cari bengkel yang sanggup",
+      "sub": "Tulis kebutuhan Anda. Kami menguji jadwal setiap bengkel dengan 1 hari apes, lalu hanya menampilkan yang tetap sanggup.",
+      "produk": "Produk",
+      "jumlah": "Jumlah",
+      "kota": "Kota",
+      "semuaKota": "Semua kota",
+      "tanggal": "Semua wajib ada pada",
+      "tanggalBantu": "Sore hari itu, pukul 16.00 WIB.",
+      "tombol": "Cari bengkel",
+      "mencari": "Menguji jadwal bengkel…",
+      "sanggup": "Sanggup",
+      "sanggupKet": "Tetap selesai walau ada 1 hari apes, tanpa lembur dan tanpa mengubah permintaan Anda.",
+      "penyesuaian": "Sanggup dengan penyesuaian",
+      "penyesuaianKet": "Bisa, dengan satu perubahan kecil, misalnya desain disetujui lebih cepat. Rinciannya ada di penawaran bengkel.",
+      "kosong": "Belum ada bengkel yang sanggup untuk kebutuhan ini. Coba tanggal lebih longgar atau jumlah lebih kecil.",
+      "diuji": "{n} bengkel diuji untuk kebutuhan ini.",
+      "catatan": "Hasil uji awal. Jadwal baru menjadi janji setelah bengkel mengunci.",
+      "privasi": "Anda hanya melihat sanggup atau tidak. Angka kapasitas bengkel tidak pernah ditampilkan.",
+      "minta": "Minta penawaran",
+      "lihatProfil": "Lihat profil",
+      "ditepati": "janji ditepati",
+      "ditepatiIsi": "{p}% dari {n} tenggat",
+      "belumData": "Belum cukup data janji",
+      "untukBengkel": "Punya bengkel? Coba sebagai pemasok",
+      "galat": {
+        "PRODUK": "Pilih produk.",
+        "JUMLAH": "Isi jumlah antara 1 dan 20.000.",
+        "KOTA": "Pilih kota dari daftar.",
+        "TANGGAL": "Pilih tanggal dari daftar.",
+        "umum": "Pencarian belum bisa dijalankan. Coba lagi sebentar lagi."
+      }
+    },
+    "produk": {
+      "tas": "Tas kanvas",
+      "kaos": "Kaos sablon",
+      "seragam": "Seragam",
+      "buku": "Buku dan cetakan",
+      "kemasan": "Kotak kemasan"
+    },
+    "satuan": {
+      "tas": "tas",
+      "kaos": "pcs",
+      "seragam": "stel",
+      "buku": "eks",
+      "kemasan": "pcs"
+    },
+    "sektor": {
+      "konveksi": "Konveksi",
+      "percetakan": "Percetakan"
+    },
+    "bengkel": {
+      "minimum": "Minimum pesanan",
+      "produk": "Produk",
+      "mintaJudul": "Minta penawaran",
+      "mintaSub": "Bengkel menguji jadwalnya dulu, lalu mengirim tautan pilihan jadwal ke WhatsApp Anda.",
+      "label": "Nama Anda atau acara",
+      "labelContoh": "Contoh: Panitia Pameran UMKM",
+      "kontak": "Nomor WhatsApp",
+      "kontakBantu": "Hanya untuk bengkel membalas. Dihapus 30 hari setelah permintaan selesai.",
+      "catatan": "Catatan",
+      "catatanBantu": "Misalnya warna, ukuran, atau desain. Paling banyak 280 karakter.",
+      "kirim": "Kirim permintaan",
+      "mengirim": "Mengirim…",
+      "terkirimJudul": "Permintaan terkirim",
+      "terkirimIsi": "{b} akan menguji jadwalnya lalu mengirim tautan penawaran lewat WhatsApp. Permintaan ini belum menahan kapasitas.",
+      "demoKotak": "Mode demo: buka Kotak Masuk sebagai pemasok untuk melihat permintaan ini masuk.",
+      "keKotak": "Lihat di Kotak Masuk pemasok",
+      "cariLagi": "Kembali ke pencarian",
+      "galat": {
+        "PRODUK": "Pilih produk yang dibuat bengkel ini.",
+        "JUMLAH": "Isi jumlah antara 1 dan 20.000.",
+        "TANGGAL": "Pilih tanggal dari daftar.",
+        "KOTA": "Pilih kota dari daftar.",
+        "LABEL": "Isi nama Anda atau nama acara (paling banyak 60 karakter).",
+        "KONTAK": "Isi nomor WhatsApp yang benar, misalnya 0812 3456 7890.",
+        "CATATAN": "Catatan paling banyak 280 karakter.",
+        "umum": "Permintaan belum terkirim. Coba lagi."
+      }
+    },
+    "profilPublik": {
+      "judul": "Profil publik",
+      "sub": "Atur bagaimana bengkel Anda tampil di Cari bengkel yang sanggup.",
+      "tampil": "Tampil di pencarian",
+      "tampilKet": "Bila mati, bengkel Anda tidak muncul di hasil pencarian dan profilnya tidak bisa dibuka.",
+      "nama": "Nama tampil",
+      "namaBantu": "Boleh samaran.",
+      "kota": "Kota",
+      "produk": "Produk yang Anda buat",
+      "deskripsi": "Satu kalimat tentang usaha Anda",
+      "minimum": "Minimum pesanan",
+      "privasi": "Pembeli hanya melihat sanggup atau tidak. Angka kapasitas tidak pernah ditampilkan. Hanya kapasitas yang sudah disahkan kepala produksi yang dipakai.",
+      "lihat": "Lihat profil publik",
+      "simpan": "Simpan profil",
+      "tersimpan": "Profil disimpan."
     }
   }
 }

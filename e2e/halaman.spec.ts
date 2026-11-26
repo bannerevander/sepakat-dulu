@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const RUTE = ["/beranda", "/pesanan/baru", "/kapasitas", "/pengaturan/produksi", "/lapor", "/dasbor", "/mitra", "/lainnya", "/bukti/k-demo", "/mulai", "/setuju/demo", "/b/kedaluwarsa", "/tidak-ada"];
+const RUTE = ["/cari", "/bengkel/konveksi-medan-a", "/pengaturan/profil", "/beranda", "/pesanan/baru", "/kapasitas", "/pengaturan/produksi", "/lapor", "/dasbor", "/mitra", "/lainnya", "/bukti/k-demo", "/mulai", "/setuju/demo", "/b/kedaluwarsa", "/tidak-ada"];
 
 test("semua halaman punya judul dan tidak menggulir ke samping di 320 px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
@@ -45,4 +45,29 @@ test("batas lembur tidak bisa melewati 4 jam/hari dan 18 jam/minggu", async ({ p
   await hari.blur();
   await expect(hari).toHaveValue("4");
   await expect(page.getByRole("button", { name: "Tambah 1 jam" }).first()).toBeDisabled();
+});
+
+test("Cari bengkel → minta penawaran → Kotak Masuk → Catat pesanan terisi (FR-CARI)", async ({ page }) => {
+  await page.goto("/cari");
+  await page.getByRole("button", { name: "Cari bengkel" }).click();
+  await expect(page.getByRole("heading", { name: /^Sanggup · / })).toBeVisible();
+  // 400 tas Kamis: Medan-A rawan → hanya di "dengan penyesuaian"; tanpa angka kapasitas di halaman.
+  await expect(page.getByRole("region", { name: /^Sanggup dengan penyesuaian/ }).getByText("Konveksi Medan-A")).toBeVisible();
+  await expect(page.getByText(/kapasitas \d|siap \d/i)).toHaveCount(0);
+
+  await page.getByRole("region", { name: /^Sanggup dengan penyesuaian/ }).getByRole("link", { name: "Minta penawaran" }).first().click();
+  await expect(page.getByLabel(/^Jumlah/)).toHaveValue("400");
+  await page.getByRole("button", { name: "Kirim permintaan" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "nomor WhatsApp" })).toBeVisible();
+  await page.getByLabel("Nama Anda atau acara").fill("Panitia Lomba");
+  await page.getByLabel("Nomor WhatsApp").fill("0812 3456 7890");
+  await page.getByRole("button", { name: "Kirim permintaan" }).click();
+  await expect(page.getByText("Permintaan terkirim")).toBeVisible();
+
+  await page.getByRole("link", { name: "Lihat di Kotak Masuk pemasok" }).click();
+  await expect(page.getByText("Permintaan baru")).toBeVisible();
+  await page.getByRole("link", { name: /Panitia Lomba/ }).click();
+  await expect(page.getByLabel("Label pembeli")).toHaveValue("Panitia Lomba");
+  await page.getByRole("button", { name: "Simpan dan uji" }).click();
+  await expect(page.getByText("Tepat kalau lancar, meleset kalau ada 1 hari apes.")).toBeVisible();
 });

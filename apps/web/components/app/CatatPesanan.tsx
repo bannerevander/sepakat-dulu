@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
 import { ArrowRight, ChevronDown, CloudLightning, OctagonX } from "lucide-react";
 import { cariJalanAman, validasiInputMesin, type HasilJalanAman, type InputMesin, type KonfigTuas, type RincianTuas } from "@sepakat/engine";
@@ -52,13 +53,17 @@ function PilihSlot({ nilai, ubah, label }: { nilai: Slot; ubah: (s: Slot) => voi
 }
 
 export function CatatPesanan() {
-  const [label, setLabel] = useState("");
-  const [jumlah, setJumlah] = useState(500);
+  // Terisi dari "Catat dan uji" pada Permintaan baru (FR-CARI-03): satu tenggat, hari dari pencarian bila masih dalam horizon.
+  const q = useSearchParams();
+  const dariPermintaan = q.has("jumlah");
+  const hariMinta = Number(q.get("hari"));
+  const [label, setLabel] = useState(q.get("label") ?? "");
+  const [jumlah, setJumlah] = useState(() => (Number(q.get("jumlah")) > 0 ? Number(q.get("jumlah")) : 500));
   const [terserah, setTerserah] = useState(0);
   const [stok, setStok] = useState(0);
   const [mulai, setMulai] = useState(1);
-  const [dua, setDua] = useState(true);
-  const [t1, setT1] = useState<Tenggat>({ hari: 3, slot: "sore" });
+  const [dua, setDua] = useState(!dariPermintaan);
+  const [t1, setT1] = useState<Tenggat>({ hari: dariPermintaan && hariMinta >= 0 && hariMinta < HARI_KDEMO.length ? hariMinta : 3, slot: "sore" });
   const [j1, setJ1] = useState(400);
   const [t2, setT2] = useState<Tenggat>({ hari: 4, slot: "sore" });
   const [geser, setGeser] = useState(false);
