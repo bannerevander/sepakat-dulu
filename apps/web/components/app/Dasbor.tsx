@@ -1,35 +1,41 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Info } from "lucide-react";
 import id from "@/i18n/id.json";
 import { Kartu, KepalaHalaman, Segmen } from "@/components/ui/dasar";
+import { Detak } from "./Detak";
+import { apiPemasok } from "@/lib/api";
+import { formatAngka, formatTanggal } from "@/lib/format";
+import type { HasilDasbor } from "@/server/kontrak-pemasok";
 
 const t = id.app.dasbor;
-type Rentang = "r7" | "r30";
+type Rentang = "7" | "30";
 type KunciMetrik = keyof typeof t.metrik;
 
-// [Data simulasi] konsisten dengan Dasbor-lite di Kotak Masuk (4 ditahan, 2/10 jam, 100%).
-// shortcut: angka tetap; dihitung dari tabel komitmen, realisasi, dan lapor_harian setelah DB siap (FR-DASH-01).
-const DATA: Record<Rentang, { metrik: Record<KunciMetrik, [string, string] | null>; akurasi: [string, number][] }> = {
-  r7: {
-    metrik: { ditepati: ["5/5", "100%"], ditahan: ["4", ""], lembur: ["2", "/10 jam"], mitra: null, lain: ["100%", "3/3"] },
-    akurasi: [["Potong", 98], ["Jahit", 91], ["QC", 96]],
-  },
-  r30: {
-    metrik: { ditepati: ["11/12", "92%"], ditahan: ["9", ""], lembur: ["7", " jam · batas 10/minggu"], mitra: null, lain: ["100%", "8/8"] },
-    akurasi: [["Potong", 97], ["Jahit", 88], ["QC", 95]],
-  },
-};
+const persen = (r: { pembilang: number; penyebut: number } | null): [string, string] | null =>
+  r && r.penyebut > 0 ? [`${Math.round((r.pembilang / r.penyebut) * 100)}%`, `${formatAngka(r.pembilang)}/${formatAngka(r.penyebut)}`] : null;
 
-function Ubin({ k, nilai }: { k: KunciMetrik; nilai: [string, string] | null }) {
+// FR-DASH-01: penyebut nol tampil "Belum ada …", bukan 0% atau 100% (design.md §9.13).
+function nilai(d: HasilDasbor): Record<KunciMetrik, [string, string] | null> {
+  const jam = d.lembur ? Math.round((d.lembur.menitPengecualian + d.lembur.menitRealisasi) / 60) : null;
+  return {
+    ditepati: persen(d.ditepati),
+    ditahan: [formatAngka(d.ditahan), ""],
+    lembur: d.lembur && jam !== null ? [formatAngka(jam), `/${formatAngka(Math.round(d.lembur.batasMenitMingguan / 60))} jam`] : null,
+    mitra: d.unitMitra > 0 ? [formatAngka(d.unitMitra), ""] : null,
+    lain: persen(d.pesananLainAman),
+  };
+}
+
+function Ubin({ k, isi }: { k: KunciMetrik; isi: [string, string] | null }) {
   const m = t.metrik[k];
   return (
     <div className="grid content-start gap-2 rounded-[var(--radius-md)] border border-line bg-surface p-4">
-      {nilai ? (
+      {isi ? (
         <p className="num font-display text-[32px] leading-none tracking-[-0.02em] text-navy">
-          {nilai[0]}
-          {nilai[1] && <span className="ml-1 font-sans text-[13px] font-medium tracking-normal text-muted">{nilai[1]}</span>}
+          {isi[0]}
+          {isi[1] && <span className="ml-1 font-sans text-[13px] font-medium tracking-normal text-muted">{isi[1]}</span>}
         </p>
       ) : (
         <p className="text-[14px] font-semibold text-muted">{t.belumAda}</p>
@@ -47,42 +53,56 @@ function Ubin({ k, nilai }: { k: KunciMetrik; nilai: [string, string] | null }) 
 }
 
 export function Dasbor() {
-  const [r, setR] = useState<Rentang>("r7");
-  const d = DATA[r];
+  const [r, setR] = useState<Rentang>("7");
+  const [data, setData] = useState<Partial<Record<Rentang, HasilDasbor>>>({});
+  const [gagal, setGagal] = useState(false);
+
+  useEffect(() => {
+    if (data[r]) return;
+    apiPemasok<HasilDasbor>(`/api/dasbor?rentang=${r}`).then((d) => setData((x) => ({ ...x, [r]: d }))).catch(() => setGagal(true));
+  }, [r, data]);
+
+  const d = data[r];
   return (
     <div className="mx-auto grid max-w-[1080px] gap-6">
       <KepalaHalaman judul={t.judul} sub={t.sub} />
       <div className="flex flex-wrap items-center gap-3">
-        <Segmen label={t.rentang} pilihan={[["r7", t.r7], ["r30", t.r30]] as const} nilai={r} ubah={setR} />
-        <span className="num text-[14px] text-muted">{r === "r7" ? t.rentang7 : t.rentang30}</span>
+        <Segmen label={t.rentang} pilihan={[["7", t.r7], ["30", t.r30]] as const} nilai={r} ubah={setR} />
+        {d && <span className="num text-[14px] text-muted">{formatTanggal(d.dari, true)} – {formatTanggal(d.sampai, true)}</span>}
         <span className="ml-auto rounded-md border border-jingga-200 bg-accent-tint px-2 text-[12px] font-semibold leading-5 text-accent-fg">
           {id.app.kotak.proksi} · {id.umum.dataSimulasi}
         </span>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5" aria-live="polite">
-        {(Object.keys(t.metrik) as KunciMetrik[]).map((k) => (
-          <Ubin key={k} k={k} nilai={d.metrik[k]} />
-        ))}
-      </div>
-
-      <Kartu className="grid gap-4">
-        <div>
-          <h2 className="text-[17px] font-bold">{t.akurasiJudul}</h2>
-          <p className="text-[13px] text-muted">{t.akurasiKet}</p>
-        </div>
-        <ul className="num grid gap-3">
-          {d.akurasi.map(([nama, p]) => (
-            <li key={nama} className="grid grid-cols-[72px_1fr_48px] items-center gap-3 text-[14px]">
-              <span className="font-semibold">{nama}</span>
-              <span className="relative h-3.5 rounded-full bg-sunken" aria-hidden>
-                <span className="absolute inset-y-0 left-0 rounded-full bg-primary transition-[width] duration-300" style={{ width: `${p}%` }} />
-              </span>
-              <b className="text-right">{p}%</b>
-            </li>
-          ))}
-        </ul>
-      </Kartu>
+      {!d ? (
+        <p role={gagal ? "alert" : "status"} className="flex items-center gap-2 text-[15px] text-muted">
+          {!gagal && <Detak ukuran={20} berputar />}
+          {gagal ? id.app.pesanan.gagal : id.app.pesanan.memuat}
+        </p>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5" aria-live="polite">
+            {(Object.keys(t.metrik) as KunciMetrik[]).map((k) => <Ubin key={k} k={k} isi={nilai(d)[k]} />)}
+          </div>
+          <Kartu className="grid gap-4">
+            <div>
+              <h2 className="text-[17px] font-bold">{t.akurasiJudul}</h2>
+              <p className="text-[13px] text-muted">{t.akurasiKet}</p>
+            </div>
+            <ul className="num grid gap-3">
+              {d.akurasi.map((a) => (
+                <li key={a.idTahap} className="grid grid-cols-[88px_1fr_56px] items-center gap-3 text-[14px]">
+                  <span className="font-semibold">{a.nama}</span>
+                  <span className="relative h-3.5 rounded-full bg-sunken" aria-hidden>
+                    {a.nilai !== null && <span className="absolute inset-y-0 left-0 rounded-full bg-primary transition-[width] duration-300" style={{ width: `${Math.max(0, Math.min(100, a.nilai * 100))}%` }} />}
+                  </span>
+                  <b className="text-right">{a.nilai === null ? "–" : `${Math.round(a.nilai * 100)}%`}</b>
+                </li>
+              ))}
+            </ul>
+          </Kartu>
+        </>
+      )}
     </div>
   );
 }
