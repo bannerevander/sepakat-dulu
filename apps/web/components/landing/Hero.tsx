@@ -34,7 +34,7 @@ export function Hero() {
 
           <div className="anim-naik mt-8 flex flex-wrap items-center gap-3 [animation-delay:300ms]">
             <a
-              href="#coba"
+              href="/beranda"
               className="group inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-5 text-base font-semibold text-primary-fg shadow-[0_1px_0_rgb(255_255_255/0.2)_inset,0_6px_16px_-6px_rgb(53_74_172/0.6)] transition-colors hover:bg-primary-hover"
             >
               {t.ctaUtama}

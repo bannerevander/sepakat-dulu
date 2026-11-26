@@ -292,3 +292,27 @@ body {
 .geser:focus-visible::-moz-range-thumb { outline: 2px solid var(--ring); outline-offset: 2px; }
 .kilat { animation: kilat 520ms var(--ease-out); }
 @keyframes kilat { from { background: var(--primary-tint); } to { background: transparent; } }
+
+/* Spinner Detak: 12 takik menyala bergiliran (hanya saat menunggu server nyata) */
+.detak-putar line { opacity: .25; animation: detak-giliran 960ms steps(1) infinite; animation-delay: calc(var(--i) * 80ms - 960ms); }
+@keyframes detak-giliran { 0% { opacity: 1; } 8.33%, 100% { opacity: .25; } }
+/* Segel Janji terkunci (G5) */
+.segel { animation: segel 340ms var(--ease-out) both; }
+@keyframes segel { 0% { opacity: 0; transform: scale(1.12); } 55% { opacity: 1; transform: scale(.98); } 100% { opacity: 1; transform: none; } }
+.cincin-segel line { opacity: 0; transform-box: fill-box; transform-origin: center; animation: sd-tick 200ms var(--ease-out) both; animation-delay: calc(140ms + var(--i) * 22ms); }
+.cetak { animation: cetak 520ms var(--ease-out) 260ms both; }
+@keyframes cetak { from { clip-path: inset(0 0 100% 0); transform: translateY(-16px); } to { clip-path: inset(0 0 0 0); transform: none; } }
+/* Lembar bawah (dialog) */
+dialog.lembar { margin: auto auto 0; width: 100%; max-width: 100%; border: 0; padding: 0; background: transparent; }
+@media (min-width: 640px) { dialog.lembar { margin: auto; max-width: 480px; } }
+dialog.lembar::backdrop { background: rgb(26 30 41 / .42); }
+dialog.lembar[open] > div { animation: lembar-naik var(--dur-slow) var(--ease-drawer) both; }
+@keyframes lembar-naik { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.getar { animation: getar 300ms var(--ease-out); }
+@keyframes getar { 0%, 100% { transform: none; } 20% { transform: translateX(-5px); } 45% { transform: translateX(5px); } 70% { transform: translateX(-3px); } }
+
+/* Pindah langkah pembeli (G8): geser 16 px + fade */
+.langkah-maju { animation: langkah-maju var(--dur-base) var(--ease-out) both; }
+.langkah-mundur { animation: langkah-mundur var(--dur-base) var(--ease-out) both; }
+@keyframes langkah-maju { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+@keyframes langkah-mundur { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
