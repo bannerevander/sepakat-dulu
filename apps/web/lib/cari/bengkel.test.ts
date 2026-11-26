@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ujiJanji } from "@sepakat/engine";
 import { bengkelUntukUji, cari, inputUntuk, kelompokUntuk, periksaKebutuhan } from "./bengkel";
 import { kirimPermintaan } from "@/app/cari/aksi";
+
+vi.mock("server-only", () => ({}));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 
 describe("Cari bengkel yang sanggup (FR-CARI-02)", () => {
   it("respons hanya berisi profil publik, tanpa angka kapasitas (H-06)", () => {
