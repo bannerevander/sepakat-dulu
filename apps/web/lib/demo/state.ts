@@ -13,8 +13,6 @@ export interface DemoState {
   pilihan?: { kode: KodeOpsi; kamis: number; jumat: number };
   terkunci: boolean;
   diubah: boolean;
-  /** Permintaan dari Cari bengkel (FR-CARI-03) untuk Konveksi Medan-A; kontak tidak disimpan di perangkat. */
-  permintaan?: { label: string; produk: string; jumlah: number; hari: number };
 }
 
 const KUNCI = "sd-demo-v1";
