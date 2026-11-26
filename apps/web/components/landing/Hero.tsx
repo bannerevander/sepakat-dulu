@@ -47,6 +47,10 @@ export function Hero() {
               {t.ctaKedua}
             </a>
           </div>
+          <a href="/cari" className="anim-naik mt-4 inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-primary hover:underline [animation-delay:330ms]">
+            {t.ctaPembeli}
+            <ArrowRight className="size-4" aria-hidden />
+          </a>
 
           <ul className="anim-naik mt-8 flex flex-wrap gap-x-5 gap-y-2 text-[14px] text-muted [animation-delay:360ms]">
             {[t.bukti1, t.bukti2, t.bukti3].map((b) => (
