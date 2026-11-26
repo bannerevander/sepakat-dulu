@@ -70,6 +70,17 @@ export type TabelPembeli = {
 export type TautanTerbit = { token: string; kedaluwarsaPada: string };
 export type HasilRespons = { idRespons: string };
 export type HasilKonfirmasi = { idKesepakatan: string; idPenawaran: string };
+export type RingkasBukti = { hash: string; sidikJari8: string };
+// Respons publik /api/bukti/:hash/verifikasi (FR-PROOF-03): tanpa hashSebelumnya, id, pembeli, atau kontak.
+export type HasilVerifikasiBukti = {
+  status: "utuh" | "berubah";
+  tandaPemasokSah: boolean;
+  rantaiUtuh: boolean;
+  tandaPembeli: "tidak_ada";
+  sidikJari8: string;
+  ringkasan: { namaUsaha: string; satuan: string; tenggat: (SlotTenggat & { jumlah: number })[]; diterbitkanPada: string };
+  demo: boolean;
+};
 export type HasilSimpan = { tersimpan: true };
 export type KodeGalatPenawaran =
   | "INPUT_TIDAK_VALID"
@@ -83,6 +94,7 @@ export type KodeGalatPenawaran =
   | "ATESTASI_DIPERLUKAN"
   | "KUNCI_BERBEDA_ISI"
   | "TERLALU_SERING"
+  | "BUKTI_TIDAK_DITEMUKAN"
   | "LAYANAN_TIDAK_TERSEDIA";
 export type GalatPenawaran = { kode: KodeGalatPenawaran; opsi?: OpsiPembeli[]; mesin?: KodeGalatMesin[] };
 export type RingkasanPembeli = {
@@ -96,6 +108,7 @@ export type RingkasanPembeli = {
   minimumTercatat: number | null;
   status: "menunggu_jawaban" | "pilihan_diterima" | "terkunci" | "ditolak";
   pilihan?: OpsiPembeli;
+  bukti?: RingkasBukti | null;
 };
 export type RingkasanPenawaran = {
   idPenawaran: string;
@@ -117,5 +130,5 @@ export type RingkasanPenawaran = {
     usulan?: Extract<ResponsPembeli, { jenis: "usul" }>;
     alasan?: string;
   } | null;
-  kesepakatan: HasilKonfirmasi | null;
+  kesepakatan: (HasilKonfirmasi & { bukti: RingkasBukti | null }) | null;
 };

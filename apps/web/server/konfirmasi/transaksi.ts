@@ -8,6 +8,7 @@ import {
 } from "../kontrak";
 import { daftarOpsi, pilihan } from "../pembeli/kelayakan";
 import { bacaInput, type Keadaan } from "./input";
+import { terbitkanBukti } from "../bukti/terbit";
 import { Galat, pemasokDemo, periksaAktif, type Tx } from "./workspace";
 
 async function alokasiLain(tx: Tx, k: Keadaan) {
@@ -115,6 +116,8 @@ export async function konfirmasi(
     const [janji] =
       await tx`insert into kesepakatan(workspace_id,pesanan_id,penawaran_id,opsi_id,respons_id)
       values(${ws},${k.pesanan},${id},${opt.idOpsi},${r.idRespons}) returning id`;
+    // FR-PROOF-01: Bukti Sepakat terbit di transaksi yang sama, kepala rantai dibaca saat workspace terkunci.
+    await terbitkanBukti(tx, k, o, String(janji.id), String(resp.hash_persetujuan));
     if (k.lama) {
       const [mitra] =
         await tx`select 1 from alokasi where kesepakatan_id=${k.lama} and jenis='kuota_mitra' limit 1`;

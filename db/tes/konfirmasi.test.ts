@@ -16,6 +16,7 @@ import {
   ringkasanPenawaran,
 } from "../../apps/web/server/pembeli/layanan";
 import { konfirmasi } from "../../apps/web/server/konfirmasi/transaksi";
+import { ubahDiamDiam, verifikasiBukti } from "../../apps/web/server/bukti/verifikasi";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/server/db", () => ({ db: () => sql }));
@@ -166,9 +167,10 @@ it("dua pesanan berebut kapasitas: tepat satu terkunci dan INV-8/9 serta AT-23 t
     { jenis: "normal", jumlah: 100 },
   ]);
   expect((await ringkasanPembeli(sql, x.token)).status).toBe("terkunci");
-  expect((await ringkasanPenawaran(sql, x.id, null)).kesepakatan).toEqual(
-    ulang,
-  );
+  expect((await ringkasanPenawaran(sql, x.id, null)).kesepakatan).toMatchObject({
+    ...ulang,
+    bukti: { hash: expect.stringMatching(/^[0-9a-f]{64}$/) },
+  });
   expect((await bacaTabel(sql, lain.token)).opsi).toEqual(gagal?.reason.opsi);
 });
 
@@ -293,6 +295,7 @@ it("ringkasan HTTP tertutup cache dan simulasi sebelum minimum; respons mensyara
   expect(Object.keys(summary).sort()).toEqual([
     "berlakuSampai",
     "bolehBertahap",
+    "bukti",
     "jumlah",
     "minimumTercatat",
     "namaUsaha",
@@ -349,4 +352,47 @@ it("revisi hanya mengganti reservasi sejak hari ini dan mempertahankan komitmen 
       await sql`select status from kesepakatan where id=${lama.idKesepakatan}`
     )[0].status,
   ).toBe("diganti");
+});
+
+// Pilihan opsi pertama tanpa menebak angka (dipakai saat kapasitas sudah berubah oleh janji lain).
+async function pilihPertama(id: string) {
+  const { token } = await terbitkan(sql, id, null);
+  await jawabMinimum(sql, token, { minimum: 340, bertahap: true });
+  const tabel = await bacaTabel(sql, token);
+  const r = await beriRespons(sql, token, randomUUID(), { jenis: "pilih", idOpsi: tabel.opsi[0].idOpsi, sidikJari: tabel.sidikJari });
+  return { id, r };
+}
+
+it("Bukti Sepakat: kuitansi bertanda tangan, rantai berurutan, verifikasi publik minimal, ubah diam-diam ketahuan (FR-PROOF-01..04)", async () => {
+  const f = await fixture();
+  const a = await pilih((await f.pesanan()).id);
+  const ja = await konfirmasi(sql, a.id, null, randomUUID(), a.r);
+  const [ka] = await sql`select hash_kuitansi, hash_sebelumnya, kid_workspace, tanda_pemasok from kesepakatan where id=${ja.idKesepakatan}`;
+  expect(ka.hash_kuitansi).toMatch(/^[0-9a-f]{64}$/);
+  expect(ka.hash_sebelumnya).toBeNull();
+  expect(ka.tanda_pemasok).toBeTruthy();
+
+  // Tambah kapasitas agar pesanan kedua juga bisa dikunci di workspace yang sama (rantai sama).
+  await sql`update kapasitas_harian set kapasitas_normal = kapasitas_normal + 1000 where workspace_id=${f.ws} and jenis_hari='kerja'`;
+  const b = await pilihPertama((await f.pesanan()).id);
+  const jb = await konfirmasi(sql, b.id, null, randomUUID(), b.r);
+  const [kb] = await sql`select hash_kuitansi, hash_sebelumnya, kid_workspace from kesepakatan where id=${jb.idKesepakatan}`;
+  expect(kb.hash_sebelumnya).toBe(ka.hash_kuitansi);
+  expect(kb.kid_workspace).toBe(ka.kid_workspace);
+
+  const v = await verifikasiBukti(sql, kb.hash_kuitansi);
+  expect(v).toMatchObject({ status: "utuh", tandaPemasokSah: true, rantaiUtuh: true, tandaPembeli: "tidak_ada", demo: true });
+  expect(v.sidikJari8).toBe(String(kb.hash_kuitansi).slice(0, 8).toUpperCase());
+  const teks = JSON.stringify(v);
+  for (const terlarang of [ka.hash_kuitansi, jb.idKesepakatan, b.id, "Contoh", "hashSebelumnya", "kontak"]) expect(teks).not.toContain(String(terlarang));
+
+  // FR-PROOF-04: ubah isi tanpa memperbarui hash → berubah; pulihkan → utuh lagi.
+  await sql.begin((tx) => ubahDiamDiam(tx, f.ws, true));
+  expect(await verifikasiBukti(sql, kb.hash_kuitansi)).toMatchObject({ status: "berubah", tandaPemasokSah: false });
+  await sql.begin((tx) => ubahDiamDiam(tx, f.ws, true));
+  await sql.begin((tx) => ubahDiamDiam(tx, f.ws, false));
+  expect(await verifikasiBukti(sql, kb.hash_kuitansi)).toMatchObject({ status: "utuh", tandaPemasokSah: true });
+
+  await expect(verifikasiBukti(sql, "0".repeat(64))).rejects.toMatchObject({ kode: "BUKTI_TIDAK_DITEMUKAN" });
+  await expect(verifikasiBukti(sql, "bukan-hash")).rejects.toMatchObject({ kode: "BUKTI_TIDAK_DITEMUKAN" });
 });

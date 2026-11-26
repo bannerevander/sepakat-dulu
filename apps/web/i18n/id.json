@@ -417,7 +417,10 @@
       "gagal": "Belum bisa tersambung ke server. Coba lagi.",
       "atestasiKurang": "Lengkapi pernyataan lembur sebagai kepala produksi dulu.",
       "belumSahGalat": "Data produksi belum disahkan. Minta kepala produksi mengesahkan kapasitas dan pengaturan.",
-      "tidakDitemukan": "Pesanan ini tidak ada di sesi demo Anda. Kembali ke Kotak Masuk."
+      "tidakDitemukan": "Pesanan ini tidak ada di sesi demo Anda. Kembali ke Kotak Masuk.",
+      "saksiIsi": "Bukti Sepakat — {usaha}\n{jadwal}\nSidik jari: {h}\nCek keaslian: {url}",
+      "kirimSaksi": "Kirim bukti ke pembeli lewat WhatsApp",
+      "salinSaksi": "Salin teks saksi"
     },
     "opsi": [
       {
@@ -546,7 +549,8 @@
       "pelakuPembeli": "Anda (pembeli)",
       "pelakuKepala": "Kepala produksi",
       "pelakuPemasok": "Bengkel",
-      "pelakuMitra": "Bengkel mitra"
+      "pelakuMitra": "Bengkel mitra",
+      "lihatBukti": "Lihat Bukti Sepakat"
     },
     "cek": {
       "judul": "Cek Bukti Sepakat",
@@ -563,12 +567,19 @@
       "c1Gagal": "Sidik jari isi tidak cocok",
       "c2": "Tanda tangan pemasok sah",
       "c3": "Rantai utuh",
-      "batas": "Bukti melindungi dari perubahan diam-diam di basis data. Ini bukan bukti barang sudah diterima.",
+      "batas": "Bukti melindungi dari perubahan diam-diam di basis data. Ini bukan bukti barang sudah diterima. Tanda pembeli (menyusul) membuktikan perangkat yang membuka tautan, bukan identitas orang.",
       "ubah": "Ubah data diam-diam (demo)",
       "pulihkan": "Pulihkan data (demo)",
       "periksaLagi": "Periksa lagi",
       "teknis": "Detail teknis",
-      "teknisIsi": "JSON kanonik (RFC 8785) · SHA-256 · rantai hash · tanda tangan ECDSA P-256. Contoh demo — tanda tangan sungguhan menyusul di P1."
+      "teknisIsi": "JSON kanonik (RFC 8785) · SHA-256 · rantai hash per bengkel · tanda tangan ECDSA P-256 pemasok. Kunci publik disimpan bersama riwayatnya agar bukti lama tetap bisa diperiksa.",
+      "c2Gagal": "Tanda tangan pemasok tidak sah",
+      "c3Gagal": "Rantai tidak utuh",
+      "c4": "Belum ditandatangani perangkat pembeli",
+      "diterbitkan": "Dikunci {t}",
+      "tidakDitemukan": "Bukti Sepakat tidak ditemukan. Periksa tautan atau kode yang Anda terima.",
+      "gagal": "Belum bisa diperiksa. Coba lagi saat tersambung.",
+      "demoKet": "Mode demo: coba ubah isi bukti di database tanpa memperbarui sidik jarinya, lalu lihat pemeriksaannya gagal."
     },
     "umum": {
       "kembaliBeranda": "Kotak Masuk",
@@ -866,16 +877,6 @@
         "Sab",
         "Min"
       ]
-    },
-    "bukti": {
-      "judul": "Bukti Sepakat",
-      "sub": "Panitia Pameran UMKM · 500 tas",
-      "belum": "Bukti Sepakat terbit setelah janji dikunci.",
-      "keDetail": "Buka pesanan 500 tas",
-      "saksi": "Salin teks saksi WhatsApp",
-      "teksSaksi": "Bukti Sepakat — Konveksi Medan-A\n{k} tas Kamis, 3 Des 16.00 WIB + {j} tas Jumat, 4 Des 16.00 WIB\nSidik jari: {h}\nCek keaslian: {url}",
-      "cek": "Cek keaslian",
-      "tunjukkan": "Tunjukkan QR ini ke pembeli atau pemeriksa. Siapa pun bisa memeriksa tanpa login."
     },
     "galat": {
       "404Judul": "Halaman tidak ditemukan",
