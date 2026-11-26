@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac, randomBytes } from "node:crypto";
 import { isIP } from "node:net";
+import { db } from "@/server/db";
 
 export function identitasIp(h: Pick<Headers, "get">, diVercel: boolean): string {
   const ip = diVercel ? h.get("x-vercel-forwarded-for") : null;
@@ -17,8 +18,54 @@ export interface PenyimpanLaju {
 
 type Slot = { sampai: number; variasi?: number };
 
-// shortcut: kuota bergulir hanya berlaku dalam satu proses. Ganti dengan penyimpan
-// bersama yang atomik saat T-DB-01 terintegrasi, sebelum menerima data nyata.
+function slotBaru(lama: Slot[], waktu: number, batas: number, jendelaMs: number, variasi?: number) {
+  const aktif = lama.filter((s) => s.sampai > waktu);
+  const indeks = variasi === undefined ? -1 : aktif.findIndex((s) => s.variasi === variasi);
+  const slot = { sampai: waktu + jendelaMs, variasi };
+  if (indeks !== -1) aktif[indeks] = slot;
+  else if (aktif.length < batas) aktif.push(slot);
+  else return null;
+  return aktif;
+}
+
+export function tandaLaju(tujuan: "kuota" | "kotak-masuk", isi: string): string {
+  const rahasia = process.env.RATE_LIMIT_SECRET;
+  if (!rahasia || Buffer.byteLength(rahasia) < 32) throw new Error("RATE_LIMIT_SECRET belum diatur");
+  return createHmac("sha256", rahasia).update(tujuan + "\0" + isi).digest("hex");
+}
+
+export class LajuDb implements PenyimpanLaju {
+  async ambil(kunci: string, batas: number, jendelaMs: number, variasi?: number) {
+    const id = tandaLaju("kuota", kunci);
+    return db().begin(async (sql) => {
+      // Upsert mengunci kunci yang sama sejak pembacaan slot hingga transaksi selesai.
+      const [{ slot, waktu }] = await sql<{ slot: Slot[]; waktu: number }[]>`
+        insert into public.batas_laju as laju (kunci) values (${id})
+        on conflict (kunci) do update set slot = laju.slot
+        returning laju.slot, floor(extract(epoch from clock_timestamp()) * 1000)::double precision as waktu
+      `;
+      const aktif = slotBaru(slot, waktu, batas, jendelaMs, variasi);
+      if (aktif) {
+        const kedaluwarsa = new Date(Math.max(...aktif.map((s) => s.sampai)));
+        await sql`
+          update public.batas_laju
+          set slot = ${sql.json(aktif)}, kedaluwarsa_pada = ${kedaluwarsa}
+          where kunci = ${id}
+        `;
+      }
+      // Batasi kerja per permintaan dan biarkan transaksi lain mengurus baris yang terkunci.
+      await sql`
+        delete from public.batas_laju where kunci in (
+          select kunci from public.batas_laju
+          where kedaluwarsa_pada <= statement_timestamp() and kunci <> ${id}
+          order by kedaluwarsa_pada limit 100 for update skip locked
+        )
+      `;
+      return aktif !== null;
+    });
+  }
+}
+
 export class LajuMemori implements PenyimpanLaju {
   private readonly ember = new Map<string, Slot[]>();
   private readonly rahasia = randomBytes(32);
@@ -38,13 +85,8 @@ export class LajuMemori implements PenyimpanLaju {
     const id = createHmac("sha256", this.rahasia).update(kunci).digest("hex");
     const lama = this.ember.get(id);
     if (!lama && this.ember.size >= this.maksKunci) return false;
-    const aktif = lama?.filter((s) => s.sampai > waktu) ?? [];
-    const sama = variasi === undefined ? undefined : aktif.find((s) => s.variasi === variasi);
-    if (sama) sama.sampai = waktu + jendelaMs;
-    else {
-      if (aktif.length >= batas) return false;
-      aktif.push({ sampai: waktu + jendelaMs, variasi });
-    }
+    const aktif = slotBaru(lama ?? [], waktu, batas, jendelaMs, variasi);
+    if (!aktif) return false;
     this.ember.set(id, aktif);
     return true;
   }

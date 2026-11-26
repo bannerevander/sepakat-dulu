@@ -1,14 +1,25 @@
 import { describe, expect, it, vi } from "vitest";
 import { ujiJanji } from "@sepakat/engine";
-import { bengkelUntukUji, cari, inputUntuk, kelompokUntuk, periksaKebutuhan } from "./bengkel";
+import { cari, inputUntuk, kelompokUntuk, periksaKebutuhan } from "./bengkel";
+import { BENGKEL_UJI, bengkelUntukUji } from "@/server/cari/fixture-bengkel";
 import { kirimPermintaan } from "@/app/cari/aksi";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/server/cari/batas-laju", async (impor) => {
+  const asli = await impor<typeof import("@/server/cari/batas-laju")>();
+  return { ...asli, LajuDb: asli.LajuMemori };
+});
+vi.mock("@/server/data/profil-publik", () => ({
+  profil: async (slug: string) => BENGKEL_UJI.find((b) => b.slug === slug) ?? null,
+}));
+vi.mock("@/server/data/permintaan-masuk", () => ({
+  simpanPermintaan: async () => ({ id: "uji", demo: false }),
+}));
 
 describe("Cari bengkel yang sanggup (FR-CARI-02)", () => {
   it("respons hanya berisi profil publik, tanpa angka kapasitas (H-06)", () => {
-    const h = cari({ produk: "tas", jumlah: 400, kota: "", hari: 3 });
+    const h = cari({ produk: "tas", jumlah: 400, kota: "", hari: 3 }, BENGKEL_UJI);
     const teks = JSON.stringify(h);
     for (const terlarang of ["bebas", "tahap", "delta", "lembur", "siap", "kapasitas"]) expect(teks).not.toContain(terlarang);
   });
@@ -23,7 +34,7 @@ describe("Cari bengkel yang sanggup (FR-CARI-02)", () => {
   });
 
   it("400 tas Kamis: Medan-A rawan (360 kalau apes) jadi tidak 'Sanggup', Binjai-B sanggup", () => {
-    const h = cari({ produk: "tas", jumlah: 400, kota: "", hari: 3 });
+    const h = cari({ produk: "tas", jumlah: 400, kota: "", hari: 3 }, BENGKEL_UJI);
     expect(h.sanggup.map((x) => x.slug)).toContain("konveksi-binjai-b");
     expect(h.sanggup.map((x) => x.slug)).not.toContain("konveksi-medan-a");
     expect(h.penyesuaian.map((x) => x.slug)).toContain("konveksi-medan-a");
