@@ -1,4 +1,4 @@
-import type { PemilikTindakan } from "@sepakat/engine";
+import type { KodeGalatMesin, PemilikTindakan } from "@sepakat/engine";
 import { z } from "zod";
 
 const unit = z.number().int().nonnegative().max(2_147_483_647);
@@ -75,6 +75,7 @@ export type KodeGalatPenawaran =
   | "INPUT_TIDAK_VALID"
   | "TAUTAN_TIDAK_BERLAKU"
   | "AKSES_DITOLAK"
+  | "SESI_DEMO_DIPERLUKAN"
   | "PENAWARAN_TIDAK_AKTIF"
   | "MINIMUM_DIPERLUKAN"
   | "DATA_BERUBAH"
@@ -83,7 +84,7 @@ export type KodeGalatPenawaran =
   | "KUNCI_BERBEDA_ISI"
   | "TERLALU_SERING"
   | "LAYANAN_TIDAK_TERSEDIA";
-export type GalatPenawaran = { kode: KodeGalatPenawaran; opsi?: OpsiPembeli[] };
+export type GalatPenawaran = { kode: KodeGalatPenawaran; opsi?: OpsiPembeli[]; mesin?: KodeGalatMesin[] };
 export type RingkasanPembeli = {
   namaUsaha: string;
   produk: string;

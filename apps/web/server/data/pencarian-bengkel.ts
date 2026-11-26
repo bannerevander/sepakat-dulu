@@ -42,7 +42,8 @@ export async function bacaBengkel(k: Kebutuhan): Promise<Bengkel[]> {
       select jsonb_agg(jsonb_build_object(
         'kunci', t.kunci, 'nama', t.nama, 'lagHari', t.lag_hari, 'sel', kapasitas.sel,
         'delta', coalesce(g.delta, 0),
-        'gangguanBelumSah', g.tahap_id is not null and g.disahkan_pada is null and g.delta > 0,
+        'gangguanBelumSah', (g.tahap_id is not null and g.disahkan_pada is null)
+          or (l.tahap_id is not null and l.disahkan_pada is null),
         'lembur', case when l.aktif then jsonb_build_object(
           'kunciTahap', t.kunci, 'unitPerJam', l.unit_per_jam,
           'jamPerHari', l.jam_per_hari, 'jamPerMinggu', l.jam_per_minggu,
@@ -80,7 +81,7 @@ export async function bacaBengkel(k: Kebutuhan): Promise<Bengkel[]> {
       ) kapasitas
       where t.workspace_id = w.id
     ) data
-    where p.tampil and p.keluarga_produk @> array[${k.produk}]::text[]
+    where p.tampil and w.sesi_demo_id is null and p.keluarga_produk @> array[${k.produk}]::text[]
       and (${k.kota} = '' or p.kota = ${k.kota}) and p.minimum_pesanan <= ${k.jumlah}
   `;
 

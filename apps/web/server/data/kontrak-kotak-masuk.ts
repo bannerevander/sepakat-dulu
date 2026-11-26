@@ -7,6 +7,7 @@ export interface KotakMasukDemo {
     jumlah: number;
     status: string;
     statusPenawaran: string | null;
+    idPenawaran: string | null;
     tanggalWajib: string | null;
   }[];
   permintaan: {
@@ -21,4 +22,4 @@ export interface KotakMasukDemo {
 
 export type ResponsKotakMasuk =
   | { ok: true; hasil: KotakMasukDemo }
-  | { ok: false; kode: "WORKSPACE_TIDAK_DIIZINKAN" | "KOTAK_MASUK_TIDAK_TERSEDIA" };
+  | { ok: false; kode: "WORKSPACE_TIDAK_DIIZINKAN" | "KOTAK_MASUK_TIDAK_TERSEDIA" | "SESI_DEMO_DIPERLUKAN" | "AKSES_DITOLAK" };
