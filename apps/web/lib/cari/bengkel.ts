@@ -1,7 +1,8 @@
-// HANYA untuk kode server (server action / server component). Berisi kapasitas bengkel:
-// jangan diimpor dari komponen "use client" (H-06, requirement §7.5a FR-CARI-02).
+import "server-only";
+import { createHash } from "node:crypto";
+import type { Kebutuhan } from "@/server/cari/validasi";
 import { cariJalanAman, validasiInputMesin, type InputMesin, type KebijakanLembur, type Tahap } from "@sepakat/engine";
-import { HARI_CARI, KOTA, PRODUK, type Kota, type Produk } from "./umum";
+import { HARI_CARI, type Kota, type Produk } from "./umum";
 
 export interface ProfilPublik {
   slug: string;
@@ -87,7 +88,10 @@ const BENGKEL: Bengkel[] = [
   },
 ];
 
-const publik = ({ slug, nama, kota, sektor, produk, minimum, deskripsi, ditepati }: Bengkel): ProfilPublik => ({ slug, nama, kota, sektor, produk, minimum, deskripsi, ditepati });
+const publik = ({ slug, nama, kota, sektor, produk, minimum, deskripsi, ditepati }: Bengkel): ProfilPublik => ({
+  slug, nama, kota, sektor, produk, minimum, deskripsi,
+  ditepati: ditepati && ditepati[1] >= 5 ? ditepati : null,
+});
 
 export const daftarSlug = () => BENGKEL.map((b) => b.slug);
 export const profil = (slug: string) => {
@@ -95,23 +99,7 @@ export const profil = (slug: string) => {
   return b ? publik(b) : null;
 };
 
-export interface Kebutuhan { produk: Produk; jumlah: number; kota: Kota | ""; hari: number }
-export type Galat = "PRODUK" | "JUMLAH" | "KOTA" | "TANGGAL";
-
-/** Validasi di batas kepercayaan: input datang dari browser pencari. */
-export function periksaKebutuhan(x: unknown): { ok: true; nilai: Kebutuhan } | { ok: false; galat: Galat[] } {
-  const r = (x ?? {}) as Record<string, unknown>;
-  const galat: Galat[] = [];
-  const produk = r.produk as Produk;
-  const jumlah = Number(r.jumlah);
-  const kota = (r.kota ?? "") as Kota | "";
-  const hari = Number(r.hari);
-  if (!PRODUK.includes(produk)) galat.push("PRODUK");
-  if (!Number.isInteger(jumlah) || jumlah < 1 || jumlah > 20_000) galat.push("JUMLAH");
-  if (kota !== "" && !KOTA.includes(kota)) galat.push("KOTA");
-  if (!Number.isInteger(hari) || hari < 2 || hari >= HARI_CARI.length) galat.push("TANGGAL");
-  return galat.length ? { ok: false, galat } : { ok: true, nilai: { produk, jumlah, kota, hari } };
-}
+export { periksaKebutuhan, type Kebutuhan, type Galat } from "@/server/cari/validasi";
 
 // Hari ini (demo) Jumat 27 Nov; desain dianggap disetujui Senin sehingga produksi mulai Selasa (indeks 1), sama dengan K-DEMO.
 export function inputUntuk(b: Bengkel, k: Kebutuhan): InputMesin {
@@ -138,11 +126,14 @@ export type Kelompok = "sanggup" | "penyesuaian";
 export interface HasilCari { sanggup: ProfilPublik[]; penyesuaian: ProfilPublik[]; diuji: number }
 
 /** FR-CARI-02: hanya kelompok + profil publik yang keluar dari server. */
-export function cari(k: Kebutuhan): HasilCari {
+export function cari(k: Kebutuhan, sekarang = new Date()): HasilCari {
   const hasil: HasilCari = { sanggup: [], penyesuaian: [], diuji: 0 };
-  // shortcut: urut nama; ganti urutan acak harian yang sama untuk semua pencari saat data nyata masuk.
-  const cocok = BENGKEL.filter((b) => b.produk.includes(k.produk) && (k.kota === "" || b.kota === k.kota)).sort((a, b) => a.nama.localeCompare(b.nama));
-  for (const b of cocok) {
+  const tanggal = sekarang.toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" });
+  const cocok = BENGKEL.filter((b) => b.produk.includes(k.produk) && (k.kota === "" || b.kota === k.kota))
+    .map((b) => ({ b, urutan: createHash("sha256").update(tanggal + "/" + b.slug).digest("hex") }))
+    .sort((a, b) => a.urutan.localeCompare(b.urutan));
+  for (const { b } of cocok) {
+    if (k.jumlah < b.minimum) continue;
     const kelompok = kelompokUntuk(b, k);
     hasil.diuji++;
     if (kelompok) hasil[kelompok].push(publik(b));
