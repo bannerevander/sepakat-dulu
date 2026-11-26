@@ -1,12 +1,20 @@
 import fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
-import { bengkelUntukUji, cari, daftarSlug } from "@/lib/cari/bengkel";
+import { cari } from "@/lib/cari/bengkel";
 import { HARI_PILIHAN, KOTA, PRODUK } from "@/lib/cari/umum";
 import { periksaKebutuhan } from "./validasi";
 import { cariTerbatas, mintaTerbatas } from "./layanan";
 import { identitasIp, LajuMemori } from "./batas-laju";
+import { BENGKEL_UJI } from "./fixture-bengkel";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/server/data/pencarian-bengkel", () => ({ bacaBengkel: async () => BENGKEL_UJI }));
+vi.mock("@/server/data/profil-publik", () => ({
+  profil: async (slug: string) => BENGKEL_UJI.find((b) => b.slug === slug) ?? null,
+}));
+vi.mock("@/server/data/permintaan-masuk", () => ({
+  simpanPermintaan: async () => ({ id: "uji", demo: false }),
+}));
 
 const kebutuhan = { produk: "tas", jumlah: 400, kota: "", hari: 3 } as const;
 const slug = "konveksi-medan-a";
@@ -15,14 +23,14 @@ const terbatas = { ok: false, kode: "TERLALU_SERING", galat: ["umum"] };
 
 describe("Proyeksi publik dan validasi formulir", () => {
   it("setiap hasil acak persis profil publik, dengan angka hanya dari minimum dan statistik publik", () => {
-    const profilAktif = daftarSlug().map(bengkelUntukUji);
+    const profilAktif = BENGKEL_UJI;
     fc.assert(fc.property(fc.record({
       produk: fc.constantFrom(...PRODUK),
       kota: fc.constantFrom("", ...KOTA),
       jumlah: fc.oneof(fc.integer({ min: 1, max: 1_500 }), fc.integer({ min: 1, max: 20_000 })),
       hari: fc.constantFrom(...HARI_PILIHAN),
     }), (k) => {
-      const h = cari(k);
+      const h = cari(k, profilAktif);
       expect(Object.keys(h).sort()).toEqual(["diuji", "penyesuaian", "sanggup"]);
       const cocok = profilAktif.filter((p) => p.produk.includes(k.produk)
         && (!k.kota || k.kota === p.kota) && k.jumlah >= p.minimum);
@@ -37,7 +45,7 @@ describe("Proyeksi publik dan validasi formulir", () => {
   });
 
   it("menolak jumlah di bawah minimum, pada hasil dan permintaan", async () => {
-    expect(cari({ ...kebutuhan, jumlah: 99 })).toEqual({ diuji: 0, sanggup: [], penyesuaian: [] });
+    expect(cari({ ...kebutuhan, jumlah: 99 }, BENGKEL_UJI)).toEqual({ diuji: 0, sanggup: [], penyesuaian: [] });
     expect(await mintaTerbatas(new LajuMemori(), "a", slug, { ...minta, jumlah: 99 }))
       .toEqual({ ok: false, galat: ["JUMLAH"] });
   });

@@ -1,28 +1,34 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { connection } from "next/server";
+import { cache, Suspense } from "react";
 import { BadgeCheck, MapPin } from "lucide-react";
 import id from "@/i18n/id.json";
 import { HalamanTunggal } from "@/components/app/HalamanTunggal";
 import { MintaPenawaran } from "@/components/app/MintaPenawaran";
-import { daftarSlug, profil } from "@/lib/cari/bengkel";
+import { profil } from "@/server/data/profil-publik";
 import { teksDitepati } from "@/lib/cari/umum";
 import { formatAngka } from "@/lib/format";
 
 const t = id.app.bengkel;
 
-export function generateStaticParams() {
-  return daftarSlug().map((slug) => ({ slug }));
-}
+const profilPermintaan = cache(async (slug: string) => {
+  await connection();
+  return profil(slug);
+});
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const b = profil((await params).slug);
+  const b = await profilPermintaan((await params).slug);
   return { title: b ? b.nama : id.app.galat["404Judul"] };
 }
 
-export default async function HalamanBengkel({ params }: { params: Promise<{ slug: string }> }) {
+export default function HalamanBengkel({ params }: { params: Promise<{ slug: string }> }) {
+  return <Suspense><ProfilBengkel params={params} /></Suspense>;
+}
+
+async function ProfilBengkel({ params }: { params: Promise<{ slug: string }> }) {
   // Server component: hanya kolom profil publik yang diteruskan ke browser (H-06).
-  const b = profil((await params).slug);
+  const b = await profilPermintaan((await params).slug);
   if (!b) notFound();
   return (
     <HalamanTunggal judul={id.meta.nama} sub={id.umum.dataSimulasi} lebar>
