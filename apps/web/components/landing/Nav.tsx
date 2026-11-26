@@ -43,7 +43,7 @@ export function Nav() {
           ))}
         </ul>
         <a
-          href="#coba"
+          href="/beranda"
           className="group inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-[15px] font-semibold text-primary-fg transition-colors hover:bg-primary-hover"
         >
           {t.cta}
