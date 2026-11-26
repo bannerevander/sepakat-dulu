@@ -8,7 +8,7 @@
     "typecheck": "pnpm -r --if-present typecheck",
     "lint": "pnpm -r --if-present lint",
     "test": "pnpm -r --if-present test",
-    "test:db": "node -e \"console.log('test:db belum ada (menunggu migrasi DB)')\"",
+    "test:db": "pnpm --filter web exec vitest run --config vitest.db.config.mts",
     "test:e2e": "playwright test"
   },
   "devDependencies": {
