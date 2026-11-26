@@ -104,9 +104,10 @@ from demo_bengkel d join public.tahap t on t.workspace_id = d.workspace_id
 on conflict (workspace_id, tahap_id) do nothing;
 
 insert into public.kebijakan_lembur (
-  workspace_id, tahap_id, jam_per_hari, jam_per_minggu, unit_per_jam, tarif_jam_pertama, tarif_jam_berikutnya, aktif
+  workspace_id, tahap_id, jam_per_hari, jam_per_minggu, unit_per_jam, tarif_jam_pertama, tarif_jam_berikutnya, aktif,
+  disahkan_pada
 )
-select d.workspace_id, t.id, 2, 10, d.unit_lembur, 75000, 75000, true
+select d.workspace_id, t.id, 2, 10, d.unit_lembur, 75000, 75000, true, timestamptz '2026-11-27 10:00:00+07'
 from demo_bengkel d join public.tahap t on t.workspace_id = d.workspace_id
   and t.kunci = case d.sektor when 'konveksi' then 'jahit' else 'cetak' end
 where d.unit_lembur is not null
