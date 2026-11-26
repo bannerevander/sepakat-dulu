@@ -1,4 +1,64 @@
-// Mesin hitung Sepakat Dulu (hitungSiap, ujiJanji, cariJalanAman, …).
+// API publik mesin hitung Sepakat Dulu (planning/requirement.md §8).
 // Fungsi murni dan deterministik: tanpa I/O, tanpa Date.now(), tanpa Math.random().
-// Spesifikasi: planning/requirement.md §8. Diisi pada tugas mesin berikutnya.
-export {};
+
+export { cariJalanAman } from "./cariJalanAman";
+export { hitungSiap } from "./hitungSiap";
+export {
+  batasKeSlot,
+  indeksEfektifTenggat,
+  kunciMingguSenin,
+  parseTanggalLokal,
+} from "./kalender";
+export { hitungSidikJariInput, kanonikalisasiJson, sha256Hex } from "./sidikJari";
+export { ujiJanji } from "./ujiJanji";
+export {
+  hitungSisaSerah,
+  validasiInputHitungSiap,
+  validasiInputMesin,
+} from "./validasi";
+
+export {
+  GalatValidasiMesin,
+  PROFIL_YURISDIKSI_ID,
+  type AlasanDitahan,
+  type AturanSerah,
+  type BarisKartuBukti,
+  type BatasLemburYurisdiksi,
+  type BatasWaktuTenggat,
+  type HasilHitungSiap,
+  type HasilJalanAman,
+  type HasilTanggalSemuaSiap,
+  type HasilUjiBatasAtas,
+  type HasilUjiJanji,
+  type HasilValidasi,
+  type InfoBenturan,
+  type InfoGalatMesin,
+  type InfoTahapPembatas,
+  type InputHitungSiap,
+  type InputMesin,
+  type JadwalReservasi,
+  type JenisHari,
+  type KartuBuktiHitungan,
+  type KebijakanLembur,
+  type KodeGalatMesin,
+  type KodeTuas,
+  type KonfigTuas,
+  type KonfigTuasL1,
+  type KonfigTuasL2,
+  type KonfigTuasL3,
+  type KonfigTuasL4,
+  type OpsiJalanAman,
+  type PemilikTindakan,
+  type PenempatanLemburSel,
+  type ProfilYurisdiksi,
+  type ReservasiTahap,
+  type RincianTuas,
+  type SkenarioHariApes,
+  type SlotHari,
+  type StatusJalanAman,
+  type StatusUjiJanji,
+  type Tahap,
+  type TanggalLokal,
+  type TenggatInput,
+  type TenggatTerjadwal,
+} from "./tipe";
