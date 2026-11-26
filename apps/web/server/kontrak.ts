@@ -74,6 +74,7 @@ export type RingkasBukti = { hash: string; sidikJari8: string };
 // Respons publik /api/bukti/:hash/verifikasi (FR-PROOF-03): tanpa hashSebelumnya, id, pembeli, atau kontak.
 export type HasilVerifikasiBukti = {
   status: "utuh" | "berubah";
+  hashCocok: boolean;
   tandaPemasokSah: boolean;
   rantaiUtuh: boolean;
   tandaPembeli: "tidak_ada";

@@ -209,7 +209,7 @@ export async function ringkasanPembeli(
       await tx`select w.nama,o.keluarga_produk,o.jumlah_total-o.jumlah_terserah as jumlah,
       (select satuan from tahap t where t.workspace_id=w.id order by urutan desc limit 1) as satuan,
       p.permintaan,least(p.berlaku_sampai,${l.kedaluwarsa_pada}::timestamptz) as berlaku,
-      (select k.hash_kuitansi from kesepakatan k where k.penawaran_id=p.id and k.status='aktif') as hash_kuitansi
+      (select k.hash_kuitansi from kesepakatan k where k.penawaran_id=p.id and k.status in ('aktif','selesai')) as hash_kuitansi
       from penawaran p join pesanan o on o.id=p.pesanan_id join workspaces w on w.id=p.workspace_id where p.id=${l.penawaran_id}`;
     return {
       namaUsaha: p.nama,

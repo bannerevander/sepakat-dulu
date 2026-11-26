@@ -116,8 +116,6 @@ export async function konfirmasi(
     const [janji] =
       await tx`insert into kesepakatan(workspace_id,pesanan_id,penawaran_id,opsi_id,respons_id)
       values(${ws},${k.pesanan},${id},${opt.idOpsi},${r.idRespons}) returning id`;
-    // FR-PROOF-01: Bukti Sepakat terbit di transaksi yang sama, kepala rantai dibaca saat workspace terkunci.
-    await terbitkanBukti(tx, k, o, String(janji.id), String(resp.hash_persetujuan));
     if (k.lama) {
       const [mitra] =
         await tx`select 1 from alokasi where kesepakatan_id=${k.lama} and jenis='kuota_mitra' limit 1`;
@@ -162,6 +160,9 @@ export async function konfirmasi(
     if ((await alokasiLain(tx, k)) !== sebelum)
       throw new Galat("DATA_BERUBAH", 409, []);
     await periksaSaldo(tx, k);
+    // FR-PROOF-01 (§10.3 langkah 9): Bukti Sepakat terbit di transaksi yang sama setelah semua pemeriksaan,
+    // kepala rantai dibaca saat workspace terkunci.
+    await terbitkanBukti(tx, k, o, String(janji.id), String(resp.hash_persetujuan));
     await tx`update penawaran set status='disepakati' where id=${id}`;
     await tx`update pesanan set status='aktif' where id=${k.pesanan}`;
     const hasil = { idKesepakatan: String(janji.id), idPenawaran: id };
