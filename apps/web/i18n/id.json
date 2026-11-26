@@ -839,7 +839,8 @@
         "JUMLAH": "Isi jumlah antara 1 dan 20.000.",
         "KOTA": "Pilih kota dari daftar.",
         "TANGGAL": "Pilih tanggal dari daftar.",
-        "umum": "Pencarian belum bisa dijalankan. Coba lagi sebentar lagi."
+        "umum": "Pencarian belum bisa dijalankan. Coba lagi sebentar lagi.",
+        "TERLALU_SERING": "Terlalu banyak pencarian dalam waktu singkat. Coba lagi nanti, atau minta penawaran langsung ke bengkel."
       }
     },
     "produk": {
@@ -886,7 +887,8 @@
         "LABEL": "Isi nama Anda atau nama acara (paling banyak 60 karakter).",
         "KONTAK": "Isi nomor WhatsApp yang benar, misalnya 0812 3456 7890.",
         "CATATAN": "Catatan paling banyak 280 karakter.",
-        "umum": "Permintaan belum terkirim. Coba lagi."
+        "umum": "Permintaan belum terkirim. Coba lagi.",
+        "TERLALU_SERING": "Terlalu banyak permintaan dari nomor atau perangkat ini. Coba lagi besok, atau hubungi bengkel lewat WhatsApp."
       }
     },
     "profilPublik": {

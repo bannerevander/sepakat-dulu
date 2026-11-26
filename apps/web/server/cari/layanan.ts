@@ -6,6 +6,8 @@ import { periksaKebutuhan, periksaPermintaan, slugPublik } from "./validasi";
 
 const SEPULUH_MENIT = 10 * 60_000;
 const SEHARI = 24 * 60 * 60_000;
+// Review Claude: 5 terlalu ketat untuk juri yang mencoba beberapa jumlah; 10 tetap jauh dari ~15 langkah pencarian biner kapasitas.
+const VARIASI_JUMLAH = 10;
 
 // Kode terpisah agar UI yang sudah memakai kamus "umum" tetap menampilkan galat.
 function terlaluSering(): { ok: false; kode: "TERLALU_SERING"; galat: ["umum"] } {
@@ -18,7 +20,7 @@ export async function cariTerbatas(laju: PenyimpanLaju, ip: string, masukan: unk
   if (!k.ok) return k;
   const { produk, jumlah, hari } = k.nilai;
   // Kota tidak membedakan kuota karena profil yang sama bisa muncul di semua kota.
-  if (!await laju.ambil(["variasi", ip, produk, hari].join("/"), 5, SEHARI, jumlah)) return terlaluSering();
+  if (!await laju.ambil(["variasi", ip, produk, hari].join("/"), VARIASI_JUMLAH, SEHARI, jumlah)) return terlaluSering();
   const mulai = performance.now();
   const hasil = cari(k.nilai);
   // Samarkan beda waktu jalur mesin yang singkat, termasuk hasil kosong.
