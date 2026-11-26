@@ -9,7 +9,6 @@ import { Bidang, isian, tombolGaris, tombolUtama } from "@/components/ui/dasar";
 import { Detak } from "./Detak";
 import { kirimPermintaan } from "@/app/cari/aksi";
 import { HARI_CARI, HARI_PILIHAN, type Produk } from "@/lib/cari/umum";
-import { ubahDemo } from "@/lib/demo/state";
 import { formatTanggal } from "@/lib/format";
 
 const t = id.app.bengkel;
@@ -39,7 +38,6 @@ export function MintaPenawaran({ slug, nama, produk: daftarProduk }: { slug: str
         if (!r.ok) return setGalat("kode" in r ? [t.galat.TERLALU_SERING] : r.galat.map((g) => t.galat[g]));
         setGalat([]);
         setTerkirim(true);
-        if (demoKotak) ubahDemo({ permintaan: { label: label.trim(), produk, jumlah: Number(jumlah), hari } });
         requestAnimationFrame(() => judul.current?.focus());
       } catch {
         setGalat([t.galat.umum]);

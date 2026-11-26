@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, BadgeCheck, ChevronRight, Compass, PackagePlus } from "lucide-react";
 import id from "@/i18n/id.json";
 import { Lencana } from "@/components/ui/Lencana";
@@ -9,6 +9,7 @@ import { PESANAN, type PesananDemo } from "@/lib/demo/data";
 import { useDemo, type DemoState } from "@/lib/demo/state";
 import { formatJumlah, formatTanggal } from "@/lib/format";
 import { HARI_CARI, type Produk } from "@/lib/cari/umum";
+import type { KotakMasukDemo, ResponsKotakMasuk } from "@/server/data/kontrak-kotak-masuk";
 
 const t = id.app.kotak;
 
@@ -22,15 +23,16 @@ function pesananKDemo(d: DemoState): PesananDemo {
 }
 
 // Permintaan dari Cari bengkel (FR-CARI-03): "Catat dan uji" membuka S-03 yang sudah terisi.
-function barisPermintaan(p: NonNullable<DemoState["permintaan"]>): PesananDemo {
+function barisPermintaan(p: KotakMasukDemo["permintaan"][number]): PesananDemo {
   const produk = p.produk as Produk;
-  const kueri = new URLSearchParams({ label: p.label, jumlah: String(p.jumlah), hari: String(p.hari) });
+  const hari = HARI_CARI.indexOf(p.tanggalWajib);
+  const kueri = new URLSearchParams({ label: p.label, jumlah: String(p.jumlah), hari: String(hari) });
   return {
-    id: "permintaan",
+    id: `permintaan-${p.id}`,
     pembeli: p.label,
     jumlah: p.jumlah,
     satuan: id.app.satuan[produk] ?? "",
-    ringkas: `${id.app.produk[produk] ?? ""} · ${t.wajibAda.replace("{t}", formatTanggal(HARI_CARI[p.hari], true))}`,
+    ringkas: `${id.app.produk[produk] ?? ""} · ${t.wajibAda.replace("{t}", formatTanggal(p.tanggalWajib, true))}`,
     status: "permintaan",
     menunggu: "anda",
     aksi: t.catatUji,
@@ -41,7 +43,15 @@ function barisPermintaan(p: NonNullable<DemoState["permintaan"]>): PesananDemo {
 export function KotakMasuk() {
   const demo = useDemo();
   const [seg, setSeg] = useState<"perlu" | "menunggu">("perlu");
-  const semua = [...(demo.permintaan ? [barisPermintaan(demo.permintaan)] : []), pesananKDemo(demo), ...PESANAN.slice(1)];
+  // Permintaan dari Cari bengkel dibaca dari DB; server hanya mengembalikan milik browser ini (cookie bertanda).
+  const [permintaan, setPermintaan] = useState<KotakMasukDemo["permintaan"]>([]);
+  useEffect(() => {
+    fetch("/api/kotak-masuk?workspace=demo")
+      .then((r) => r.json() as Promise<ResponsKotakMasuk>)
+      .then((r) => { if (r.ok) setPermintaan(r.hasil.permintaan); })
+      .catch(() => {});
+  }, []);
+  const semua = [...permintaan.map(barisPermintaan), pesananKDemo(demo), ...PESANAN.slice(1)];
   const milikSaya = (p: PesananDemo) => p.menunggu === "anda" || (demo.peran === "kepala" && p.menunggu === "kepala");
   const perlu = semua.filter(milikSaya);
   const lain = semua.filter((p) => !milikSaya(p));
