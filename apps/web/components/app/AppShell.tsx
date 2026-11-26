@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { CalendarDays, House, Package, RotateCcw, Settings } from "lucide-react";
+import { BarChart3, CalendarDays, ClipboardList, Ellipsis, Handshake, House, Package, PackagePlus, RotateCcw, Settings } from "lucide-react";
 import id from "@/i18n/id.json";
 import { Merek } from "@/components/landing/Merek";
 import { ubahDemo, useDemo } from "@/lib/demo/state";
@@ -49,19 +49,31 @@ function StripDemo() {
   );
 }
 
-const MENU = [
-  { href: "/beranda", label: t.nav.beranda, ikon: House },
-  { href: "/pesanan/k-demo", label: t.nav.pesanan, ikon: Package },
-];
-const SEGERA = [
-  { label: t.nav.kapasitas, ikon: CalendarDays },
-  { label: t.nav.lainnya, ikon: Settings },
-];
+// design.md §6.2: sidebar desktop lengkap; tab bar HP maksimal 4 per peran.
+const SEMUA = {
+  beranda: { href: "/beranda", label: t.nav.beranda, ikon: House },
+  pesanan: { href: "/pesanan/k-demo", label: t.nav.pesanan, ikon: Package },
+  kapasitas: { href: "/kapasitas", label: t.nav.kapasitas, ikon: CalendarDays },
+  lapor: { href: "/lapor", label: t.nav.lapor, ikon: ClipboardList },
+  dasbor: { href: "/dasbor", label: t.nav.dasbor, ikon: BarChart3 },
+  mitra: { href: "/mitra", label: t.nav.mitra, ikon: Handshake },
+  pengaturan: { href: "/pengaturan/produksi", label: t.nav.pengaturan, ikon: Settings },
+  lainnya: { href: "/lainnya", label: t.nav.lainnya, ikon: Ellipsis },
+};
+const SIDEBAR = [SEMUA.beranda, SEMUA.pesanan, SEMUA.kapasitas, SEMUA.lapor, SEMUA.dasbor, SEMUA.mitra, SEMUA.pengaturan];
+const TAB = {
+  pemilik: [SEMUA.beranda, SEMUA.pesanan, SEMUA.kapasitas, SEMUA.lainnya],
+  kepala: [SEMUA.beranda, SEMUA.kapasitas, { ...SEMUA.lapor, label: t.nav.laporPendek }, SEMUA.lainnya],
+};
+const LAINNYA = ["/lainnya", "/dasbor", "/mitra", "/pengaturan", "/mulai"];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const demo = useDemo();
-  const aktif = (href: string) => (href === "/beranda" ? path === "/beranda" : path.startsWith("/pesanan"));
+  const aktif = (href: string) => (href.startsWith("/pesanan") ? path.startsWith("/pesanan") || path.startsWith("/bukti") : path.startsWith(href));
+  // Halaman di bawah "Lainnya" menyalakan tab Lainnya di HP.
+  const aktifTab = (href: string) => (href === "/lainnya" ? LAINNYA.some((h) => path.startsWith(h)) : aktif(href));
+  const tab = TAB[demo.peran];
   return (
     <div className="min-h-dvh bg-background">
       <StripDemo />
@@ -75,7 +87,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               {t.usaha} · {demo.peran === "kepala" ? t.strip.kepala : t.strip.pemilik}
             </p>
             <nav aria-label={t.nav.label} className="mt-5 grid gap-1">
-              {MENU.map(({ href, label, ikon: Ikon }) => (
+              {SIDEBAR.map(({ href, label, ikon: Ikon }) => (
                 <Link
                   key={href}
                   href={href}
@@ -88,14 +100,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                   {label}
                 </Link>
               ))}
-              {SEGERA.map(({ label, ikon: Ikon }) => (
-                <span key={label} className="flex h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-semibold text-disabled" aria-disabled="true">
-                  <Ikon className="size-5" aria-hidden />
-                  {label}
-                  <span className="ml-auto whitespace-nowrap rounded-md bg-sunken px-1.5 text-[11px] font-semibold">{t.nav.segera}</span>
-                </span>
-              ))}
             </nav>
+            <Link href="/pesanan/baru" className="mt-5 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-3 text-[15px] font-semibold text-primary-fg hover:bg-primary-hover">
+              <PackagePlus className="size-5" aria-hidden />
+              {t.nav.catat}
+            </Link>
           </div>
         </aside>
         <div className="min-w-0">
@@ -105,9 +114,25 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Link>
             <span className="text-[13px] text-muted">{demo.peran === "kepala" ? t.strip.kepala : t.strip.pemilik}</span>
           </header>
-          <main id="isi" className="px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
+          <main id="isi" className="px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:py-10">
             {children}
           </main>
+          <nav aria-label={t.nav.label} className="fixed inset-x-0 bottom-0 z-[var(--z-nav)] border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
+            <ul className="grid grid-cols-4">
+              {tab.map(({ href, label, ikon: Ikon }) => (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    aria-current={aktifTab(href) ? "page" : undefined}
+                    className={`flex h-16 flex-col items-center justify-center gap-1 text-[12px] font-semibold ${aktifTab(href) ? "text-primary" : "text-muted"}`}
+                  >
+                    <Ikon className="size-5" aria-hidden />
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
       </div>
     </div>

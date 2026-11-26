@@ -12,6 +12,7 @@ const TAUTAN = [
   { href: "#coba", label: t.coba },
   { href: "#fitur", label: t.fitur },
   { href: "#untuk-siapa", label: t.untukSiapa },
+  { href: "/cari", label: t.cari },
 ];
 
 export function Nav() {
