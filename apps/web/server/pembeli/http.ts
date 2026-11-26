@@ -1,11 +1,11 @@
 import "server-only";
-import { createHmac, timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { db } from "../db";
 import { identitasIp, LajuDb } from "../cari/batas-laju";
 import { Galat } from "../konfirmasi/workspace";
 import { idPenawaran, tokenPembeli, type GalatPenawaran } from "../kontrak";
+import { wajibSesiDemo } from "../demo/sesi";
 
 const laju = new LajuDb();
 const headers = {
@@ -21,7 +21,12 @@ export async function jalankan(req: NextRequest, aksi: () => Promise<unknown>) {
         req.headers.get("sec-fetch-site") === "cross-site")
     )
       throw new Galat("AKSES_DITOLAK", 403);
-    return Response.json(await aksi(), { headers });
+    const hasil = await aksi();
+    if (hasil instanceof Response) {
+      for (const [kunci, nilai] of Object.entries(headers)) hasil.headers.set(kunci, nilai);
+      return hasil;
+    }
+    return Response.json(hasil, { headers });
   } catch (e) {
     const g =
       e instanceof Galat
@@ -30,7 +35,7 @@ export async function jalankan(req: NextRequest, aksi: () => Promise<unknown>) {
           ? new Galat("INPUT_TIDAK_VALID", 422)
           : new Galat("LAYANAN_TIDAK_TERSEDIA", 503);
     return Response.json(
-      { kode: g.kode, opsi: g.opsi } satisfies GalatPenawaran,
+      { kode: g.kode, opsi: g.opsi, mesin: g.mesin } satisfies GalatPenawaran,
       { status: g.status, headers },
     );
   }
@@ -83,28 +88,12 @@ export async function pemasok(
   kerja: (
     sql: ReturnType<typeof db>,
     id: string,
-    sesi: string | null,
+    sesi: string,
   ) => Promise<unknown>,
 ) {
   return jalankan(req, async () => {
     const id = idPenawaran.parse((await ctx.params).id);
-    const cookie = req.cookies.get("__Host-sepakat-sesi-demo")?.value;
-    if (cookie === undefined) return kerja(db(), id, null);
-    const [sesi, tanda, lebih] = cookie.split(".");
-    const rahasia = process.env.RATE_LIMIT_SECRET;
-    if (
-      !z.uuid().safeParse(sesi).success ||
-      lebih !== undefined ||
-      !/^[0-9a-f]{64}$/.test(tanda ?? "") ||
-      !rahasia ||
-      Buffer.byteLength(rahasia) < 32
-    )
-      throw new Galat("AKSES_DITOLAK", 403);
-    const sah = createHmac("sha256", rahasia)
-      .update("sesi-demo\0" + sesi)
-      .digest();
-    if (!timingSafeEqual(sah, Buffer.from(tanda, "hex")))
-      throw new Galat("AKSES_DITOLAK", 403);
+    const sesi = wajibSesiDemo(req);
     return kerja(db(), id, sesi);
   });
 }

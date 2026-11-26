@@ -52,14 +52,12 @@ afterAll(async () => {
   }
 });
 
-// Salin angka seed ke minggu mendatang agar tes tetap berlaku setelah tanggal lomba.
+// Pakai tanggal tetap kalender demo agar tes tetap berlaku setelah tanggal lomba.
 // Semua mutasi skenario memakai workspace milik tes sendiri.
 async function fixture() {
   const ws = randomUUID(),
     seed = "20000000-0000-4000-8000-000000000001";
-  const [hari] =
-    await sql`select (date_trunc('week',current_date)+interval '14 days')::date::text as awal`;
-  const awal = String(hari.awal);
+  const awal = "2026-11-30";
   await sql.begin(async (tx) => {
     await tx`insert into workspaces(id,nama,template_id,versi_template,demo)
       select ${ws},'Uji konfirmasi',template_id,versi_template,true from workspaces where id=${seed}`;
@@ -72,8 +70,8 @@ async function fixture() {
     await tx`insert into pengaturan_gangguan(workspace_id,tahap_id,delta,disahkan_pada)
       select ${ws},t.id,g.delta,clock_timestamp() from pengaturan_gangguan g join tahap s on s.id=g.tahap_id
       join tahap t on t.workspace_id=${ws} and t.kunci=s.kunci where g.workspace_id=${seed}`;
-    await tx`insert into kebijakan_lembur(workspace_id,tahap_id,jam_per_hari,jam_per_minggu,unit_per_jam,tarif_jam_pertama,tarif_jam_berikutnya,aktif)
-      select ${ws},t.id,jam_per_hari,jam_per_minggu,unit_per_jam,tarif_jam_pertama,tarif_jam_berikutnya,aktif
+    await tx`insert into kebijakan_lembur(workspace_id,tahap_id,jam_per_hari,jam_per_minggu,unit_per_jam,tarif_jam_pertama,tarif_jam_berikutnya,aktif,disahkan_pada)
+      select ${ws},t.id,jam_per_hari,jam_per_minggu,unit_per_jam,tarif_jam_pertama,tarif_jam_berikutnya,aktif,b.disahkan_pada
       from kebijakan_lembur b join tahap s on s.id=b.tahap_id join tahap t on t.workspace_id=${ws} and t.kunci=s.kunci where b.workspace_id=${seed}`;
   });
   workspaces.push(ws);
@@ -322,7 +320,7 @@ it("revisi hanya mengganti reservasi sejak hari ini dan mempertahankan komitmen 
   const lama = await konfirmasi(sql, awal.id, null, randomUUID(), x.r);
   const [masaLalu] =
     await sql`insert into alokasi(workspace_id,pesanan_id,kesepakatan_id,tahap_id,tanggal,jenis,jumlah)
-    select ${f.ws},${awal.pesanan},${lama.idKesepakatan},id,current_date-2,'normal',1
+    select ${f.ws},${awal.pesanan},${lama.idKesepakatan},id,date '2026-11-25','normal',1
     from tahap where workspace_id=${f.ws} and urutan=1 returning id`;
   const [revisi] =
     await sql`insert into penawaran(workspace_id,pesanan_id,versi,permintaan,versi_template,prasyarat_pada)

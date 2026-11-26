@@ -18,7 +18,10 @@ export const kolomProfil = (sql: postgres.Sql) => sql`
 `;
 
 // Tenggat pagi berakhir saat hari dimulai. Tenggat sore berakhir sebelum hari berikutnya.
-export const statistikProfil = (sql: postgres.Sql) => sql`
+export const statistikProfil = (
+  sql: postgres.Sql | postgres.TransactionSql,
+  rentang?: { dari: string; sampai: string },
+) => sql`
   cross join lateral (
     select count(*)::integer as tempo,
       count(*) filter (where r.jumlah_aktual >= target.jumlah
@@ -35,10 +38,14 @@ export const statistikProfil = (sql: postgres.Sql) => sql`
         end as batas,
         case when pg_input_is_valid(t.isi ->> 'jumlah', 'integer')
           then (t.isi ->> 'jumlah')::integer
-        end as jumlah
+        end as jumlah,
+        case when pg_input_is_valid(t.isi ->> 'tanggal', 'date')
+          then (t.isi ->> 'tanggal')::date
+        end as tanggal
     ) target
     where r.workspace_id = w.id and target.jumlah > 0
-      and target.batas <= (statement_timestamp() at time zone w.zona_waktu)::date
+      and target.batas <= ${rentang ? sql`${rentang.sampai}::date` : sql`(statement_timestamp() at time zone w.zona_waktu)::date`}
+      ${rentang ? sql`and target.tanggal >= ${rentang.dari}::date` : sql``}
   ) statistik
 `;
 
@@ -58,7 +65,7 @@ export async function profil(slug: string): Promise<ProfilPublik | null> {
     from public.profil_publik p
     join public.workspaces w on w.id = p.workspace_id
     ${statistikProfil(sql)}
-    where p.slug = ${slug} and p.tampil
+    where p.slug = ${slug} and p.tampil and w.sesi_demo_id is null
   `;
   return baris ? proyeksiProfil(baris) : null;
 }

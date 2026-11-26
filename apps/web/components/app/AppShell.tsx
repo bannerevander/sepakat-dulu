@@ -7,6 +7,7 @@ import { BarChart3, CalendarDays, ClipboardList, Ellipsis, Handshake, House, Pac
 import id from "@/i18n/id.json";
 import { Merek } from "@/components/landing/Merek";
 import { ubahDemo, useDemo } from "@/lib/demo/state";
+import { mulaiDemo } from "@/lib/api";
 
 const t = id.app;
 
@@ -32,10 +33,13 @@ function StripDemo() {
         </label>
         <button
           type="button"
-          onClick={() => {
-            ubahDemo(null);
+          onClick={async () => {
             setPesan(t.strip.resetSelesai);
-            setTimeout(() => setPesan(""), 3000);
+            // Salinan workspace demo baru untuk sesi ini (FR-DEMO-03); peran kembali ke Pemilik.
+            const r = await fetch("/api/demo/reset", { method: "POST" }).catch(() => null);
+            if (!r?.ok) await mulaiDemo().catch(() => {});
+            ubahDemo(null);
+            window.location.reload();
           }}
           className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-jingga-200 bg-surface px-2.5 font-semibold text-foreground hover:bg-jingga-50"
         >
@@ -52,7 +56,7 @@ function StripDemo() {
 // design.md §6.2: sidebar desktop lengkap; tab bar HP maksimal 4 per peran.
 const SEMUA = {
   beranda: { href: "/beranda", label: t.nav.beranda, ikon: House },
-  pesanan: { href: "/pesanan/k-demo", label: t.nav.pesanan, ikon: Package },
+  pesanan: { href: "/pesanan/baru", label: t.nav.pesanan, ikon: Package },
   kapasitas: { href: "/kapasitas", label: t.nav.kapasitas, ikon: CalendarDays },
   lapor: { href: "/lapor", label: t.nav.lapor, ikon: ClipboardList },
   dasbor: { href: "/dasbor", label: t.nav.dasbor, ikon: BarChart3 },
@@ -70,7 +74,7 @@ const LAINNYA = ["/lainnya", "/dasbor", "/mitra", "/pengaturan", "/mulai"];
 export function AppShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const demo = useDemo();
-  const aktif = (href: string) => (href.startsWith("/pesanan") ? path.startsWith("/pesanan") || path.startsWith("/bukti") : path.startsWith(href));
+  const aktif = (href: string) => (href.startsWith("/pesanan") ? path.startsWith("/pesanan") : path.startsWith(href));
   // Halaman di bawah "Lainnya" menyalakan tab Lainnya di HP.
   const aktifTab = (href: string) => (href === "/lainnya" ? LAINNYA.some((h) => path.startsWith(h)) : aktif(href));
   const tab = TAB[demo.peran];

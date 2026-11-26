@@ -1,15 +1,16 @@
 "use client";
 
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
-import { ArrowRight, ChevronDown, CloudLightning, OctagonX } from "lucide-react";
-import { cariJalanAman, validasiInputMesin, type HasilJalanAman, type InputMesin, type KonfigTuas, type RincianTuas } from "@sepakat/engine";
+import { ChevronDown, CloudLightning, OctagonX } from "lucide-react";
 import id from "@/i18n/id.json";
-import { Lencana } from "@/components/ui/Lencana";
 import { Bidang, IsianAngka, Kartu, KepalaHalaman, isian, tombolUtama } from "@/components/ui/dasar";
-import { BATCH_KDEMO, HARI_KDEMO, inputKDemo } from "@/lib/demo/mesin";
-import { formatAngka, formatRupiah, formatTanggal } from "@/lib/format";
+import { Detak } from "./Detak";
+import { apiPemasok, GalatApi } from "@/lib/api";
+import { BATCH_KDEMO, HARI_KDEMO } from "@/lib/demo/mesin";
+import { useDemo } from "@/lib/demo/state";
+import { formatAngka, formatTanggal } from "@/lib/format";
+import type { HasilCatatPesanan } from "@/server/kontrak-pemasok";
 
 const t = id.app.catat;
 const tu = id.app.umum;
@@ -19,15 +20,6 @@ interface Tenggat { hari: number; slot: Slot }
 // AT-08: tenggat pagi = sebelum produksi hari itu (dihitung sampai sore sebelumnya).
 const batas = (s: Slot) => (s === "pagi" ? "sebelum_produksi" : "setelah_produksi");
 const labelHari = (i: number) => formatTanggal(HARI_KDEMO[i]);
-const labelSlot = (tanggal: string, slot: string) => `${formatTanggal(tanggal, true)} ${slot === "pagi" ? tu.pagi : tu.sore}`;
-
-function judulTuas(r: RincianTuas) {
-  if (r.kode === "L1") return t.tuas.L1.replace("{n}", formatAngka(r.jumlahUnit));
-  if (r.kode === "L2") return t.tuas.L2.replace("{t}", formatTanggal(r.tanggalBaru));
-  if (r.kode === "L3") return t.tuas.L3.replace("{t}", labelSlot(r.tanggalBaru, r.slotBaru));
-  return t.tuas.L4.replace("{j}", String(r.totalJam));
-}
-
 function PilihHari({ id: idPilih, nilai, ubah, sampai = HARI_KDEMO.length }: { id: string; nilai: number; ubah: (n: number) => void; sampai?: number }) {
   return (
     <select id={idPilih} value={nilai} onChange={(e) => ubah(Number(e.target.value))} className={isian}>
@@ -70,68 +62,60 @@ export function CatatPesanan() {
   const [minimum, setMinimum] = useState("");
   const [aturan, setAturan] = useState<"bertahap" | "wajib_lengkap">("bertahap");
   const [galat, setGalat] = useState<string[]>([]);
-  const [hasil, setHasil] = useState<HasilJalanAman | null>(null);
+  const [sibuk, setSibuk] = useState(false);
   const ringkas = useRef<HTMLDivElement>(null);
-  const hasilRef = useRef<HTMLHeadingElement>(null);
+  const router = useRouter();
+  const demo = useDemo();
 
   const sisa = Math.max(0, jumlah - terserah);
   const pakaiDua = dua && aturan === "bertahap";
 
-  const uji = () => {
+  const tampilGalat = (daftar: string[]) => {
+    setGalat(daftar);
+    requestAnimationFrame(() => ringkas.current?.focus());
+  };
+
+  // Disimpan sebagai pesanan + penawaran draf (tidak menahan kapasitas), lalu diuji server dengan kapasitas sesi.
+  const uji = async () => {
     const daftar: string[] = [];
     if (!label.trim()) daftar.push(t.galat.labelKosong);
     if (!(jumlah > 0)) daftar.push(t.galat.jumlahKosong);
-    const base = inputKDemo();
-    const l4 = base.tuasDiizinkan.find((x) => x.kode === "L4") as KonfigTuas;
-    const input: InputMesin = {
-      ...base,
-      sisaSerah: sisa,
-      stokJadi: stok,
-      mulaiProduksi: mulai,
-      aturanSerah: aturan,
-      minimumWajib: minimum === "" ? null : Number(minimum),
-      tenggat: pakaiDua
-        ? [
-            { hari: t1.hari, batas: batas(t1.slot), jumlah: j1 },
-            { hari: t2.hari, batas: batas(t2.slot), jumlah: sisa - j1 },
-          ]
-        : [{ hari: t1.hari, batas: batas(t1.slot), jumlah: sisa }],
-      tuasDiizinkan: [
-        ...(pakaiDua ? [{ kode: "L1" } as const] : []),
-        { kode: "L2" },
-        ...(geser ? [{ kode: "L3", indeksTenggat: pakaiDua ? 1 : 0 } as const] : []),
-        l4,
-      ],
-    };
-    if (daftar.length === 0) {
-      const v = validasiInputMesin(input);
-      if (!v.valid) {
-        const kamus = t.galat as Record<string, string>;
-        for (const g of v.galat) {
-          const teks = kamus[g.kode] ?? t.galat.umum;
-          if (!daftar.includes(teks)) daftar.push(teks);
-        }
-      }
+    if (daftar.length) return tampilGalat(daftar);
+    const tenggat = (h: Tenggat, n: number, digeser: boolean) => ({ tanggal: HARI_KDEMO[h.hari], batas: batas(h.slot), jumlah: n, bolehDigeser: digeser });
+    setSibuk(true);
+    try {
+      const r = await apiPemasok<HasilCatatPesanan>("/api/pesanan", {
+        method: "POST",
+        json: {
+          peran: demo.peran === "kepala" ? "kepala_produksi" : "pemilik",
+          labelPembeli: label.trim(),
+          keluargaProduk: "tas",
+          jumlahTotal: jumlah,
+          jumlahTerserah: terserah,
+          stokJadi: stok,
+          prasyarat: HARI_KDEMO[mulai],
+          aturanSerah: aturan,
+          minimumWajib: minimum === "" ? null : Number(minimum),
+          prasyaratBisaDimajukan: true,
+          tenggat: pakaiDua ? [tenggat(t1, j1, false), tenggat(t2, sisa - j1, geser)] : [tenggat(t1, sisa, geser)],
+        },
+      });
+      router.push(`/pesanan/${r.idPenawaran}`);
+    } catch (e) {
+      const mesin = e instanceof GalatApi && Array.isArray(e.isi.mesin) ? (e.isi.mesin as string[]) : [];
+      const kamus = t.galat as Record<string, string>;
+      tampilGalat(mesin.length ? [...new Set(mesin.map((k) => kamus[k] ?? t.galat.umum))] : [t.galat.umum]);
+      setSibuk(false);
     }
-    setGalat(daftar);
-    if (daftar.length) {
-      setHasil(null);
-      requestAnimationFrame(() => ringkas.current?.focus());
-      return;
-    }
-    setHasil(cariJalanAman(input));
-    requestAnimationFrame(() => hasilRef.current?.focus());
   };
 
-  const asli = hasil?.hasilAsli;
-  const status = hasil ? (hasil.statusAsli === "butuh_data_kalender" ? "perkiraan" : hasil.statusAsli) : null;
   const kelipatanSalah = galat.includes(t.galat.TENGGAT_BUKAN_KELIPATAN_BATCH);
 
   return (
     <div className="mx-auto grid max-w-[1080px] gap-6">
       <KepalaHalaman judul={t.judul} sub={t.sub} />
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_400px] lg:items-start">
+      <div className="grid gap-6 lg:max-w-[720px]">
         <form
           noValidate
           onSubmit={(e) => {
@@ -240,102 +224,13 @@ export function CatatPesanan() {
             </label>
           </Kartu>
 
-          <button type="submit" className={`${tombolUtama} w-full sm:w-auto sm:justify-self-start`}>
-            <CloudLightning className="size-5" aria-hidden />
+          <button type="submit" aria-disabled={sibuk} className={`${tombolUtama} w-full sm:w-auto sm:justify-self-start`}>
+            {sibuk ? <Detak ukuran={20} berputar /> : <CloudLightning className="size-5" aria-hidden />}
             {t.uji}
           </button>
           <p className="text-[13px] text-muted">{tu.demoTidakTersimpan}</p>
         </form>
 
-        <div className="grid gap-5 lg:sticky lg:top-16" aria-live="polite">
-          {hasil && asli && status && (
-            <Kartu className="anim-ganti grid gap-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 ref={hasilRef} tabIndex={-1} className="text-[17px] font-bold outline-none">{t.hasilJudul}</h2>
-                <Lencana status={status} />
-              </div>
-              <p className="text-[14px]">{t.hasil[hasil.statusAsli]}</p>
-              <p className="text-[13px] text-muted">{t.hasilKet}</p>
-              {asli.kartuBukti && (
-                <ul className="num grid gap-2">
-                  {asli.kartuBukti.baris.map((b) => (
-                    <li key={b.urutanTenggat} className="rounded-xl border border-line bg-background p-3 text-[14px]">
-                      <p className="font-semibold">{t.sampai} {labelSlot(b.tanggal, b.slot)}</p>
-                      <dl className="mt-1.5 grid grid-cols-3 gap-2">
-                        {[
-                          [t.dibutuhkan, b.kebutuhanKumulatif, ""],
-                          [t.lancar, b.siapNominal, ""],
-                          [t.apes, b.siapTerburuk, b.kekurangan > 0 ? "text-rawan" : ""],
-                        ].map(([l, n, k]) => (
-                          <div key={l as string}>
-                            <dt className="text-[12px] leading-4 text-muted">{l}</dt>
-                            <dd className={`text-[20px] font-bold ${k}`}>{formatAngka(n as number)}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                      {b.kekurangan > 0 && <p className="mt-1 text-[12px] font-bold text-rawan">{t.kurang.replace("{n}", formatAngka(b.kekurangan))}</p>}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Kartu>
-          )}
-
-          {hasil?.status === "aman" && (
-            <Kartu className="grid gap-3">
-              {hasil.perluPerubahan ? (
-                <>
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h2 className="text-[17px] font-bold">{t.cara}</h2>
-                    <span className="text-[13px] text-muted">{t.caraKet}</span>
-                  </div>
-                  <ul className="grid gap-2.5">
-                    {hasil.opsi.map((o, i) => (
-                      <li key={o.urutan} className="anim-naik rounded-xl border border-line p-3.5" style={{ animationDelay: `${i * 45}ms` }}>
-                        <div className="flex items-center gap-3">
-                          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-tint text-[14px] font-extrabold text-tint-fg">{String.fromCharCode(65 + i)}</span>
-                          <b className="text-[15px]">{o.tuas.map(judulTuas).join(" + ")}</b>
-                        </div>
-                        <dl className="num mt-2.5 grid gap-1 pl-11 text-[13px]">
-                          <div className="flex gap-2"><dt className="w-[96px] shrink-0 text-muted">{id.app.pesanan.tenggat}</dt><dd>{o.tenggat.map((x) => `${formatAngka(x.jumlah)} ${labelSlot(x.tanggal, x.slot)}`).join(" + ")}</dd></div>
-                          <div className="flex gap-2"><dt className="w-[96px] shrink-0 text-muted">{id.app.pesanan.biaya}</dt><dd>{formatRupiah(o.biaya)}</dd></div>
-                          <div className="flex gap-2"><dt className="w-[96px] shrink-0 text-muted">{id.app.pesanan.yangBertindak}</dt><dd>{o.pemilikTindakan.map((p) => t.pelaku[p]).join(", ")}</dd></div>
-                        </dl>
-                        {o.pakaiLembur && <p className="mt-2 pl-11 text-[12px] font-semibold text-rawan">{id.app.pesanan.lemburLabel}</p>}
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              ) : (
-                <p className="text-[15px] font-semibold text-aman">{t.sudahAman}</p>
-              )}
-            </Kartu>
-          )}
-
-          {hasil?.status === "ditahan" && hasil.ditahan && (
-            <Kartu className="grid gap-2">
-              <Lencana status="ditahan" className="w-fit" />
-              <p className="text-[15px] font-semibold">{t.ditahanIsi.replace("{k}", formatAngka(hasil.ditahan.kekuranganTerhadapMinimum))}</p>
-              {hasil.ditahan.tanggalSemuaSiapTerburuk.status === "siap" && (
-                <p className="text-[14px] text-muted">
-                  {t.semuaSiap.replace("{t}", labelSlot(hasil.ditahan.tanggalSemuaSiapTerburuk.tanggal, hasil.ditahan.tanggalSemuaSiapTerburuk.slot))}
-                </p>
-              )}
-            </Kartu>
-          )}
-
-          {hasil && asli?.kartuBukti && (
-            <>
-              <p className="text-[12px] text-muted">
-                {t.sidik}: <span className="rounded bg-sunken px-1.5 font-mono font-semibold tracking-wider">{asli.kartuBukti.sidikJariInput.slice(0, 8).toUpperCase()}</span>
-              </p>
-              <Link href="/pesanan/k-demo" className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-primary hover:underline">
-                {t.lanjut}
-                <ArrowRight className="size-4" aria-hidden />
-              </Link>
-            </>
-          )}
-        </div>
       </div>
     </div>
   );

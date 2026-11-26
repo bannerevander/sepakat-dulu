@@ -1,77 +1,130 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, CircleCheck, CirclePause, ClipboardPen, Info, Lock, MailCheck, Minus, OctagonX, Plus, ShieldCheck, TriangleExclamationPoint, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowLeft, CirclePause, ClipboardPen, Info, Lock, MailCheck, OctagonX, ShieldCheck, TriangleExclamationPoint, X } from "lucide-react";
+import type { PemilikTindakan } from "@sepakat/engine";
 import id from "@/i18n/id.json";
 import { Lencana } from "@/components/ui/Lencana";
-import { HASH_DEMO } from "@/lib/demo/data";
-import { ubahDemo, useDemo, type KodeOpsi } from "@/lib/demo/state";
-import { formatRupiah } from "@/lib/format";
+import { IsianAngka, tombolGaris, tombolUtama } from "@/components/ui/dasar";
+import { Detak } from "./Detak";
+import { TautanTidakBerlaku } from "./HalamanTunggal";
+import type { GalatPenawaran, OpsiPembeli, RingkasanPembeli, SlotTenggat, TabelPembeli } from "@/server/kontrak";
+import { formatAngka, formatRupiah, formatTanggal } from "@/lib/format";
 
 const t = id.app.pembeli;
-const tp = id.app.pesanan;
-const OPSI = id.app.opsi;
-const TOTAL = 500;
-// shortcut: ambang tabel kelayakan K-DEMO (AT-01: nominal Kamis 400, terburuk 360); diganti tabel dari server (§10.4).
-const statusKamis = (n: number) => (n <= 360 ? "aman" : n <= 400 ? "rapuh" : "tidak_layak");
 
-function Langkah({ n }: { n: number }) {
+const slot = (s: SlotTenggat) => `${formatTanggal(s.tanggal)} ${s.batas === "sebelum_produksi" ? t.pagi : t.sore}`;
+const pelaku: Record<PemilikTindakan, string> = { pembeli: t.pelakuPembeli, kepala_produksi: t.pelakuKepala, pemasok: t.pelakuPemasok, mitra: t.pelakuMitra };
+
+class GalatApi extends Error {
+  constructor(readonly kode: GalatPenawaran["kode"], readonly opsi?: OpsiPembeli[]) {
+    super(kode);
+  }
+}
+
+async function api<T>(url: string, init?: RequestInit & { kunci?: string }): Promise<T> {
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (init?.body) headers["Content-Type"] = "application/json";
+  if (init?.kunci) headers["Idempotency-Key"] = init.kunci;
+  const r = await fetch(url, { ...init, headers, cache: "no-store" });
+  const j = await r.json().catch(() => ({ kode: "LAYANAN_TIDAK_TERSEDIA" }));
+  if (!r.ok) throw new GalatApi((j as GalatPenawaran).kode ?? "LAYANAN_TIDAK_TERSEDIA", (j as GalatPenawaran).opsi);
+  return j as T;
+}
+
+// Simulasi di perangkat dari tabel kelayakan §10.4: tanpa kapasitas mentah, hasil sama dengan server.
+function statusUsulan(tabel: TabelPembeli, indeks: number, q1: number): "aman" | "rapuh" | "tidak_layak" {
+  const b = tabel.baris[indeks];
+  if (!b) return "tidak_layak";
+  const kumulatif = b.slotTenggat.length > 1 ? [q1, tabel.jumlah] : [tabel.jumlah];
+  if (kumulatif.every((q, m) => q <= b.siapTerburuk[m])) return "aman";
+  if (kumulatif.every((q, m) => q <= b.siapNominal[m])) return "rapuh";
+  return "tidak_layak";
+}
+
+function KartuOpsi({ o, satuan, dipilih, pilih, huruf }: { o: OpsiPembeli; satuan: string; dipilih: boolean; pilih: () => void; huruf: string }) {
   return (
-    <div className="flex items-center gap-3 text-[13px] text-muted">
-      <div className="flex w-24 gap-1" aria-hidden>
-        {[1, 2, 3].map((i) => (
-          <span key={i} className="relative h-1 flex-1 overflow-hidden rounded-full bg-line">
-            <span className={`absolute inset-0 origin-left bg-primary transition-transform duration-300 ${i <= n ? "scale-x-100" : "scale-x-0"}`} />
+    <button
+      type="button"
+      role="radio"
+      aria-checked={dipilih}
+      onClick={pilih}
+      className={`w-full rounded-[var(--radius-lg)] border bg-surface p-4 text-left transition-colors ${dipilih ? "border-2 border-primary p-[15px]" : "border-line hover:border-indigo-200"}`}
+    >
+      <span className="flex items-center gap-2.5">
+        <span className={`grid size-5 place-items-center rounded-full border-[1.5px] ${dipilih ? "border-primary" : "border-input"}`}>
+          {dipilih && <span className="size-2.5 rounded-full bg-primary" />}
+        </span>
+        <b className="text-[16px]">{t.pilihan.replace("{k}", huruf)}</b>
+        <Lencana status="aman" className="ml-auto" />
+      </span>
+      <span className="num mt-3 grid gap-1.5 text-[14px]">
+        {o.tenggat.map((x) => (
+          <span key={x.tanggal + x.batas} className="flex justify-between gap-3">
+            <span className="text-muted">{slot(x)}</span>
+            <b className="text-[19px]">{formatAngka(x.jumlah)} <small className="text-[13px] font-medium text-muted">{satuan}</small></b>
           </span>
         ))}
-      </div>
-      {t.langkah.replace("{n}", String(n))}
-    </div>
+      </span>
+      <span className="mt-3 grid gap-1 border-t border-line pt-2.5 text-[13px]">
+        <span className="flex gap-2"><span className="w-28 shrink-0 text-muted">{t.prasyarat}</span>{t.prasyaratIsi.replace("{t}", formatTanggal(o.prasyarat.slice(0, 10)))}</span>
+        <span className="flex gap-2"><span className="w-28 shrink-0 text-muted">{t.biaya}</span>{formatRupiah(o.biaya)}</span>
+        <span className="flex gap-2"><span className="w-28 shrink-0 text-muted">{t.pelaku}</span>{o.pemilikTindakan.map((p) => pelaku[p]).join(", ") || t.pelakuPemasok}</span>
+      </span>
+      {o.pakaiLembur && <span className="mt-2 block text-[12px] font-semibold text-rawan">{t.lemburIsi}</span>}
+    </button>
   );
 }
 
-function Stepper({ nilai, ubah, min, max, label }: { nilai: number; ubah: (n: number) => void; min: number; max: number; label: string }) {
-  return (
-    <div className="flex h-14 items-stretch overflow-hidden rounded-[var(--radius-md)] border border-input bg-surface">
-      <button type="button" onClick={() => ubah(Math.max(min, nilai - 20))} disabled={nilai <= min} aria-label={id.coba.kurangi} className="grid w-14 place-items-center bg-sunken hover:bg-line disabled:text-disabled">
-        <Minus className="size-5" aria-hidden />
-      </button>
-      <label className="flex flex-1 items-center justify-center gap-1.5 border-x border-line">
-        <span className="sr-only">{label}</span>
-        <input
-          type="number"
-          inputMode="numeric"
-          min={min}
-          max={max}
-          step={20}
-          value={nilai}
-          onChange={(e) => ubah(Number(e.target.value))}
-          onBlur={(e) => ubah(Math.min(max, Math.max(min, Math.round(Number(e.target.value) / 20) * 20)))}
-          className="num w-20 bg-transparent text-center text-[24px] font-bold outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-        />
-        <span className="text-[15px] text-muted">{id.umum.tas}</span>
-      </label>
-      <button type="button" onClick={() => ubah(Math.min(max, nilai + 20))} disabled={nilai >= max} aria-label={id.coba.tambah} className="grid w-14 place-items-center bg-sunken hover:bg-line disabled:text-disabled">
-        <Plus className="size-5" aria-hidden />
-      </button>
-    </div>
-  );
-}
-
-export function AlurPembeli() {
-  const demo = useDemo();
+export function AlurPembeli({ token }: { token: string }) {
+  const dasar = `/api/b/${token}`;
+  const [ringkas, setRingkas] = useState<RingkasanPembeli | null>(null);
+  const [tidakBerlaku, setTidakBerlaku] = useState(false);
+  const [tabel, setTabel] = useState<TabelPembeli | null>(null);
   const [langkah, setLangkah] = useState(1);
-  const [arah, setArah] = useState<"maju" | "mundur" | "">("");
-  const [minimum, setMinimum] = useState(340);
+  const [minimum, setMinimum] = useState(0);
   const [semua, setSemua] = useState(false);
-  const [duaKali, setDuaKali] = useState(true);
-  const [pilih, setPilih] = useState<KodeOpsi>("A");
-  const [usulan, setUsulan] = useState(400);
-  const [lembar, setLembar] = useState(false);
+  const [bertahap, setBertahap] = useState(true);
+  const [pilih, setPilih] = useState<string | "U">("");
+  const [usulan, setUsulan] = useState(0);
+  const [lembar, setLembar] = useState<"" | "coba" | "tolak">("");
+  const [alasan, setAlasan] = useState(t.tolakAlasan[0]);
+  const [catatan, setCatatan] = useState("");
+  const [sibuk, setSibuk] = useState(false);
+  const [pesan, setPesan] = useState("");
+  const kunci = useRef("");
   const dialog = useRef<HTMLDialogElement>(null);
   const judul = useRef<HTMLHeadingElement>(null);
+
+  const muat = useCallback(async () => {
+    try {
+      const r = await api<RingkasanPembeli>(dasar);
+      setRingkas(r);
+      return r;
+    } catch (e) {
+      if (e instanceof GalatApi && e.kode === "TAUTAN_TIDAK_BERLAKU") setTidakBerlaku(true);
+      else setPesan(t.gagal);
+      return null;
+    }
+  }, [dasar]);
+
+  useEffect(() => {
+    api<RingkasanPembeli>(dasar)
+      .then((r) => {
+        setRingkas(r);
+        setMinimum(r.minimumTercatat ?? r.tenggatDiminta[0]?.jumlah ?? r.jumlah);
+        setBertahap(r.bolehBertahap);
+      })
+      .catch((e) => (e instanceof GalatApi && e.kode === "TAUTAN_TIDAK_BERLAKU" ? setTidakBerlaku(true) : setPesan(t.gagal)));
+  }, [dasar]);
+
+  // Status menunggu bengkel: perbarui sendiri sampai janji terkunci.
+  useEffect(() => {
+    if (ringkas?.status !== "pilihan_diterima") return;
+    const id = window.setInterval(muat, 8000);
+    return () => window.clearInterval(id);
+  }, [ringkas?.status, muat]);
 
   useEffect(() => {
     const d = dialog.current;
@@ -79,93 +132,183 @@ export function AlurPembeli() {
     if (lembar && !d.open) d.showModal();
     if (!lembar && d.open) d.close();
   }, [lembar]);
-  // Next 16 menyimpan halaman lama tersembunyi (Activity); dialog modal yang tertinggal terbuka membuat seluruh dokumen inert.
+  // Next 16 menyimpan halaman lama tersembunyi (Activity); dialog modal yang tertinggal membuat dokumen inert.
   useEffect(() => () => dialog.current?.close(), []);
-  useEffect(() => {
-    if (arah) judul.current?.focus();
-  }, [langkah, arah]);
 
-  const pindah = (n: number) => {
-    setArah(n > langkah ? "maju" : "mundur");
+  const ke = (n: number) => {
     setLangkah(n);
+    setPesan("");
     window.scrollTo({ top: 0, behavior: "smooth" });
+    requestAnimationFrame(() => judul.current?.focus());
   };
 
-  const wajib = semua || !duaKali ? TOTAL : minimum;
-  const opsiValid = OPSI.filter((o) => o.kamis >= wajib && (duaKali || o.jumat === 0));
-  const kurang = wajib - 360;
-  const dipilih = pilih === "U" ? { kode: "U" as const, kamis: usulan, jumat: TOTAL - usulan } : (() => {
-    const o = OPSI.find((x) => x.kode === pilih) ?? OPSI[0];
-    return { kode: o.kode as KodeOpsi, kamis: o.kamis, jumat: o.jumat };
-  })();
-  const opsiTerpilih = OPSI.find((o) => o.kode === dipilih.kode);
-  const amanUsulan = statusKamis(dipilih.kamis) === "aman";
-
-  const kirim = () => {
-    ubahDemo({ minimum: wajib, duaKali, pilihan: dipilih, terkunci: false, diuji: true });
-    pindah(4);
+  const galatKe = (e: unknown) => {
+    if (e instanceof GalatApi && e.kode === "TAUTAN_TIDAK_BERLAKU") return setTidakBerlaku(true);
+    setPesan(e instanceof GalatApi && e.kode === "TERLALU_SERING" ? t.terlaluSering : t.gagal);
   };
 
-  const kelasLangkah = arah === "maju" ? "langkah-maju" : arah === "mundur" ? "langkah-mundur" : "";
+  const ambilTabel = async () => {
+    const tb = await api<TabelPembeli>(`${dasar}/tabel`);
+    setTabel(tb);
+    setPilih(tb.opsi[0]?.idOpsi ?? "U");
+    setUsulan(Math.min(tb.jumlah, Math.ceil(tb.minimumWajib / tb.kelipatanBatch) * tb.kelipatanBatch || tb.kelipatanBatch));
+    return tb;
+  };
+
+  const kirimMinimum = async () => {
+    if (!ringkas) return;
+    setSibuk(true);
+    try {
+      const t1 = ringkas.tenggatDiminta[0]?.jumlah ?? ringkas.jumlah;
+      await api(`${dasar}/minimum`, { method: "POST", body: JSON.stringify({ minimum: semua ? t1 : minimum, bertahap: ringkas.bolehBertahap && bertahap }) });
+      await ambilTabel();
+      ke(2);
+    } catch (e) {
+      galatKe(e);
+    } finally {
+      setSibuk(false);
+    }
+  };
+
+  const kirimRespons = async (isi: object) => {
+    if (!tabel) return;
+    setSibuk(true);
+    kunci.current ||= crypto.randomUUID();
+    try {
+      await api(`${dasar}/respons`, { method: "POST", kunci: kunci.current, body: JSON.stringify(isi) });
+      kunci.current = "";
+      setLembar("");
+      await muat();
+    } catch (e) {
+      kunci.current = "";
+      if (e instanceof GalatApi && e.kode === "DATA_BERUBAH") {
+        await ambilTabel().catch(() => {});
+        ke(2);
+        setPesan(t.berubah);
+      } else galatKe(e);
+    } finally {
+      setSibuk(false);
+    }
+  };
+
+  const kirimPilihan = () => {
+    if (!tabel) return;
+    if (pilih === "U") kirimRespons({ jenis: "usul", sidikJari: tabel.sidikJari, jumlahPertama: usulan, indeksBaris: 0 });
+    else kirimRespons({ jenis: "pilih", sidikJari: tabel.sidikJari, idOpsi: pilih });
+  };
+
+  if (tidakBerlaku) return <TautanTidakBerlaku />;
+
+  const satuan = ringkas?.satuan ?? "";
+  const t1 = ringkas?.tenggatDiminta[0];
+  const t2 = ringkas?.tenggatDiminta[1];
+  const opsiDipilih = tabel?.opsi.find((o) => o.idOpsi === pilih);
+  const indeksOpsi = (o: OpsiPembeli) => String.fromCharCode(65 + (tabel?.opsi.indexOf(o) ?? 0));
+  const statusU = tabel ? statusUsulan(tabel, 0, usulan) : "tidak_layak";
+  const bisaUsul = !!tabel && tabel.baris[0]?.slotTenggat.length > 1;
 
   return (
     <div className="min-h-dvh bg-background">
-      <div className="border-b border-jingga-200 bg-accent-tint py-1.5 text-center text-[12px] font-semibold text-accent-fg">{id.app.strip.mode} · {id.app.strip.data}</div>
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex max-w-[520px] items-center gap-3 px-4 py-3">
           <Image src="/brand/logo.png" alt="" width={36} height={36} className="size-9" priority />
           <div className="min-w-0">
-            <p className="text-[15px] font-bold leading-5">{id.app.usaha}</p>
-            <p className="text-[12px] text-muted">{demo.terkunci ? id.app.status.terkunci : t.berlaku}</p>
+            <p className="text-[15px] font-bold leading-5">{ringkas?.namaUsaha ?? id.meta.nama}</p>
+            {ringkas && (
+              <p className="text-[12px] text-muted">
+                {ringkas.status === "terkunci" ? id.app.status.terkunci : t.berlakuIsi.replace("{t}", formatTanggal(ringkas.berlakuSampai.slice(0, 10)))}
+              </p>
+            )}
           </div>
         </div>
       </header>
 
       <main id="isi" className="mx-auto max-w-[520px] px-4 pb-40 pt-5">
-        {demo.terkunci ? (
+        {pesan && (
+          <p role="alert" className="mb-4 flex gap-2 rounded-xl border border-rawan-line bg-rawan-bg p-3 text-[14px] font-semibold text-rawan">
+            <TriangleExclamationPoint className="mt-0.5 size-4 shrink-0 text-rawan-icon" aria-hidden />
+            {pesan}
+          </p>
+        )}
+
+        {!ringkas ? (
+          <p role="status" className="flex items-center gap-2 text-[15px] text-muted">
+            <Detak ukuran={20} berputar />
+            {t.memuat}
+          </p>
+        ) : ringkas.status === "terkunci" ? (
           <section className="grid gap-4 text-center">
             <div className="segel mx-auto grid size-20 place-items-center rounded-full bg-navy shadow-[var(--shadow-cap)]">
               <Lock className="size-9 text-jingga-300" aria-hidden />
             </div>
             <h1 className="font-display text-[30px] leading-tight tracking-[-0.03em] text-navy">{id.app.status.terkunci}</h1>
-            <p className="num text-[15px] text-muted">{demo.pilihan?.kamis ?? 360} Kamis + {demo.pilihan?.jumat ?? 140} Jumat</p>
-            <Link href={`/cek/${HASH_DEMO}`} className="mx-auto inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-5 font-semibold text-primary-fg hover:bg-primary-hover">
-              <CircleCheck className="size-5" aria-hidden />
-              {tp.lihatBukti}
-            </Link>
+            {ringkas.pilihan && (
+              <ul className="num grid gap-1 text-[15px]">
+                {ringkas.pilihan.tenggat.map((x) => <li key={x.tanggal + x.batas}><b>{formatAngka(x.jumlah)} {satuan}</b> · {slot(x)}</li>)}
+              </ul>
+            )}
+          </section>
+        ) : ringkas.status === "ditolak" ? (
+          <section className="grid gap-3 text-center">
+            <OctagonX className="mx-auto size-12 text-muted" aria-hidden />
+            <h1 className="text-[22px] font-bold">{t.ditolakJudul}</h1>
+            <p className="text-[15px] text-muted">{t.ditolakIsi}</p>
+          </section>
+        ) : ringkas.status === "pilihan_diterima" ? (
+          <section className="grid justify-items-center gap-3 pt-6 text-center" role="status">
+            <div className="segel grid size-16 place-items-center rounded-full bg-tint">
+              <MailCheck className="size-8 text-primary" aria-hidden />
+            </div>
+            <h1 className="font-display text-[30px] leading-tight tracking-[-0.03em] text-navy">{t.terkirimJudul}</h1>
+            {ringkas.pilihan && (
+              <ul className="num grid gap-1 text-[15px]">
+                {ringkas.pilihan.tenggat.map((x) => <li key={x.tanggal + x.batas}><b>{formatAngka(x.jumlah)} {satuan}</b> · {slot(x)}</li>)}
+              </ul>
+            )}
+            <p className="max-w-[26rem] text-[15px] text-muted">{t.menungguKunci}</p>
           </section>
         ) : (
-          <div key={langkah} className={`grid gap-5 ${kelasLangkah}`}>
-            {langkah <= 3 && <Langkah n={langkah} />}
+          <div key={langkah} className="langkah-maju grid gap-5">
+            <div className="flex items-center gap-3 text-[13px] text-muted">
+              <div className="flex w-24 gap-1" aria-hidden>
+                {[1, 2, 3].map((i) => (
+                  <span key={i} className="relative h-1 flex-1 overflow-hidden rounded-full bg-line">
+                    <span className={`absolute inset-0 origin-left bg-primary transition-transform duration-300 ${i <= langkah ? "scale-x-100" : "scale-x-0"}`} />
+                  </span>
+                ))}
+              </div>
+              {t.langkah.replace("{n}", String(langkah))}
+            </div>
 
-            {langkah === 1 && (
+            {langkah === 1 && t1 && (
               <>
-                <h1 ref={judul} tabIndex={-1} className="text-[26px] font-bold leading-8 tracking-[-0.015em] outline-none">{t.q1}</h1>
+                <h1 ref={judul} tabIndex={-1} className="text-[26px] font-bold leading-8 tracking-[-0.015em] outline-none">
+                  {t.q1Isi.replace("{n}", formatAngka(ringkas.jumlah)).replace("{s}", satuan).replace("{t}", slot(t1))}
+                </h1>
                 <p className="-mt-2 text-[15px] text-muted">{t.q1Ket}</p>
                 <div>
-                  <p className="mb-2 text-[15px] font-semibold">{t.wajibLabel}</p>
+                  <p className="mb-2 text-[15px] font-semibold">{t.wajibIsi.replace("{t}", slot(t1))}</p>
                   <div className={semua ? "pointer-events-none opacity-50" : ""}>
-                    <Stepper nilai={minimum} ubah={setMinimum} min={20} max={TOTAL} label={t.wajibLabel} />
+                    <IsianAngka nilai={minimum} ubah={setMinimum} label={t.wajibIsi.replace("{t}", slot(t1))} satuan={satuan} min={0} max={t1.jumlah} />
                   </div>
                   <label className="mt-2 flex min-h-11 items-center gap-2.5 text-[15px]">
                     <input type="checkbox" checked={semua} onChange={(e) => setSemua(e.target.checked)} className="size-5 accent-[var(--primary)]" />
-                    {t.semua}
+                    {t.semuaIsi.replace("{n}", formatAngka(t1.jumlah)).replace("{s}", satuan).replace("{t}", slot(t1))}
                   </label>
                 </div>
-                <fieldset>
-                  <legend className="mb-2 text-[15px] font-semibold">{t.q2}</legend>
-                  <div className="grid gap-2">
-                    {[
-                      [true, t.ya],
-                      [false, t.tidak],
-                    ].map(([v, label]) => (
-                      <label key={String(v)} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border bg-surface px-3.5 text-[15px] ${duaKali === v ? "border-2 border-primary px-[13px]" : "border-line-strong"}`}>
-                        <input type="radio" name="duakali" checked={duaKali === v} onChange={() => setDuaKali(v as boolean)} className="size-5 accent-[var(--primary)]" />
-                        {label}
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
+                {ringkas.bolehBertahap && t2 && (
+                  <fieldset>
+                    <legend className="mb-2 text-[15px] font-semibold">{t.q2}</legend>
+                    <div className="grid gap-2">
+                      {([[true, t.yaIsi.replace("{t}", slot(t2))], [false, t.tidak]] as const).map(([v, label]) => (
+                        <label key={String(v)} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border bg-surface px-3.5 text-[15px] ${bertahap === v ? "border-2 border-primary px-[13px]" : "border-line-strong"}`}>
+                          <input type="radio" name="bertahap" checked={bertahap === v} onChange={() => setBertahap(v)} className="size-5 accent-[var(--primary)]" />
+                          {label}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                )}
                 <p className="flex gap-2 text-[13px] text-muted">
                   <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
                   {t.privasi}
@@ -173,121 +316,93 @@ export function AlurPembeli() {
               </>
             )}
 
-            {langkah === 2 && (
+            {langkah === 2 && tabel && t1 && (
               <>
                 <h1 ref={judul} tabIndex={-1} className="text-[24px] font-bold leading-8 tracking-[-0.015em] outline-none">{t.pilihJudul}</h1>
                 <div className="flex items-center gap-2.5 rounded-xl bg-sunken px-3.5 py-2.5 text-[14px]">
                   <ClipboardPen className="size-4 shrink-0 text-muted" aria-hidden />
                   <span className="num">
-                    {t.kebutuhan.replace("{n}", String(wajib))} · {duaKali ? t.duaKali : t.sekaligus}
+                    {t.kebutuhanIsi.replace("{n}", formatAngka(tabel.minimumWajib)).replace("{s}", satuan).replace("{t}", slot(t1))} · {tabel.bertahap ? t.duaKali : t.sekaligus}
                   </span>
-                  <button type="button" onClick={() => pindah(1)} className="ml-auto min-h-9 rounded-lg px-2 text-[14px] font-semibold text-primary hover:underline">{t.ubah}</button>
+                  <button type="button" onClick={() => ke(1)} className="ml-auto min-h-9 rounded-lg px-2 text-[14px] font-semibold text-primary hover:underline">{t.ubah}</button>
                 </div>
-
-                {opsiValid.length === 0 ? (
+                {tabel.opsi.length === 0 ? (
                   <div className="flex gap-3 rounded-xl border border-line-strong bg-sunken p-4">
                     <CirclePause className="mt-0.5 size-6 shrink-0 text-[var(--status-ditahan-icon)]" aria-hidden />
                     <div>
                       <p className="font-bold">{id.app.status.ditahan}</p>
-                      <p className="num text-[14px] text-muted">{t.ditahanIsi.replace("{w}", String(wajib)).replace("{k}", String(kurang))}</p>
+                      <p className="text-[14px] text-muted">{t.tidakAdaOpsi}</p>
                     </div>
                   </div>
                 ) : (
                   <ul className="grid gap-3" role="radiogroup" aria-label={t.pilihJudul}>
-                    {opsiValid.map((o) => (
-                      <li key={o.kode}>
-                        <button
-                          type="button"
-                          role="radio"
-                          aria-checked={pilih === o.kode}
-                          onClick={() => setPilih(o.kode as KodeOpsi)}
-                          className={`w-full rounded-[var(--radius-lg)] border bg-surface p-4 text-left transition-colors ${pilih === o.kode ? "border-2 border-primary p-[15px]" : "border-line hover:border-indigo-200"}`}
-                        >
-                          <span className="flex items-center gap-2.5">
-                            <span className={`grid size-5 place-items-center rounded-full border-[1.5px] ${pilih === o.kode ? "border-primary" : "border-input"}`}>
-                              {pilih === o.kode && <span className="size-2.5 rounded-full bg-primary" />}
-                            </span>
-                            <b className="text-[16px]">{t.pilihan.replace("{k}", o.kode)}</b>
-                            <Lencana status="aman" className="ml-auto" />
-                          </span>
-                          <span className="num mt-3 grid gap-1.5 text-[14px]">
-                            <span className="flex justify-between"><span className="text-muted">{tp.kamis} {t.wib}</span><b className="text-[19px]">{o.kamis} <small className="text-[13px] font-medium text-muted">{id.umum.tas}</small></b></span>
-                            <span className="flex justify-between"><span className="text-muted">{tp.jumat} {t.wib}</span><b className="text-[19px]">{o.jumat} <small className="text-[13px] font-medium text-muted">{id.umum.tas}</small></b></span>
-                          </span>
-                          <span className="mt-3 grid gap-1 border-t border-line pt-2.5 text-[13px]">
-                            <span className="flex gap-2"><span className="w-28 shrink-0 text-muted">{tp.berubah}</span>{o.berubah}</span>
-                            {o.syarat && <span className="flex gap-2"><span className="w-28 shrink-0 text-muted">{t.syarat}</span>{o.syarat}</span>}
-                            <span className="flex gap-2"><span className="w-28 shrink-0 text-muted">{t.biaya}</span>{formatRupiah(o.biaya)}</span>
-                            <span className="flex gap-2"><span className="w-28 shrink-0 text-muted">{t.pelaku}</span>{o.pelaku === "Pembeli" ? t.andaPembeli : o.pelaku}</span>
-                          </span>
-                        </button>
+                    {tabel.opsi.map((o) => (
+                      <li key={o.idOpsi}>
+                        <KartuOpsi o={o} satuan={satuan} dipilih={pilih === o.idOpsi} pilih={() => setPilih(o.idOpsi)} huruf={indeksOpsi(o)} />
                       </li>
                     ))}
                   </ul>
                 )}
-                <button type="button" onClick={() => setLembar(true)} className="inline-flex h-12 items-center justify-center rounded-xl bg-tint font-semibold text-tint-fg hover:bg-indigo-100">
-                  {t.coba}
-                </button>
-                {pilih === "U" && (
+                {bisaUsul && (
+                  <button type="button" onClick={() => setLembar("coba")} className="inline-flex h-12 items-center justify-center rounded-xl bg-tint font-semibold text-tint-fg hover:bg-indigo-100">
+                    {t.coba}
+                  </button>
+                )}
+                {pilih === "U" && t2 && (
                   <p className="num rounded-xl border border-indigo-200 bg-tint px-3.5 py-2.5 text-[14px] text-tint-fg">
-                    {t.usulan}: {usulan} Kamis + {TOTAL - usulan} Jumat
+                    {t.usulan}: {formatAngka(usulan)} {slot(t1)} + {formatAngka(tabel.jumlah - usulan)} {slot(t2)}
                   </p>
                 )}
+                <button type="button" onClick={() => setLembar("tolak")} className="w-fit text-[14px] font-semibold text-muted underline-offset-2 hover:underline">{t.tolak}</button>
               </>
             )}
 
-            {langkah === 3 && (
+            {langkah === 3 && tabel && (
               <>
                 <h1 ref={judul} tabIndex={-1} className="text-[24px] font-bold leading-8 tracking-[-0.015em] outline-none">{t.periksaJudul}</h1>
                 <dl className="num grid gap-3 rounded-[var(--radius-lg)] border border-line bg-surface p-4 text-[14px]">
-                  <div className="flex justify-between gap-3"><dt className="text-muted">{t.jadwal}</dt><dd className="text-right font-semibold">{dipilih.kamis} Kamis, 3 Des · {dipilih.jumat} Jumat, 4 Des</dd></div>
-                  {opsiTerpilih?.syarat && <div className="flex justify-between gap-3"><dt className="text-muted">{t.syarat}</dt><dd className="text-right font-semibold">{opsiTerpilih.syarat}</dd></div>}
-                  <div className="flex justify-between gap-3"><dt className="text-muted">{t.biaya}</dt><dd className="font-semibold">{formatRupiah(opsiTerpilih?.biaya ?? 0)}</dd></div>
-                  <div className="flex justify-between gap-3"><dt className="text-muted">{t.pelaku}</dt><dd className="font-semibold">{opsiTerpilih?.pelaku ?? t.bengkel}</dd></div>
-                  <div className="flex items-center justify-between gap-3"><dt className="text-muted">{t.status}</dt><dd><Lencana status={statusKamis(dipilih.kamis)} /></dd></div>
+                  <div className="grid gap-1">
+                    <dt className="text-muted">{t.jadwal}</dt>
+                    {(opsiDipilih?.tenggat ?? (t1 && t2 ? [{ ...t1, jumlah: usulan }, { ...t2, jumlah: tabel.jumlah - usulan }] : [])).map((x) => (
+                      <dd key={x.tanggal + x.batas} className="flex justify-between font-semibold"><span>{slot(x)}</span><span>{formatAngka(x.jumlah)} {satuan}</span></dd>
+                    ))}
+                  </div>
+                  {opsiDipilih && (
+                    <>
+                      <div className="flex justify-between gap-3"><dt className="text-muted">{t.prasyarat}</dt><dd className="text-right font-semibold">{t.prasyaratIsi.replace("{t}", formatTanggal(opsiDipilih.prasyarat.slice(0, 10)))}</dd></div>
+                      <div className="flex justify-between gap-3"><dt className="text-muted">{t.biaya}</dt><dd className="font-semibold">{formatRupiah(opsiDipilih.biaya)}</dd></div>
+                    </>
+                  )}
+                  <div className="flex items-center justify-between gap-3"><dt className="text-muted">{t.status}</dt><dd><Lencana status={opsiDipilih ? "aman" : statusU} /></dd></div>
                 </dl>
-                <button type="button" onClick={() => pindah(2)} className="inline-flex w-fit items-center gap-1.5 text-[14px] font-semibold text-primary hover:underline">
+                <button type="button" onClick={() => ke(2)} className="inline-flex w-fit items-center gap-1.5 text-[14px] font-semibold text-primary hover:underline">
                   <ArrowLeft className="size-4" aria-hidden />
                   {t.ubah}
                 </button>
               </>
             )}
-
-            {langkah === 4 && (
-              <section className="grid justify-items-center gap-3 pt-6 text-center">
-                <div className="segel grid size-16 place-items-center rounded-full bg-tint">
-                  <MailCheck className="size-8 text-primary" aria-hidden />
-                </div>
-                <h1 ref={judul} tabIndex={-1} className="font-display text-[30px] leading-tight tracking-[-0.03em] text-navy outline-none">{t.terkirimJudul}</h1>
-                <p className="max-w-[26rem] text-[15px] text-muted">{t.terkirimIsi}</p>
-                <Link href="/pesanan/k-demo" className="mt-2 inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-5 font-semibold text-primary-fg hover:bg-primary-hover">
-                  {t.lanjutPemasok}
-                </Link>
-              </section>
-            )}
           </div>
         )}
       </main>
 
-      {!demo.terkunci && langkah <= 3 && (
+      {ringkas?.status === "menunggu_jawaban" && (
         <div className="fixed inset-x-0 bottom-0 border-t border-line bg-surface/95 backdrop-blur" style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}>
           <div className="mx-auto grid max-w-[520px] gap-1.5 px-4 pt-3">
             {langkah === 1 && (
-              <button type="button" onClick={() => pindah(2)} className="h-12 rounded-xl bg-primary font-semibold text-primary-fg hover:bg-primary-hover">{t.lihat}</button>
+              <button type="button" onClick={kirimMinimum} aria-disabled={sibuk} className={tombolUtama}>
+                {sibuk && <Detak ukuran={20} berputar />}
+                {sibuk ? t.mengirim : t.lihat}
+              </button>
             )}
-            {langkah === 2 && (
-              <button
-                type="button"
-                onClick={() => pindah(3)}
-                disabled={opsiValid.length === 0 && pilih !== "U"}
-                className="h-12 rounded-xl bg-primary font-semibold text-primary-fg hover:bg-primary-hover disabled:bg-sunken disabled:text-disabled"
-              >
-                {t.kirimPilihan.replace("{k}", pilih === "U" ? "" : pilih).replace("  ", " ")}
+            {langkah === 2 && tabel && (
+              <button type="button" onClick={() => ke(3)} disabled={tabel.opsi.length === 0 && pilih !== "U"} className={tombolUtama}>
+                {pilih === "U" ? t.kirimKebutuhan : t.kirimPilihan.replace("{k}", opsiDipilih ? indeksOpsi(opsiDipilih) : "")}
               </button>
             )}
             {langkah === 3 && (
-              <button type="button" onClick={kirim} className="h-12 rounded-xl bg-primary font-semibold text-primary-fg hover:bg-primary-hover">
-                {amanUsulan || pilih !== "U" ? t.kirim : t.kirimKebutuhan}
+              <button type="button" onClick={kirimPilihan} aria-disabled={sibuk} className={tombolUtama}>
+                {sibuk && <Detak ukuran={20} berputar />}
+                {sibuk ? t.mengirim : pilih === "U" && statusU !== "aman" ? t.kirimKebutuhan : t.kirim}
               </button>
             )}
             <p className="text-center text-[12px] text-muted">{t.catatanKunci}</p>
@@ -295,54 +410,81 @@ export function AlurPembeli() {
         </div>
       )}
 
-      <dialog ref={dialog} className="lembar" onClose={() => setLembar(false)} aria-labelledby="judul-coba-lembar">
+      <dialog ref={dialog} className="lembar" onClose={() => setLembar("")} aria-labelledby="judul-lembar">
         <div className="grid gap-4 rounded-t-[var(--radius-xl)] bg-surface p-5 shadow-[var(--shadow-sheet)] sm:rounded-[var(--radius-xl)]">
           <div className="flex items-center justify-between">
-            <h2 id="judul-coba-lembar" className="text-[19px] font-bold">{t.cobaJudul}</h2>
-            <button type="button" onClick={() => setLembar(false)} aria-label={id.app.bagikan.tutup} className="grid size-11 place-items-center rounded-full text-muted hover:bg-sunken">
+            <h2 id="judul-lembar" className="text-[19px] font-bold">{lembar === "tolak" ? t.tolakJudul : t1 ? t.cobaIsi.replace("{t}", slot(t1)) : t.coba}</h2>
+            <button type="button" onClick={() => setLembar("")} aria-label={id.app.bagikan.tutup} className="grid size-11 place-items-center rounded-full text-muted hover:bg-sunken">
               <X className="size-5" aria-hidden />
             </button>
           </div>
-          <Stepper nilai={usulan} ubah={setUsulan} min={Math.min(wajib, TOTAL)} max={TOTAL} label={t.cobaJudul} />
-          <div className="num flex justify-between text-[14px] text-muted">
-            <span>{t.sisaJumat}</span>
-            <b className="text-foreground">{TOTAL - usulan} {id.umum.tas}</b>
-          </div>
-          {(() => {
-            const s = statusKamis(usulan);
-            const G = s === "aman" ? { I: ShieldCheck, k: "border-aman-line bg-aman-bg text-aman", ik: "text-aman-icon", isi: id.coba.status.aman.isi } : s === "rapuh" ? { I: TriangleExclamationPoint, k: "border-rawan-line bg-rawan-bg text-rawan", ik: "text-rawan-icon", isi: id.coba.status.rawan.isi } : { I: OctagonX, k: "border-kurang-line bg-kurang-bg text-kurang", ik: "text-kurang-icon", isi: id.coba.status.kurang.isi };
-            return (
-              <div key={s} role="status" aria-live="polite" className={`anim-ganti flex gap-3 rounded-xl border p-3.5 ${G.k}`}>
-                <G.I className={`mt-0.5 size-6 shrink-0 ${G.ik}`} aria-hidden />
-                <div>
-                  <p className="font-bold">{id.app.status[s]}</p>
-                  <p className="num text-[14px]">{G.isi.replace("{n}", String(usulan)).replace("{k}", String(usulan - 400))}</p>
-                </div>
+
+          {lembar === "coba" && tabel && t2 && (
+            <>
+              <IsianAngka
+                nilai={usulan}
+                ubah={setUsulan}
+                label={t.cobaIsi.replace("{t}", slot(t1!))}
+                satuan={satuan}
+                langkah={tabel.kelipatanBatch}
+                min={Math.min(tabel.jumlah, Math.ceil(tabel.minimumWajib / tabel.kelipatanBatch) * tabel.kelipatanBatch)}
+                max={tabel.jumlah}
+              />
+              <div className="num flex justify-between text-[14px] text-muted">
+                <span>{t.sisaIsi.replace("{t}", slot(t2))}</span>
+                <b className="text-foreground">{formatAngka(tabel.jumlah - usulan)} {satuan}</b>
               </div>
-            );
-          })()}
-          <div className="grid gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setPilih("U");
-                setLembar(false);
-              }}
-              className="h-12 rounded-xl border border-line-strong font-semibold hover:bg-background"
-            >
-              {statusKamis(usulan) === "aman" ? t.pakai : t.kirimSebagaiKebutuhan}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setPilih(opsiValid[0]?.kode as KodeOpsi ?? "A");
-                setLembar(false);
-              }}
-              className="h-12 rounded-xl bg-primary font-semibold text-primary-fg hover:bg-primary-hover"
-            >
-              {t.kembaliAman}
-            </button>
-          </div>
+              {(() => {
+                const G = statusU === "aman"
+                  ? { I: ShieldCheck, k: "border-aman-line bg-aman-bg text-aman", ik: "text-aman-icon" }
+                  : statusU === "rapuh"
+                    ? { I: TriangleExclamationPoint, k: "border-rawan-line bg-rawan-bg text-rawan", ik: "text-rawan-icon" }
+                    : { I: OctagonX, k: "border-kurang-line bg-kurang-bg text-kurang", ik: "text-kurang-icon" };
+                return (
+                  <div key={statusU} role="status" aria-live="polite" className={`anim-ganti flex gap-3 rounded-xl border p-3.5 ${G.k}`}>
+                    <G.I className={`mt-0.5 size-6 shrink-0 ${G.ik}`} aria-hidden />
+                    <p className="font-bold">{id.app.status[statusU]}</p>
+                  </div>
+                );
+              })()}
+              <div className="grid gap-2">
+                <button type="button" onClick={() => { setPilih("U"); setLembar(""); }} className={tombolGaris}>
+                  {statusU === "aman" ? t.pakai : t.kirimSebagaiKebutuhan}
+                </button>
+                {tabel.opsi[0] && (
+                  <button type="button" onClick={() => { setPilih(tabel.opsi[0].idOpsi); setLembar(""); }} className={tombolUtama}>
+                    {t.kembaliAman}
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+
+          {lembar === "tolak" && (
+            <>
+              <fieldset className="grid gap-2">
+                {t.tolakAlasan.map((a) => (
+                  <label key={a} className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px]">
+                    <input type="radio" name="alasan" checked={alasan === a} onChange={() => setAlasan(a)} className="size-5 accent-[var(--primary)]" />
+                    {a}
+                  </label>
+                ))}
+              </fieldset>
+              <label className="grid gap-1.5 text-[15px] font-semibold">
+                {t.tolakCatatan}
+                <textarea value={catatan} maxLength={200} rows={2} onChange={(e) => setCatatan(e.target.value)} className="rounded-[var(--radius-md)] border border-input bg-surface p-3 text-[15px] font-normal outline-none focus-visible:border-primary" />
+              </label>
+              <p className="text-[13px] text-muted">{t.tolakKet}</p>
+              <button
+                type="button"
+                aria-disabled={sibuk}
+                onClick={() => kirimRespons({ jenis: "tolak", alasan: catatan.trim() ? `${alasan}: ${catatan.trim()}` : alasan })}
+                className={tombolGaris}
+              >
+                {t.kirimTolak}
+              </button>
+            </>
+          )}
         </div>
       </dialog>
     </div>
