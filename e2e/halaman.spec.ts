@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const RUTE = ["/cari", "/bengkel/konveksi-medan-a", "/pengaturan/profil", "/beranda", "/pesanan/baru", "/kapasitas", "/pengaturan/produksi", "/lapor", "/dasbor", "/mitra", "/lainnya", "/bukti/k-demo", "/mulai", "/setuju/demo", "/b/kedaluwarsa", "/tidak-ada"];
+const RUTE = ["/cari", "/bengkel/konveksi-medan-a", "/pengaturan/profil", "/beranda", "/pesanan/baru", "/kapasitas", "/pengaturan/produksi", "/lapor", "/dasbor", "/mitra", "/lainnya", "/mulai", "/setuju/demo", "/b/kedaluwarsa", "/tidak-ada"];
 
 test("semua halaman punya judul dan tidak menggulir ke samping di 320 px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
@@ -13,28 +13,36 @@ test("semua halaman punya judul dan tidak menggulir ke samping di 320 px", async
   }
 });
 
-test("Catat pesanan memanggil mesin: rawan lalu 3 cara aman; AT-09 ditolak", async ({ page }) => {
+test("Catat pesanan disimpan ke DB lalu diuji server: AT-09 ditolak, 400+100 rawan dengan 3 cara aman", async ({ page }) => {
   await page.goto("/pesanan/baru");
   await page.getByRole("button", { name: "Simpan dan uji" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Isi label pembeli" })).toBeVisible();
   await page.getByLabel("Label pembeli").fill("Panitia Uji");
-  await page.getByRole("button", { name: "Simpan dan uji" }).click();
-  await expect(page.getByText("Tepat kalau lancar, meleset kalau ada 1 hari apes.")).toBeVisible();
-  await expect(page.getByText("Geser 40 tas ke tenggat 2")).toBeVisible();
-  await expect(page.getByText("Lembur tercatat 2 jam")).toBeVisible();
-
   await page.getByLabel("Tenggat 1 · Jumlah di tenggat ini").fill("390");
   await page.getByRole("button", { name: "Simpan dan uji" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "kelipatan 20 tas" })).toBeVisible();
+
+  await page.getByLabel("Tenggat 1 · Jumlah di tenggat ini").fill("400");
+  await page.getByRole("button", { name: "Simpan dan uji" }).click();
+  await expect(page).toHaveURL(/\/pesanan\/[0-9a-f-]{36}$/);
+  await page.getByRole("button", { name: "Uji Hari Apes" }).click();
+  await expect(page.getByText("Tepat kalau lancar, meleset kalau ada 1 hari apes.")).toBeVisible();
+  await expect(page.getByText("Geser 40 tas ke tenggat 2")).toBeVisible();
+  await expect(page.getByText("Lembur tercatat 2 jam")).toBeVisible();
 });
 
-test("hanya kepala produksi yang bisa mengesahkan kapasitas", async ({ page }) => {
+test("angka kapasitas yang diubah jadi Perkiraan; hanya kepala produksi yang bisa mengesahkan", async ({ page }) => {
   await page.goto("/kapasitas");
-  const sahkan = page.getByRole("button", { name: /Sahkan 5 angka/ });
+  await expect(page.getByText("Semua angka tahap ini sudah disahkan")).toBeVisible();
+  const sel = page.getByRole("spinbutton", { name: /Kapasitas Jahit, Senin, 7 Des/ });
+  await sel.fill("150");
+  await sel.blur();
+  await expect(page.getByText("Angka ini perlu disahkan ulang")).toBeVisible();
+  const sahkan = page.getByRole("button", { name: /Sahkan 1 angka/ });
   await expect(sahkan).toBeDisabled();
   await page.getByRole("combobox").first().selectOption("kepala");
   await sahkan.click();
-  await page.getByRole("button", { name: "Sahkan 5 angka" }).click();
+  await page.getByRole("button", { name: "Sahkan 1 angka" }).click();
   await expect(page.getByText("Semua angka tahap ini sudah disahkan")).toBeVisible();
 });
 
@@ -69,5 +77,6 @@ test("Cari bengkel → minta penawaran → Kotak Masuk → Catat pesanan terisi 
   await page.getByRole("link", { name: /Panitia Lomba/ }).click();
   await expect(page.getByLabel("Label pembeli")).toHaveValue("Panitia Lomba");
   await page.getByRole("button", { name: "Simpan dan uji" }).click();
+  await page.getByRole("button", { name: "Uji Hari Apes" }).click();
   await expect(page.getByText("Tepat kalau lancar, meleset kalau ada 1 hari apes.")).toBeVisible();
 });

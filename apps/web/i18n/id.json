@@ -301,7 +301,21 @@
       "periksaData": "Periksa data produksi",
       "lihatDasbor": "Lihat dasbor lengkap",
       "catatUji": "catat dan uji",
-      "wajibAda": "wajib ada {t}"
+      "wajibAda": "wajib ada {t}",
+      "aksi": {
+        "draf": "uji lalu pilih cara supaya aman",
+        "menunggu_pengesahan": "sahkan data produksi",
+        "dibagikan": "belum menjawab tautan",
+        "diusulkan_pembeli": "pembeli memilih, periksa lalu kunci",
+        "disepakati": "janji terkunci",
+        "ditolak": "pembeli menolak",
+        "kedaluwarsa": "tautan kedaluwarsa"
+      },
+      "wajibAdaRingkas": "wajib ada {t}",
+      "belumAdaUbin": "Belum ada",
+      "jam": "jam",
+      "memuat": "Memuat Kotak Masuk…",
+      "gagal": "Kotak Masuk belum bisa dimuat. Muat ulang halaman."
     },
     "status": {
       "aman": "Aman",
@@ -380,7 +394,30 @@
       "kamisSore": "Kamis sore",
       "jumatSore": "Jumat sore",
       "tas": "tas",
-      "ujiDulu": "Uji Hari Apes dulu sebelum membagikan."
+      "ujiDulu": "Uji Hari Apes dulu sebelum membagikan.",
+      "ujiKetIsi": "Mesin menguji: apakah janji tetap terpenuhi kalau satu hari kerja di tahap {tahap} kurang {d} {s}?",
+      "statLancarIsi": "siap {t} kalau lancar",
+      "statButuhIsi": "dibutuhkan {t}",
+      "rincianKalimatIsi": "{t}: siap {a} kalau lancar, {b} kalau ada hari apes; dibutuhkan {c}.",
+      "hariApesIsi": "Hari apes terburuk: {t}, tahap {tahap}",
+      "cadanganIsi": "Ditahan untuk jaga-jaga hari apes: {n} {s}",
+      "semuaSiapIsi": "Semua siap paling lambat {t} (dengan 1 hari apes).",
+      "gerbangBelum": "Kapasitas, hari apes, atau batas lembur belum disahkan kepala produksi.",
+      "keKapasitas": "Periksa data produksi",
+      "pesanIsi": "Halo, ini pilihan jadwal untuk pesanan *{n} {s}* dari {usaha}.\nSilakan isi kebutuhan minimum Anda dulu, lalu pilih jadwalnya:\n{url}\nBerlaku sampai {t}.",
+      "berlakuIsi": "Berlaku sampai {t} · Penawaran ini belum menahan kapasitas.",
+      "menungguPembeli": "Tautan sudah dibagikan. Menunggu jawaban pembeli — halaman ini diperbarui sendiri.",
+      "terbitkanUlang": "Terbitkan tautan baru",
+      "usulanPembeli": "Pembeli mengirim kebutuhan sendiri",
+      "ditolakPembeli": "Pembeli menolak: {a}",
+      "jumlahPekerja": "Jumlah pekerja yang setuju lembur",
+      "konsumsi": "Konsumsi minimal 1.400 kkal disediakan (wajib bila lembur 4 jam).",
+      "memuat": "Memuat pesanan…",
+      "dataBerubah": "Ada pesanan lain yang baru dikunci. Opsi sudah diperbarui; minta pembeli memilih ulang di tautan yang sama. Janji lama tetap berlaku.",
+      "gagal": "Belum bisa tersambung ke server. Coba lagi.",
+      "atestasiKurang": "Lengkapi pernyataan lembur sebagai kepala produksi dulu.",
+      "belumSahGalat": "Data produksi belum disahkan. Minta kepala produksi mengesahkan kapasitas dan pengaturan.",
+      "tidakDitemukan": "Pesanan ini tidak ada di sesi demo Anda. Kembali ke Kotak Masuk."
     },
     "opsi": [
       {
@@ -538,7 +575,7 @@
       "simpan": "Simpan",
       "batal": "Batal",
       "opsional": "(opsional)",
-      "demoTidakTersimpan": "Mode demo: isian di halaman ini hanya tersimpan di perangkat ini sampai demo di-reset.",
+      "demoTidakTersimpan": "Mode demo: tersimpan di sesi demo Anda selama 24 jam, dan kembali ke awal saat demo di-reset.",
       "hanyaKepala": "Hanya kepala produksi yang bisa mengesahkan. Ganti peran di strip demo.",
       "pagi": "pagi",
       "sore": "sore",
@@ -663,7 +700,7 @@
       "apesTanya": "Ingat hari terburuk bulan lalu. Tahap {t} kurang berapa tas dari biasanya?",
       "apesAcuan": "Acuan audit 30 pesanan belum ada.",
       "saranJudul": "Saran dari Lapor Harian",
-      "saranIsi": "Saran: {n} tas untuk Jahit, dari {d} hari data, {r}.",
+      "saranIsi": "Saran: {n} {s} untuk {t}, dari {d} hari data, {r}.",
       "saranKet": "Persentil ke-80 kekurangan harian. Berlaku hanya setelah disetujui kepala produksi.",
       "saranRentang": "2–17 Nov",
       "pakaiSaran": "Pakai saran ini",
@@ -759,10 +796,11 @@
       "simpan": "Simpan laporan",
       "tersimpan": "Laporan {t} tersimpan",
       "sesuaiIsi": "Hasil sesuai rencana. Janji aktif tidak berubah.",
-      "kurangIsi": "{t} kurang {n} tas dari rencana. Janji aktif diuji ulang dengan sisa hari kerja; yang turun status muncul di Kotak Masuk.",
+      "kurangIsi": "{t} kurang {n} {s} dari rencana. Laporan ini ikut dihitung untuk saran hari apes di Pengaturan produksi.",
       "lebihIsi": "Hasil {n} tas di atas rencana.",
       "lemburCatat": "Lembur {m} menit tercatat untuk dasbor.",
-      "lagi": "Lapor tahap lain"
+      "lagi": "Lapor tahap lain",
+      "gagal": "Laporan belum tersimpan. Coba lagi."
     },
     "setuju": {
       "judul": "Persetujuan lembur",

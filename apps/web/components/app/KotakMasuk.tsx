@@ -4,72 +4,93 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, BadgeCheck, ChevronRight, Compass, PackagePlus } from "lucide-react";
 import id from "@/i18n/id.json";
-import { Lencana } from "@/components/ui/Lencana";
-import { PESANAN, type PesananDemo } from "@/lib/demo/data";
-import { useDemo, type DemoState } from "@/lib/demo/state";
-import { formatJumlah, formatTanggal } from "@/lib/format";
+import { Lencana, type KunciStatus } from "@/components/ui/Lencana";
+import { Detak } from "./Detak";
+import { apiPemasok } from "@/lib/api";
+import { useDemo } from "@/lib/demo/state";
+import { formatAngka, formatJumlah, formatTanggal } from "@/lib/format";
 import { HARI_CARI, type Produk } from "@/lib/cari/umum";
-import type { KotakMasukDemo, ResponsKotakMasuk } from "@/server/data/kontrak-kotak-masuk";
+import type { KotakMasukDemo } from "@/server/data/kontrak-kotak-masuk";
+import type { HasilDasbor } from "@/server/kontrak-pemasok";
 
 const t = id.app.kotak;
+type Menunggu = "anda" | "kepala" | "pembeli" | null;
+interface Baris { id: string; pembeli: string; jumlah: number; satuan: string; ringkas: string; status: KunciStatus; menunggu: Menunggu; aksi: string; href: string }
 
-// Pesanan 500 tas mengikuti kemajuan demo; pesanan lain statis.
-function pesananKDemo(d: DemoState): PesananDemo {
-  const dasar = PESANAN[0];
-  if (d.terkunci) return { ...dasar, status: "terkunci", menunggu: null, aksi: "janji terkunci" };
-  if (d.pilihan) return { ...dasar, status: "diterima", menunggu: d.pilihan.kode === "C" ? "kepala" : "anda", aksi: `pembeli memilih ${d.pilihan.kode}, periksa lalu kunci` };
-  if (d.diuji) return { ...dasar, status: "rapuh", menunggu: "anda", aksi: "pilih cara supaya aman lalu bagikan" };
-  return dasar;
+// design.md §10.2: siapa yang ditunggu untuk tiap status penawaran.
+const PETA: Record<string, [KunciStatus, Menunggu]> = {
+  draf: ["belumDiuji", "anda"],
+  menunggu_pengesahan: ["perkiraan", "kepala"],
+  dibagikan: ["menungguPembeli", "pembeli"],
+  diusulkan_pembeli: ["diterima", "anda"],
+  disepakati: ["terkunci", null],
+  ditolak: ["tidak_layak", null],
+  kedaluwarsa: ["ditahan", null],
+};
+
+const satuanDari = (p: string) => (id.app.satuan as Record<string, string>)[p] ?? "";
+const wajib = (tgl: string | null) => (tgl ? t.wajibAda.replace("{t}", formatTanggal(tgl, true)) : "");
+
+function barisPesanan(p: KotakMasukDemo["pesanan"][number]): Baris {
+  const s = p.statusPenawaran ?? "draf";
+  const [status, menunggu] = PETA[s] ?? PETA.draf;
+  return {
+    id: p.id, pembeli: p.label, jumlah: p.jumlah, satuan: satuanDari(p.produk), ringkas: wajib(p.tanggalWajib),
+    status, menunggu, aksi: (t.aksi as Record<string, string>)[s] ?? "", href: p.idPenawaran ? `/pesanan/${p.idPenawaran}` : "/beranda",
+  };
 }
 
 // Permintaan dari Cari bengkel (FR-CARI-03): "Catat dan uji" membuka S-03 yang sudah terisi.
-function barisPermintaan(p: KotakMasukDemo["permintaan"][number]): PesananDemo {
+function barisPermintaan(p: KotakMasukDemo["permintaan"][number]): Baris {
   const produk = p.produk as Produk;
-  const hari = HARI_CARI.indexOf(p.tanggalWajib);
-  const kueri = new URLSearchParams({ label: p.label, jumlah: String(p.jumlah), hari: String(hari) });
+  const kueri = new URLSearchParams({ label: p.label, jumlah: String(p.jumlah), hari: String(HARI_CARI.indexOf(p.tanggalWajib)) });
   return {
-    id: `permintaan-${p.id}`,
-    pembeli: p.label,
-    jumlah: p.jumlah,
-    satuan: id.app.satuan[produk] ?? "",
-    ringkas: `${id.app.produk[produk] ?? ""} · ${t.wajibAda.replace("{t}", formatTanggal(p.tanggalWajib, true))}`,
-    status: "permintaan",
-    menunggu: "anda",
-    aksi: t.catatUji,
-    href: `/pesanan/baru?${kueri}`,
+    id: `permintaan-${p.id}`, pembeli: p.label, jumlah: p.jumlah, satuan: satuanDari(produk),
+    ringkas: `${(id.app.produk as Record<string, string>)[produk] ?? ""} · ${wajib(p.tanggalWajib)}`,
+    status: "permintaan", menunggu: "anda", aksi: t.catatUji, href: `/pesanan/baru?${kueri}`,
   };
 }
 
 export function KotakMasuk() {
   const demo = useDemo();
   const [seg, setSeg] = useState<"perlu" | "menunggu">("perlu");
-  // Permintaan dari Cari bengkel dibaca dari DB; server hanya mengembalikan milik browser ini (cookie bertanda).
-  const [permintaan, setPermintaan] = useState<KotakMasukDemo["permintaan"]>([]);
+  const [data, setData] = useState<KotakMasukDemo | null>(null);
+  const [dasbor, setDasbor] = useState<HasilDasbor | null>(null);
+  const [gagal, setGagal] = useState(false);
+
   useEffect(() => {
-    fetch("/api/kotak-masuk?workspace=demo")
-      .then((r) => r.json() as Promise<ResponsKotakMasuk>)
-      .then((r) => { if (r.ok) setPermintaan(r.hasil.permintaan); })
-      .catch(() => {});
+    apiPemasok<KotakMasukDemo>("/api/kotak-masuk?workspace=demo").then(setData).catch(() => setGagal(true));
+    apiPemasok<HasilDasbor>("/api/dasbor?rentang=7").then(setDasbor).catch(() => {});
   }, []);
-  const semua = [...permintaan.map(barisPermintaan), pesananKDemo(demo), ...PESANAN.slice(1)];
-  const milikSaya = (p: PesananDemo) => p.menunggu === "anda" || (demo.peran === "kepala" && p.menunggu === "kepala");
+
+  const semua = data ? [...data.permintaan.map(barisPermintaan), ...data.pesanan.map(barisPesanan)] : [];
+  const milikSaya = (p: Baris) => p.menunggu === "anda" || (demo.peran === "kepala" && p.menunggu === "kepala");
   const perlu = semua.filter(milikSaya);
   const lain = semua.filter((p) => !milikSaya(p));
   const daftar = seg === "perlu" ? perlu : lain;
-  const labelTunggu = (m: PesananDemo["menunggu"]) => (m === "anda" ? t.anda : m === "kepala" ? t.kepala : t.pembeli);
+  const labelTunggu = (m: Menunggu) => (m === "anda" ? t.anda : m === "kepala" ? t.kepala : t.pembeli);
+  const kdemo = data?.pesanan.find((p) => p.kode === "k-demo");
+  const terkunciKDemo = kdemo?.statusPenawaran === "disepakati";
+
+  const lemburJam = dasbor?.lembur ? Math.round((dasbor.lembur.menitPengecualian + dasbor.lembur.menitRealisasi) / 60) : null;
+  const ubin: [string, string, string][] = [
+    [dasbor ? formatAngka(dasbor.ditahan) : "–", "", t.ubinDitahan],
+    [lemburJam === null ? t.belumAdaUbin : formatAngka(lemburJam), dasbor?.lembur ? `/${formatAngka(Math.round(dasbor.lembur.batasMenitMingguan / 60))} ${t.jam}` : "", t.ubinLembur],
+    [dasbor?.pesananLainAman ? `${Math.round((dasbor.pesananLainAman.pembilang / Math.max(1, dasbor.pesananLainAman.penyebut)) * 100)}%` : t.belumAdaUbin, "", t.ubinLain],
+  ];
 
   return (
     <div className="mx-auto max-w-[880px]">
       <h1 className="font-display text-[clamp(1.9rem,4vw,2.6rem)] leading-none tracking-[-0.03em] text-navy">{t.judul}</h1>
 
-      {!demo.terkunci && (
+      {kdemo?.idPenawaran && !terkunciKDemo && (
         <div className="mt-5 flex flex-wrap items-center gap-3 rounded-[var(--radius-lg)] border border-jingga-200 bg-accent-tint p-4">
           <Compass className="size-5 shrink-0 text-accent-fg" aria-hidden />
           <div className="min-w-0 flex-1">
             <p className="text-[15px] font-bold text-foreground">{t.panduanJudul}</p>
             <p className="text-[14px] text-muted">{t.panduanIsi}</p>
           </div>
-          <Link href="/pesanan/k-demo" className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-[14px] font-semibold text-primary-fg hover:bg-primary-hover">
+          <Link href={`/pesanan/${kdemo.idPenawaran}`} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-[14px] font-semibold text-primary-fg hover:bg-primary-hover">
             {t.panduanTombol}
             <ArrowRight className="size-4" aria-hidden />
           </Link>
@@ -90,11 +111,13 @@ export function KotakMasuk() {
         ))}
       </div>
 
-      <ul className="mt-4 overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface">
-        {daftar.length === 0 && <li className="p-6 text-[15px] text-muted">{t.kosong}</li>}
+      <ul className="mt-4 overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface" aria-busy={!data && !gagal}>
+        {!data && !gagal && <li className="flex items-center gap-2 p-6 text-[15px] text-muted"><Detak ukuran={20} berputar />{t.memuat}</li>}
+        {gagal && <li role="alert" className="p-6 text-[15px] text-rawan">{t.gagal}</li>}
+        {data && daftar.length === 0 && <li className="p-6 text-[15px] text-muted">{t.kosong}</li>}
         {daftar.map((p) => (
           <li key={p.id} className="border-t border-line first:border-t-0">
-            <Link href={p.href ?? `/pesanan/${p.id}`} className="group grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5 px-4 py-4 transition-colors hover:bg-background sm:px-5">
+            <Link href={p.href} className="group grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5 px-4 py-4 transition-colors hover:bg-background sm:px-5">
               <span className="text-[16px] font-bold">
                 {p.pembeli} · <span className="num">{formatJumlah(p.jumlah, p.satuan)}</span>
               </span>
@@ -129,11 +152,7 @@ export function KotakMasuk() {
           <span className="rounded-md border border-jingga-200 bg-accent-tint px-2 text-[12px] font-semibold leading-5 text-accent-fg">{t.proksi}</span>
         </div>
         <div className="num mt-3 grid grid-cols-3 gap-3">
-          {[
-            ["4", "", t.ubinDitahan],
-            ["2", "/10 jam", t.ubinLembur],
-            ["100%", "", t.ubinLain],
-          ].map(([a, b, c]) => (
+          {ubin.map(([a, b, c]) => (
             <div key={c} className="rounded-[var(--radius-md)] border border-line bg-surface p-3 sm:p-4">
               <p className="font-display text-[28px] leading-none tracking-[-0.02em] text-navy">
                 {a}

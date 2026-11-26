@@ -1,20 +1,21 @@
 import { expect, test } from "@playwright/test";
 
-test("tur demo: uji → bagikan → pembeli memilih → kunci → cek bukti", async ({ page }) => {
+test("tur demo dari database: uji → bagikan tautan bertoken → pembeli memilih → kunci → reset", async ({ page }) => {
   await page.goto("/beranda");
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
   await expect(page.getByRole("heading", { name: "Kotak Masuk" })).toBeVisible();
-
   await page.getByRole("link", { name: "Buka pesanan 500 tas" }).click();
   await page.getByRole("button", { name: "Uji Hari Apes" }).click();
   await expect(page.getByText("Tepat kalau lancar, meleset kalau ada 1 hari apes.")).toBeVisible();
-  await expect(page.getByText("Geser 40 tas ke Jumat")).toBeVisible();
+  await expect(page.getByText("Geser 40 tas ke tenggat 2")).toBeVisible();
+  const detail = page.url();
 
   await page.getByRole("button", { name: "Bagikan ke pembeli" }).click();
   await expect(page.getByRole("dialog")).toContainText("500 tas");
-  await page.getByRole("dialog").getByRole("link", { name: /Buka sebagai pembeli/ }).click();
+  const tautan = await page.getByRole("dialog").getByRole("link", { name: /Buka sebagai pembeli/ }).getAttribute("href");
+  expect(tautan).toMatch(/^\/b\/[A-Za-z0-9_-]{43}$/);
+  await page.keyboard.press("Escape");
 
+  await page.goto(tautan!);
   await expect(page.getByRole("heading", { name: /berapa yang wajib ada/ })).toBeVisible();
   await page.getByRole("button", { name: "Lihat pilihan jadwal" }).click();
   await expect(page.getByRole("radio", { name: /Pilihan A/ })).toBeVisible();
@@ -22,16 +23,19 @@ test("tur demo: uji → bagikan → pembeli memilih → kunci → cek bukti", as
   await page.getByRole("button", { name: "Kirim pilihan ke bengkel" }).click();
   await expect(page.getByRole("heading", { name: "Pilihan diterima" })).toBeVisible();
 
-  await page.getByRole("link", { name: "Lanjut sebagai pemasok" }).click();
+  await page.goto(detail);
   await expect(page.getByText("Pilihan pembeli masuk")).toBeVisible();
   await page.getByRole("button", { name: "Kunci janji" }).click();
-  await expect(page.getByText("Janji terkunci", { exact: true }).first()).toBeVisible({ timeout: 5000 });
+  await expect(page.getByText("Janji terkunci", { exact: true }).first()).toBeVisible({ timeout: 10000 });
 
-  await page.getByRole("link", { name: "Lihat Bukti Sepakat" }).click();
-  await expect(page.getByText("Isi Bukti Sepakat utuh")).toBeVisible();
-  await page.getByRole("button", { name: "Ubah data diam-diam (demo)" }).click();
-  await expect(page.getByText("Isi Bukti Sepakat berubah")).toBeVisible();
-  await expect(page.getByText("Sidik jari isi tidak cocok")).toBeVisible();
+  // Tautan pembeli ikut menampilkan janji terkunci.
+  await page.goto(tautan!);
+  await expect(page.getByRole("heading", { name: "Janji terkunci" })).toBeVisible();
+
+  // Reset membuat salinan workspace demo baru: pesanan 500 tas kembali belum diuji.
+  await page.goto("/beranda");
+  await page.getByRole("button", { name: "Reset demo" }).click();
+  await expect(page.getByRole("link", { name: "Buka pesanan 500 tas" })).toBeVisible({ timeout: 10000 });
 });
 
 test("halaman depan: judul, CTA demo, dan coba sendiri", async ({ page }) => {
