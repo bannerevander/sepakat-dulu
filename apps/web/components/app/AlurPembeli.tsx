@@ -247,6 +247,11 @@ export function AlurPembeli({ token }: { token: string }) {
                 {ringkas.pilihan.tenggat.map((x) => <li key={x.tanggal + x.batas}><b>{formatAngka(x.jumlah)} {satuan}</b> · {slot(x)}</li>)}
               </ul>
             )}
+            {ringkas.bukti && (
+              <a href={`/cek/${ringkas.bukti.hash}`} className={`${tombolUtama} mx-auto`}>
+                {t.lihatBukti} · <span className="font-mono tracking-wider">{ringkas.bukti.sidikJari8}</span>
+              </a>
+            )}
           </section>
         ) : ringkas.status === "ditolak" ? (
           <section className="grid gap-3 text-center">
