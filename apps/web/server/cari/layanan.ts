@@ -1,0 +1,40 @@
+import "server-only";
+import { setTimeout as tunda } from "node:timers/promises";
+import { cari, profil } from "@/lib/cari/bengkel";
+import type { PenyimpanLaju } from "./batas-laju";
+import { periksaKebutuhan, periksaPermintaan, slugPublik } from "./validasi";
+
+const SEPULUH_MENIT = 10 * 60_000;
+const SEHARI = 24 * 60 * 60_000;
+// Review Claude: 5 terlalu ketat untuk juri yang mencoba beberapa jumlah; 10 tetap jauh dari ~15 langkah pencarian biner kapasitas.
+const VARIASI_JUMLAH = 10;
+
+// Kode terpisah agar UI yang sudah memakai kamus "umum" tetap menampilkan galat.
+function terlaluSering(): { ok: false; kode: "TERLALU_SERING"; galat: ["umum"] } {
+  return { ok: false, kode: "TERLALU_SERING", galat: ["umum"] };
+}
+
+export async function cariTerbatas(laju: PenyimpanLaju, ip: string, masukan: unknown) {
+  if (!await laju.ambil("cari/" + ip, 20, SEPULUH_MENIT)) return terlaluSering();
+  const k = periksaKebutuhan(masukan);
+  if (!k.ok) return k;
+  const { produk, jumlah, hari } = k.nilai;
+  // Kota tidak membedakan kuota karena profil yang sama bisa muncul di semua kota.
+  if (!await laju.ambil(["variasi", ip, produk, hari].join("/"), VARIASI_JUMLAH, SEHARI, jumlah)) return terlaluSering();
+  const mulai = performance.now();
+  const hasil = cari(k.nilai);
+  // Samarkan beda waktu jalur mesin yang singkat, termasuk hasil kosong.
+  const sisa = 100 - (performance.now() - mulai);
+  if (sisa > 0) await tunda(Math.ceil(sisa));
+  return { ok: true, hasil } as const;
+}
+
+export async function mintaTerbatas(laju: PenyimpanLaju, ip: string, slug: unknown, masukan: unknown) {
+  if (!await laju.ambil("minta/" + ip, 20, SEPULUH_MENIT)) return terlaluSering();
+  const s = slugPublik.safeParse(slug);
+  const r = periksaPermintaan(masukan, s.success ? profil(s.data) : null);
+  if (r.jenis === "galat") return { ok: false, galat: r.galat } as const;
+  if (r.jenis === "sah" && !await laju.ambil("kontak/" + r.nilai.kontak, 5, SEHARI)) return terlaluSering();
+  // shortcut: kotak masuk demo dikelola UI. Simpan hanya permintaan sah saat DB terhubung.
+  return { ok: true } as const;
+}

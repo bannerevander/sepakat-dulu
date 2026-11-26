@@ -56,7 +56,7 @@ export function CariBengkel() {
           requestAnimationFrame(() => judulHasil.current?.focus());
         } else {
           setHasil(null);
-          setGalat(r.galat.map((g) => t.galat[g]));
+          setGalat("kode" in r ? [t.galat.TERLALU_SERING] : r.galat.map((g) => t.galat[g]));
         }
       } catch {
         setGalat([t.galat.umum]);
