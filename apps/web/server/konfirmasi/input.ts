@@ -11,6 +11,7 @@ import {
   type JenisHari,
 } from "@sepakat/engine";
 import { Galat, type Tx } from "./workspace";
+import { HARI_DEMO } from "../demo/sesi";
 
 const permintaan = z.object({
   aturanSerah: z.enum(["bertahap", "wajib_lengkap"]),
@@ -36,12 +37,12 @@ function belumSah(): never {
   throw new Galat("DATA_BELUM_SAH", 409);
 }
 
-export async function bacaInput(tx: Tx, id: string) {
+export async function bacaInput(tx: Tx, id: string, perkiraan = false) {
   const [p] =
     await tx`select p.*, o.jumlah_total-o.jumlah_terserah as sisa, o.stok_jadi,
     w.versi_template as versi_aktif, w.template_id,w.profil_yurisdiksi_kode,w.pola_hari_kerja,
     -- Jam demo tetap (sama dengan UI dan pencarian), agar seed 30 Nov–11 Des tetap bisa dikunci saat penilaian 1–10 Des.
-    case when w.demo then '2026-11-27' else (clock_timestamp() at time zone w.zona_waktu)::date::text end as hari_ini,
+    case when w.demo then ${HARI_DEMO} else (clock_timestamp() at time zone w.zona_waktu)::date::text end as hari_ini,
     (p.prasyarat_pada at time zone w.zona_waktu)::date::text as prasyarat,
     l.jawaban_minimum,l.jawaban_bertahap,
     (select k.id from kesepakatan k where k.pesanan_id=p.pesanan_id and k.status='aktif') as lama
@@ -61,11 +62,11 @@ export async function bacaInput(tx: Tx, id: string) {
   const tahap =
     await tx`select t.id,t.kunci,t.nama,t.lag_hari,g.delta,g.disahkan_pada,
     b.jam_per_hari,b.jam_per_minggu,b.unit_per_jam,b.tarif_jam_pertama,b.tarif_jam_berikutnya,
-    b.aktif,b.diubah_pada as versi_kebijakan
+    b.aktif,b.disahkan_pada as lembur_disahkan,b.diubah_pada as versi_kebijakan
     from tahap t left join pengaturan_gangguan g on g.tahap_id=t.id
     left join kebijakan_lembur b on b.tahap_id=t.id where t.workspace_id=${ws} order by t.urutan`;
-  if (!tahap.length || tahap.some((t) => t.delta !== null && !t.disahkan_pada))
-    belumSah();
+  const pengaturanSah = tahap.every((t) =>
+    (t.delta === null || t.disahkan_pada) && (t.aktif === null || t.lembur_disahkan));
 
   // Tanpa awal khusus, cakup minggu prasyarat, termasuk hari yang boleh dimajukan.
   const awal = [
@@ -82,11 +83,12 @@ export async function bacaInput(tx: Tx, id: string) {
   if (akhir < terakhirDiminta) belumSah();
   const kalender = await tx`select d::date::text as tanggal from
     generate_series(${awal}::date::timestamp,least(${akhir}::date,${awal}::date+62)::timestamp,interval '1 day') d
-    where extract(isodow from d)<=${p.pola_hari_kerja} or exists
+    where extract(isodow from d)<=${p.pola_hari_kerja} or d::date in ${tx(r.tenggat.map((t) => t.tanggal))}
+    or exists
     (select 1 from kapasitas_harian c where c.workspace_id=${ws} and c.tanggal=d::date)
     order by d limit 32`;
   const hari = kalender.map((d) => String(d.tanggal));
-  if (!hari.length || hari.length > 31 || !hari.includes(akhir)) belumSah();
+  if (!perkiraan && (!hari.length || hari.length > 31 || !hari.includes(akhir))) belumSah();
   const sel =
     await tx`select c.tahap_id,c.tanggal::text,c.jenis_hari,c.disahkan_pada,c.kapasitas_normal,c.cadangan,
     coalesce(a.terpakai,0)::int as terpakai, a.riwayat
@@ -99,14 +101,17 @@ export async function bacaInput(tx: Tx, id: string) {
     ) a on true where c.workspace_id=${ws} and c.tanggal between ${awal} and ${akhir}
     order by c.tahap_id,c.tanggal`;
   const cells = new Map(sel.map((c) => [c.tahap_id + "/" + c.tanggal, c]));
-  const jenisHari: JenisHari[] = [];
+  const jenisHari: JenisHari[] = hari.map((d) => {
+    const jenis = cells.get(tahap[0]?.id + "/" + d)?.jenis_hari;
+    return jenis && tahap.every((t) => cells.get(t.id + "/" + d)?.jenis_hari === jenis)
+      ? jenis : "tidak_diketahui";
+  });
+  const kalenderSah = hari.every((d, i) =>
+    jenisHari[i] !== "tidak_diketahui" && tahap.every((t) => cells.get(t.id + "/" + d)?.disahkan_pada));
   const bebas = tahap.map((t) =>
-    hari.map((d, i) => {
+    hari.map((d) => {
       const c = cells.get(t.id + "/" + d);
-      if (!c?.disahkan_pada || (jenisHari[i] && jenisHari[i] !== c.jenis_hari))
-        belumSah();
-      jenisHari[i] = c.jenis_hari;
-      return c.kapasitas_normal - c.cadangan - c.terpakai;
+      return c ? c.kapasitas_normal - c.cadangan - c.terpakai : null;
     }),
   );
   const jam = await tx`select e.tahap_id,e.tanggal::text,sum(e.jam)::int as jam
@@ -115,7 +120,7 @@ export async function bacaInput(tx: Tx, id: string) {
     and e.tanggal between date_trunc('week',${awal}::date)::date
     and date_trunc('week',${akhir}::date)::date+6 group by e.tahap_id,e.tanggal order by e.tahap_id,e.tanggal`;
   const kebijakan: KebijakanLembur[] = tahap
-    .filter((t) => t.aktif)
+    .filter((t) => t.aktif && t.lembur_disahkan)
     .map((t) => {
       const saldo = jam.filter((e) => e.tahap_id === t.id);
       const terpakai = hari.map(
@@ -185,11 +190,12 @@ export async function bacaInput(tx: Tx, id: string) {
       ...(kebijakan.length ? [{ kode: "L4" as const, kebijakan }] : []),
     ],
   };
-  if (
-    !validasiInputMesin(input).valid ||
-    bebas.some((row) => row.some((v) => v < 0))
-  )
-    belumSah();
+  const validasi = validasiInputMesin(input);
+  if (!validasi.valid && perkiraan) {
+    throw new Galat("INPUT_TIDAK_VALID", 422, undefined, [...new Set(validasi.galat.map(({ kode }) => kode))]);
+  }
+  const inputSah = pengaturanSah && kalenderSah && bebas.every((row) => row.every((v) => v === null || v >= 0));
+  if (!validasi.valid || (!perkiraan && !inputSah)) belumSah();
   const sidikJari = sha256Hex(
     kanonikalisasiJson({
       mesin: hitungSidikJariInput(input),
@@ -217,6 +223,7 @@ export async function bacaInput(tx: Tx, id: string) {
   );
   return {
     input,
+    inputSah,
     sidikJari,
     ws,
     id,
@@ -226,4 +233,4 @@ export async function bacaInput(tx: Tx, id: string) {
     disahkan: p.sidik_jari_input as string | null,
   };
 }
-export type Keadaan = Awaited<ReturnType<typeof bacaInput>>;
+export type Keadaan = Omit<Awaited<ReturnType<typeof bacaInput>>, "inputSah">;

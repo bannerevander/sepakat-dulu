@@ -2,21 +2,14 @@
 
 import { useSyncExternalStore } from "react";
 
-// shortcut: status demo disimpan di localStorage agar alur pemasok ↔ pembeli bisa dicoba di satu perangkat;
-// diganti API + Supabase (workspace demo per sesi, FR-DEMO-03) saat backend siap.
-export type KodeOpsi = "A" | "B" | "C" | "U";
+// Hanya preferensi peran demo per perangkat (Pemilik / Kepala produksi); semua data pesanan ada di DB per sesi demo.
+// shortcut: peran dipilih di strip demo dan dikirim ke API demo; diganti identitas akun setelah login D-16.
 export interface DemoState {
   peran: "pemilik" | "kepala";
-  diuji: boolean;
-  minimum?: number;
-  duaKali?: boolean;
-  pilihan?: { kode: KodeOpsi; kamis: number; jumat: number };
-  terkunci: boolean;
-  diubah: boolean;
 }
 
-const KUNCI = "sd-demo-v1";
-const AWAL: DemoState = { peran: "pemilik", diuji: false, terkunci: false, diubah: false };
+const KUNCI = "sd-demo-v2";
+const AWAL: DemoState = { peran: "pemilik" };
 const EVENT = "sd-demo";
 
 let cache: DemoState = AWAL;

@@ -522,3 +522,90 @@ export interface HasilJalanAman {
   ditahan: HasilUjiBatasAtas | null;
   hariTanpaData: TanggalLokal[];
 }
+
+/** Jumlah hari kerja minimum agar saran Δ diterbitkan (FR-LEARN-01, §8.8). */
+export const MINIMUM_HARI_SARAN_DELTA = 10 as const;
+
+/** Persentil metode nearest-rank untuk saran Δ (§8.8, ADR-7). */
+export const PERSENTIL_SARAN_DELTA = 80 as const;
+
+/** Status hasil perhitungan saran Δ (§8.8, FR-LEARN-01). */
+export type StatusSaranDelta = "ada_saran" | "data_kurang";
+
+/** Rentang tanggal lokal terhitung dari awal sampai akhir (§8.8, FR-LEARN-01). */
+export interface RentangTanggal {
+  mulai: TanggalLokal;
+  akhir: TanggalLokal;
+}
+
+/** Satu catatan Lapor Harian untuk perhitungan saran Δ (§8.8, §9 lapor_harian). */
+export interface CatatanLaporHarian {
+  /** Tanggal lokal laporan berformat "YYYY-MM-DD". */
+  tanggal: TanggalLokal;
+  /** Rencana produksi harian (unit, bilangan bulat >= 0), atau null/undefined bila hari tanpa data. */
+  rencana?: number | null;
+  /** Aktual lolos QC harian (unit, bilangan bulat >= 0), atau null/undefined bila hari tanpa data. */
+  aktual?: number | null;
+  /** Opsional: jenis hari kalender (default "kerja"). Selain "kerja" diabaikan. */
+  jenisHari?: JenisHari;
+  /** Opsional: bila diisi dan tidak sama dengan input.kunciTahap, catatan diabaikan. */
+  kunciTahap?: string;
+  /** Opsional: bila diisi dan tidak sama dengan input.keluargaProduk, catatan diabaikan. */
+  keluargaProduk?: string;
+}
+
+/** Masukan `sarankanDelta` (FR-LEARN-01, FR-LEARN-02, §8.8). */
+export interface InputSarankanDelta {
+  /** Kunci tahap produksi yang dihitung saran Δ-nya (mis. "jahit"). */
+  kunciTahap: string;
+  /** Keluarga produk yang sebanding (mis. "tas"). */
+  keluargaProduk: string;
+  /** Opsional: nilai Δ saat ini pada tahap tersebut (default 0, bilangan bulat >= 0). */
+  deltaSaatIni?: number;
+  /** Daftar catatan Lapor Harian (urutan tidak memengaruhi hasil). */
+  laporan: readonly CatatanLaporHarian[];
+  /** Opsional: peta jenis hari per tanggal untuk menyaring hari libur/istirahat/tidak_diketahui. */
+  kalenderHari?: Readonly<Record<TanggalLokal, JenisHari>>;
+}
+
+/** Bidang bersama keluaran `sarankanDelta` (§8.8). */
+export interface DasarHasilSarankanDelta {
+  kunciTahap: string;
+  keluargaProduk: string;
+  /** Jumlah hari kerja sebanding dengan data lengkap yang dihitung (n). */
+  n: number;
+  /** Jumlah hari kerja minimum agar saran diterbitkan (10, FR-LEARN-01). */
+  minimumHari: typeof MINIMUM_HARI_SARAN_DELTA;
+  /** Jumlah catatan masukan yang diabaikan (libur, istirahat, tanpa data, tahap/produk lain). */
+  jumlahDiabaikan: number;
+  /** Rentang tanggal paling awal sampai paling akhir dari n hari terhitung, atau null bila n === 0. */
+  rentangTanggal: RentangTanggal | null;
+  /** Nilai Δ saat ini (tidak pernah diubah otomatis oleh mesin, FR-LEARN-02). */
+  deltaSaatIni: number;
+  /** Daftar kekurangan harian terurut menaik: max(0, rencana - aktual), panjang = n. */
+  kekuranganTerurut: number[];
+  /** Penerapan saran selalu memerlukan persetujuan kepala produksi (FR-LEARN-02). */
+  butuhPersetujuanKepalaProduksi: true;
+}
+
+/** Keluaran `sarankanDelta` (FR-LEARN-01, FR-LEARN-02, §8.8). */
+export type HasilSarankanDelta =
+  | (DasarHasilSarankanDelta & {
+      status: "ada_saran";
+      rentangTanggal: RentangTanggal;
+      /** Saran Δ = persentil ke-80 metode nearest-rank (elemen ke-⌈0,8 · n⌉). */
+      deltaSaran: number;
+      /** Persentil metode nearest-rank yang dipakai (80). */
+      persentil: typeof PERSENTIL_SARAN_DELTA;
+      /** Peringkat 1-indexed yang diambil: ⌈0,8 · n⌉. */
+      peringkatTerpilih: number;
+      /** Selisih deltaSaran - deltaSaatIni. */
+      selisihDariSaatIni: number;
+    })
+  | (DasarHasilSarankanDelta & {
+      status: "data_kurang";
+      /** Tidak ada saran saat n < 10; Δ manual tetap dipakai. */
+      deltaSaran: null;
+      /** Tambahan hari kerja sebanding yang masih dibutuhkan (10 - n). */
+      kurangHari: number;
+    });

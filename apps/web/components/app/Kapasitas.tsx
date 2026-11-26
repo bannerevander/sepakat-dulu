@@ -1,162 +1,184 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { BadgeCheck, CopyCheck } from "lucide-react";
 import id from "@/i18n/id.json";
 import { Lencana } from "@/components/ui/Lencana";
 import { Kabar, Kartu, KepalaHalaman, Segmen, tombolGaris, tombolUtama } from "@/components/ui/dasar";
+import { Detak } from "./Detak";
+import { apiPemasok } from "@/lib/api";
 import { useDemo } from "@/lib/demo/state";
 import { formatTanggal } from "@/lib/format";
+import type { HasilKapasitas } from "@/server/kontrak-pemasok";
 
 const t = id.app.kapasitas;
-type Kunci = "potong" | "jahit" | "qc";
-interface Sel { nilai: number; sah: boolean }
+type Tahap = HasilKapasitas["tahap"][number];
+type Sel = Tahap["sel"][number];
 
-const TAHAP = [
-  ["potong", "Potong"],
-  ["jahit", "Jahit"],
-  ["qc", "QC"],
-] as const;
-
-// 14 hari mulai Senin 30 Nov 2026 [Data simulasi]. Sabtu–Minggu libur.
-const HARI = Array.from({ length: 14 }, (_, i) => new Date(Date.UTC(2026, 10, 30 + i)).toISOString().slice(0, 10));
-const libur = (i: number) => i % 7 >= 5;
-const JAHIT_M1 = [120, 140, 140, 120, 160];
-
-function awal(k: Kunci): Sel[] {
-  return HARI.map((_, i) => {
-    if (libur(i)) return { nilai: 0, sah: true };
-    const mingguPertama = i < 7;
-    const nilai = k === "jahit" ? (mingguPertama ? JAHIT_M1[i] : 140) : 300;
-    return { nilai, sah: mingguPertama };
-  });
-}
+// 14 hari mulai Senin 30 Nov 2026 (jam demo tetap, sama dengan mesin dan pencarian).
+const DARI = "2026-11-30";
+const kerja = (s: Sel) => s.jenisHari === "kerja";
 
 export function Kapasitas() {
   const demo = useDemo();
   const kepala = demo.peran === "kepala";
-  const [tahap, setTahap] = useState<Kunci>("jahit");
-  const [data, setData] = useState<Record<Kunci, Sel[]>>(() => ({ potong: awal("potong"), jahit: awal("jahit"), qc: awal("qc") }));
-  const [ulang, setUlang] = useState<Set<number>>(new Set());
+  const peran = kepala ? "kepala_produksi" : "pemilik";
+  const [data, setData] = useState<HasilKapasitas | null>(null);
+  const [kunciTahap, setKunciTahap] = useState("jahit");
+  const [ketik, setKetik] = useState<Record<string, string>>({});
+  const [ulang, setUlang] = useState<Set<string>>(new Set());
   const [konfirmasi, setKonfirmasi] = useState(false);
   const [kabar, setKabar] = useState("");
+  const [sibuk, setSibuk] = useState(false);
 
-  const sel = data[tahap];
-  const nama = TAHAP.find(([k]) => k === tahap)![1];
-  const perkiraan = sel.filter((s, i) => !libur(i) && !s.sah).length;
+  const muat = useCallback(() => apiPemasok<HasilKapasitas>(`/api/kapasitas?dari=${DARI}&hari=14`).then(setData), []);
+  useEffect(() => {
+    muat().catch(() => setKabar(id.app.pesanan.gagal));
+  }, [muat]);
 
-  const ubah = (i: number, nilai: number) => {
-    const n = Math.max(0, Math.round(nilai) || 0);
-    if (sel[i].sah) setUlang((u) => new Set(u).add(i));
-    setData({ ...data, [tahap]: sel.map((s, j) => (j === i ? { nilai: n, sah: false } : s)) });
+  const tahap = data?.tahap.find((x) => x.kunci === kunciTahap) ?? data?.tahap[0];
+  const perkiraan = tahap?.sel.filter((s) => kerja(s) && s.status !== "sah") ?? [];
+
+  const simpan = async (sel: Sel[], nilai: (s: Sel) => number) => {
+    if (!tahap || !sel.length) return;
+    setSibuk(true);
+    try {
+      await apiPemasok("/api/kapasitas", {
+        method: "PUT",
+        json: { peran, sel: sel.map((s) => ({ idTahap: tahap.idTahap, tanggal: s.tanggal, jenisHari: "kerja", kapasitasNormal: nilai(s), cadangan: Math.min(s.cadangan ?? 0, nilai(s)) })) },
+      });
+      setUlang((u) => new Set([...u, ...sel.filter((s) => s.status === "sah").map((s) => s.tanggal)]));
+      await muat();
+    } catch {
+      setKabar(id.app.pesanan.gagal);
+    } finally {
+      setSibuk(false);
+    }
   };
+
+  const ubah = (s: Sel) => {
+    const teks = ketik[s.tanggal];
+    if (teks === undefined) return;
+    const n = Math.max(0, Math.round(Number(teks)) || 0);
+    setKetik((k) => Object.fromEntries(Object.entries(k).filter(([tgl]) => tgl !== s.tanggal)));
+    if (n !== s.kapasitasNormal) simpan([s], () => n);
+  };
+
   const samakan = () => {
-    const acuan = sel[0].nilai;
-    setData({ ...data, [tahap]: sel.map((s, i) => (libur(i) || s.nilai === acuan ? s : { nilai: acuan, sah: false })) });
+    const acuan = tahap?.sel.find(kerja)?.kapasitasNormal;
+    if (acuan == null || !tahap) return;
+    simpan(tahap.sel.filter((s) => kerja(s) && s.kapasitasNormal !== acuan), () => acuan);
   };
-  const sahkan = () => {
-    setData({ ...data, [tahap]: sel.map((s) => ({ ...s, sah: true })) });
-    setUlang(new Set());
-    setKonfirmasi(false);
-    setKabar(t.disahkan.replace("{n}", String(perkiraan)));
+
+  const sahkan = async () => {
+    if (!tahap) return;
+    setSibuk(true);
+    try {
+      await apiPemasok("/api/kapasitas/sahkan", { method: "POST", json: { peran: "kepala_produksi", sel: perkiraan.map((s) => ({ idTahap: tahap.idTahap, tanggal: s.tanggal })) } });
+      setKabar(t.disahkan.replace("{n}", String(perkiraan.length)));
+      setUlang(new Set());
+      setKonfirmasi(false);
+      await muat();
+    } catch {
+      setKabar(id.app.pesanan.gagal);
+    } finally {
+      setSibuk(false);
+    }
   };
+
+  const minggu = (m: number) => tahap?.sel.slice(m, m + 7) ?? [];
 
   return (
     <div className="mx-auto grid max-w-[1080px] gap-6">
       <KepalaHalaman judul={t.judul} sub={t.sub} />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Segmen
-          label={t.tahap}
-          pilihan={TAHAP}
-          nilai={tahap}
-          ubah={(k) => {
-            setTahap(k);
-            setUlang(new Set());
-            setKonfirmasi(false);
-          }}
-        />
-        <button type="button" onClick={samakan} className={`${tombolGaris} h-11 text-[14px]`} title={t.samakanKet}>
-          <CopyCheck className="size-4" aria-hidden />
-          {t.samakan}
-        </button>
-      </div>
-
-      {[0, 7].map((m) => (
-        <Kartu key={m} rapat>
-          <h2 className="num border-b border-line px-5 py-3 text-[15px] font-bold">
-            {t.minggu.replace("{a}", formatTanggal(HARI[m], true)).replace("{b}", formatTanggal(HARI[m + 6], true))}
-          </h2>
-          <ul className="grid lg:grid-cols-7">
-            {HARI.slice(m, m + 7).map((h, j) => {
-              const i = m + j;
-              const s = sel[i];
-              return (
-                <li key={h} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-t border-line px-4 py-3 sm:gap-3 sm:px-5 first:border-t-0 lg:grid-cols-1 lg:content-start lg:gap-2 lg:border-l lg:border-t-0 lg:px-3 lg:first:border-l-0 ${libur(i) ? "bg-sunken" : ""}`}>
-                  <span className="num text-[14px] font-semibold">{formatTanggal(h, true)}</span>
-                  {libur(i) ? (
-                    <span className="text-right text-[14px] text-muted lg:text-left">{t.libur} · 0</span>
-                  ) : (
-                    <>
-                      <label className="row-span-2 flex items-center gap-1.5 lg:row-span-1">
-                        <span className="sr-only">{t.angkaUntuk.replace("{t}", nama).replace("{h}", formatTanggal(h))}</span>
-                        <input
-                          type="number"
-                          inputMode="numeric"
-                          min={0}
-                          value={s.nilai}
-                          onChange={(e) => ubah(i, Number(e.target.value))}
-                          className={`num h-11 w-20 rounded-[var(--radius-sm)] border bg-surface px-2 text-center text-[16px] font-bold outline-none focus-visible:border-primary ${s.sah ? "border-input" : "border-dashed border-[var(--netral-400)]"}`}
-                        />
-                      </label>
-                      {s.sah ? (
-                        <span className="inline-flex w-fit items-center gap-1 text-[13px] font-semibold text-aman">
-                          <BadgeCheck className="size-4 text-aman-icon" aria-hidden />
-                          {id.app.pengaturan.statusSah}
-                        </span>
-                      ) : (
-                        <Lencana status="perkiraan" className="w-fit" />
-                      )}
-                      {ulang.has(i) && !s.sah && <span className="col-span-2 text-[12px] font-semibold text-rawan lg:col-span-1">{t.perluSahUlang}</span>}
-                    </>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </Kartu>
-      ))}
-      <p className="-mt-3 text-[13px] text-muted">{t.satuan} · {id.app.umum.demoTidakTersimpan}</p>
-
-      <Kartu className="grid gap-3 lg:max-w-[520px]">
-        {perkiraan === 0 ? (
-          <p className="flex items-center gap-2 text-[15px] font-semibold text-aman">
-            <BadgeCheck className="size-5 text-aman-icon" aria-hidden />
-            {t.semuaSah}
-          </p>
-        ) : konfirmasi ? (
-          <div className="anim-ganti grid gap-3">
-            <p className="text-[17px] font-bold">{t.konfirmJudul.replace("{t}", nama)}</p>
-            <p className="text-[14px]">{t.konfirmIsi.replace("{n}", String(perkiraan))}</p>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={sahkan} className={tombolUtama}>
-                <BadgeCheck className="size-5" aria-hidden />
-                {t.konfirmTombol.replace("{n}", String(perkiraan))}
-              </button>
-              <button type="button" onClick={() => setKonfirmasi(false)} className={tombolGaris}>{id.app.umum.batal}</button>
-            </div>
-          </div>
-        ) : (
-          <>
-            <button type="button" disabled={!kepala} onClick={() => setKonfirmasi(true)} className={tombolUtama}>
-              <BadgeCheck className="size-5" aria-hidden />
-              {t.sahkan.replace("{n}", String(perkiraan))}
+      {!data || !tahap ? (
+        <p role="status" className="flex items-center gap-2 text-[15px] text-muted"><Detak ukuran={20} berputar />{id.app.pesanan.memuat}</p>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Segmen label={t.tahap} pilihan={data.tahap.map((x) => [x.kunci, x.nama] as const)} nilai={tahap.kunci} ubah={(k) => { setKunciTahap(k); setUlang(new Set()); setKonfirmasi(false); }} />
+            <button type="button" onClick={samakan} aria-disabled={sibuk} className={`${tombolGaris} h-11 text-[14px]`} title={t.samakanKet}>
+              <CopyCheck className="size-4" aria-hidden />
+              {t.samakan}
             </button>
-            {!kepala && <p className="text-[13px] text-muted">{id.app.umum.hanyaKepala}</p>}
-          </>
-        )}
-        <Kabar teks={kabar} />
-      </Kartu>
+          </div>
+
+          {[0, 7].map((m) => minggu(m).length > 0 && (
+            <Kartu key={m} rapat>
+              <h2 className="num border-b border-line px-5 py-3 text-[15px] font-bold">
+                {t.minggu.replace("{a}", formatTanggal(minggu(m)[0].tanggal, true)).replace("{b}", formatTanggal(minggu(m)[minggu(m).length - 1].tanggal, true))}
+              </h2>
+              <ul className="grid lg:grid-cols-7">
+                {minggu(m).map((s) => (
+                  <li key={s.tanggal} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-t border-line px-4 py-3 sm:gap-3 sm:px-5 first:border-t-0 lg:grid-cols-1 lg:content-start lg:gap-2 lg:border-l lg:border-t-0 lg:px-3 lg:first:border-l-0 ${kerja(s) ? "" : "bg-sunken"}`}>
+                    <span className="num text-[14px] font-semibold">{formatTanggal(s.tanggal, true)}</span>
+                    {!kerja(s) ? (
+                      <span className="text-right text-[14px] text-muted lg:text-left">{t.libur} · 0</span>
+                    ) : (
+                      <>
+                        <label className="row-span-2 flex items-center gap-1.5 lg:row-span-1">
+                          <span className="sr-only">{t.angkaUntuk.replace("{t}", tahap.nama).replace("{h}", formatTanggal(s.tanggal))}</span>
+                          <input
+                            type="number"
+                            inputMode="numeric"
+                            min={0}
+                            value={ketik[s.tanggal] ?? String(s.kapasitasNormal ?? 0)}
+                            onChange={(e) => setKetik((k) => ({ ...k, [s.tanggal]: e.target.value }))}
+                            onBlur={() => ubah(s)}
+                            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+                            className={`num h-11 w-20 rounded-[var(--radius-sm)] border bg-surface px-2 text-center text-[16px] font-bold outline-none focus-visible:border-primary ${s.status === "sah" ? "border-input" : "border-dashed border-[var(--netral-400)]"}`}
+                          />
+                        </label>
+                        {s.status === "sah" ? (
+                          <span className="inline-flex w-fit items-center gap-1 text-[13px] font-semibold text-aman">
+                            <BadgeCheck className="size-4 text-aman-icon" aria-hidden />
+                            {id.app.pengaturan.statusSah}
+                          </span>
+                        ) : (
+                          <Lencana status="perkiraan" className="w-fit" />
+                        )}
+                        {ulang.has(s.tanggal) && s.status !== "sah" && <span className="col-span-2 text-[12px] font-semibold text-rawan lg:col-span-1">{t.perluSahUlang}</span>}
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </Kartu>
+          ))}
+          <p className="-mt-3 text-[13px] text-muted">{t.satuan} · {id.app.umum.demoTidakTersimpan}</p>
+
+          <Kartu className="grid gap-3 lg:max-w-[520px]">
+            {perkiraan.length === 0 ? (
+              <p className="flex items-center gap-2 text-[15px] font-semibold text-aman">
+                <BadgeCheck className="size-5 text-aman-icon" aria-hidden />
+                {t.semuaSah}
+              </p>
+            ) : konfirmasi ? (
+              <div className="anim-ganti grid gap-3">
+                <p className="text-[17px] font-bold">{t.konfirmJudul.replace("{t}", tahap.nama)}</p>
+                <p className="text-[14px]">{t.konfirmIsi.replace("{n}", String(perkiraan.length))}</p>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={sahkan} aria-disabled={sibuk} className={tombolUtama}>
+                    <BadgeCheck className="size-5" aria-hidden />
+                    {t.konfirmTombol.replace("{n}", String(perkiraan.length))}
+                  </button>
+                  <button type="button" onClick={() => setKonfirmasi(false)} className={tombolGaris}>{id.app.umum.batal}</button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <button type="button" disabled={!kepala} onClick={() => setKonfirmasi(true)} className={tombolUtama}>
+                  <BadgeCheck className="size-5" aria-hidden />
+                  {t.sahkan.replace("{n}", String(perkiraan.length))}
+                </button>
+                {!kepala && <p className="text-[13px] text-muted">{id.app.umum.hanyaKepala}</p>}
+              </>
+            )}
+          </Kartu>
+        </>
+      )}
+      <Kabar teks={kabar} />
     </div>
   );
 }
