@@ -45,6 +45,8 @@ async function bersihkanSesiDemo(tx: Tx) {
 }
 
 async function hapusSesi(tx: Tx, ids: string[]) {
+  // Kaskade menghapus kunci bukti sebelum kesepakatan; FK ditunda hanya di transaksi ini (0008).
+  await tx`set constraints public.kesepakatan_workspace_id_kid_workspace_fkey deferred`;
   const terpilih = tx`id in ${tx(ids)} and demo and sesi_demo_id is not null and id <> ${WORKSPACE_DEMO}`;
   // FK ke sel kalender menuntut pengecualian lembur dihapus sebelum kalender.
   await tx`delete from public.pengecualian_lembur where workspace_id in (select id from public.workspaces where ${terpilih})`;

@@ -8,6 +8,7 @@ import {
 } from "../kontrak";
 import { daftarOpsi, pilihan } from "../pembeli/kelayakan";
 import { bacaInput, type Keadaan } from "./input";
+import { terbitkanBukti } from "../bukti/terbit";
 import { Galat, pemasokDemo, periksaAktif, type Tx } from "./workspace";
 
 async function alokasiLain(tx: Tx, k: Keadaan) {
@@ -159,6 +160,9 @@ export async function konfirmasi(
     if ((await alokasiLain(tx, k)) !== sebelum)
       throw new Galat("DATA_BERUBAH", 409, []);
     await periksaSaldo(tx, k);
+    // FR-PROOF-01 (§10.3 langkah 9): Bukti Sepakat terbit di transaksi yang sama setelah semua pemeriksaan,
+    // kepala rantai dibaca saat workspace terkunci.
+    await terbitkanBukti(tx, k, o, String(janji.id), String(resp.hash_persetujuan));
     await tx`update penawaran set status='disepakati' where id=${id}`;
     await tx`update pesanan set status='aktif' where id=${k.pesanan}`;
     const hasil = { idKesepakatan: String(janji.id), idPenawaran: id };

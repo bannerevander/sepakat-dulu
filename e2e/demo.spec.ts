@@ -28,6 +28,18 @@ test("tur demo dari database: uji → bagikan tautan bertoken → pembeli memili
   await page.getByRole("button", { name: "Kunci janji" }).click();
   await expect(page.getByText("Janji terkunci", { exact: true }).first()).toBeVisible({ timeout: 10000 });
 
+  // Bukti Sepakat (FR-PROOF): diperiksa publik, ketahuan bila isi DB diubah diam-diam, utuh lagi setelah dipulihkan.
+  await page.getByRole("link", { name: "Lihat Bukti Sepakat" }).click();
+  await expect(page).toHaveURL(/\/cek\/[0-9a-f]{64}$/);
+  await expect(page.getByText("Isi Bukti Sepakat utuh")).toBeVisible();
+  await expect(page.getByText("Tanda tangan pemasok sah")).toBeVisible();
+  await expect(page.getByText("Rantai utuh")).toBeVisible();
+  await page.getByRole("button", { name: "Ubah data diam-diam (demo)" }).click();
+  await expect(page.getByText("Isi Bukti Sepakat berubah")).toBeVisible();
+  await expect(page.getByText("Tanda tangan pemasok tidak sah")).toBeVisible();
+  await page.getByRole("button", { name: "Pulihkan data (demo)" }).click();
+  await expect(page.getByText("Isi Bukti Sepakat utuh")).toBeVisible();
+
   // Tautan pembeli ikut menampilkan janji terkunci.
   await page.goto(tautan!);
   await expect(page.getByRole("heading", { name: "Janji terkunci" })).toBeVisible();
