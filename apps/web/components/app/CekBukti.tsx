@@ -33,7 +33,7 @@ export function CekBukti({ hash }: { hash: string }) {
   const ubah = async (jalur: "ubah-diam-diam" | "pulihkan") => {
     setSibuk(true);
     try {
-      const r = await fetch(`/api/demo/${jalur}`, { method: "POST" });
+      const r = await fetch(`/api/demo/${jalur}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hash }) });
       if (!r.ok) return setBisaUbah(false);
       const baru = await periksa();
       setV(baru);
@@ -48,7 +48,7 @@ export function CekBukti({ hash }: { hash: string }) {
   const utuh = v?.status === "utuh";
   const cek = v
     ? [
-        { ok: utuh, teks: utuh ? t.c1 : t.c1Gagal },
+        { ok: v.hashCocok, teks: v.hashCocok ? t.c1 : t.c1Gagal },
         { ok: v.tandaPemasokSah, teks: v.tandaPemasokSah ? t.c2 : t.c2Gagal },
         { ok: v.rantaiUtuh, teks: v.rantaiUtuh ? t.c3 : t.c3Gagal },
       ]

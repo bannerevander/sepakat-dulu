@@ -44,6 +44,7 @@ afterAll(async () => {
       await sql`delete from batas_laju where kunci in ${sql(kuotaHttp)}`;
     for (const id of workspaces)
       await sql.begin(async (tx) => {
+        await tx`set constraints public.kesepakatan_workspace_id_kid_workspace_fkey deferred`;
         await tx`delete from pengecualian_lembur where workspace_id=${id}`;
         await tx`delete from workspaces where demo and id=${id} and nama='Uji konfirmasi'`;
       });
@@ -386,12 +387,27 @@ it("Bukti Sepakat: kuitansi bertanda tangan, rantai berurutan, verifikasi publik
   const teks = JSON.stringify(v);
   for (const terlarang of [ka.hash_kuitansi, jb.idKesepakatan, b.id, "Contoh", "hashSebelumnya", "kontak"]) expect(teks).not.toContain(String(terlarang));
 
-  // FR-PROOF-04: ubah isi tanpa memperbarui hash → berubah; pulihkan → utuh lagi.
-  await sql.begin((tx) => ubahDiamDiam(tx, f.ws, true));
-  expect(await verifikasiBukti(sql, kb.hash_kuitansi)).toMatchObject({ status: "berubah", tandaPemasokSah: false });
-  await sql.begin((tx) => ubahDiamDiam(tx, f.ws, true));
-  await sql.begin((tx) => ubahDiamDiam(tx, f.ws, false));
+  // R-01 #1: induk dirusak diam-diam → bukti anak ikut "berubah" karena rantai ditelusuri sampai akar.
+  await sql`update kesepakatan set kuitansi = jsonb_set(kuitansi, '{satuan}', '"pcs"') where hash_kuitansi=${ka.hash_kuitansi}`;
+  expect(await verifikasiBukti(sql, kb.hash_kuitansi)).toMatchObject({ status: "berubah", hashCocok: true, tandaPemasokSah: true, rantaiUtuh: false });
+  await sql`update kesepakatan set kuitansi = jsonb_set(kuitansi, '{satuan}', '"tas"') where hash_kuitansi=${ka.hash_kuitansi}`;
+  expect(await verifikasiBukti(sql, kb.hash_kuitansi)).toMatchObject({ status: "utuh", rantaiUtuh: true });
+
+  // R-01 #2 / NFR-S-08: ubah diam-diam hanya di salinan sesi demo; seed dan workspace tanpa sesi ditolak.
+  await expect(sql.begin((tx) => ubahDiamDiam(tx, f.ws, true, kb.hash_kuitansi))).rejects.toMatchObject({ kode: "BUKTI_TIDAK_DITEMUKAN" });
+  await expect(sql.begin((tx) => ubahDiamDiam(tx, "20000000-0000-4000-8000-000000000001", true, kb.hash_kuitansi))).rejects.toMatchObject({ kode: "BUKTI_TIDAK_DITEMUKAN" });
+  await sql`update workspaces set sesi_demo_id = gen_random_uuid() where id=${f.ws}`;
+
+  // FR-PROOF-04: ubah isi bukti yang dibuka tanpa memperbarui hash → berubah; ubah lagi tidak menumpuk; pulihkan → utuh.
+  await sql.begin((tx) => ubahDiamDiam(tx, f.ws, true, kb.hash_kuitansi));
+  expect(await verifikasiBukti(sql, kb.hash_kuitansi)).toMatchObject({ status: "berubah", hashCocok: false, tandaPemasokSah: false });
+  expect(await verifikasiBukti(sql, ka.hash_kuitansi)).toMatchObject({ status: "utuh" });
+  await sql.begin((tx) => ubahDiamDiam(tx, f.ws, true, kb.hash_kuitansi));
+  await sql.begin((tx) => ubahDiamDiam(tx, f.ws, false, kb.hash_kuitansi));
   expect(await verifikasiBukti(sql, kb.hash_kuitansi)).toMatchObject({ status: "utuh", tandaPemasokSah: true });
+
+  // R-01 #3: DB menolak cabang rantai (anak kedua dari induk yang sama).
+  await expect(sql`update kesepakatan set hash_sebelumnya=${ka.hash_kuitansi} where id=${ja.idKesepakatan}`).rejects.toThrow();
 
   await expect(verifikasiBukti(sql, "0".repeat(64))).rejects.toMatchObject({ kode: "BUKTI_TIDAK_DITEMUKAN" });
   await expect(verifikasiBukti(sql, "bukan-hash")).rejects.toMatchObject({ kode: "BUKTI_TIDAK_DITEMUKAN" });
