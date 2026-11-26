@@ -70,8 +70,8 @@ async function fixture() {
     await tx`insert into pengaturan_gangguan(workspace_id,tahap_id,delta,disahkan_pada)
       select ${ws},t.id,g.delta,clock_timestamp() from pengaturan_gangguan g join tahap s on s.id=g.tahap_id
       join tahap t on t.workspace_id=${ws} and t.kunci=s.kunci where g.workspace_id=${seed}`;
-    await tx`insert into kebijakan_lembur(workspace_id,tahap_id,jam_per_hari,jam_per_minggu,unit_per_jam,tarif_jam_pertama,tarif_jam_berikutnya,aktif)
-      select ${ws},t.id,jam_per_hari,jam_per_minggu,unit_per_jam,tarif_jam_pertama,tarif_jam_berikutnya,aktif
+    await tx`insert into kebijakan_lembur(workspace_id,tahap_id,jam_per_hari,jam_per_minggu,unit_per_jam,tarif_jam_pertama,tarif_jam_berikutnya,aktif,disahkan_pada)
+      select ${ws},t.id,jam_per_hari,jam_per_minggu,unit_per_jam,tarif_jam_pertama,tarif_jam_berikutnya,aktif,b.disahkan_pada
       from kebijakan_lembur b join tahap s on s.id=b.tahap_id join tahap t on t.workspace_id=${ws} and t.kunci=s.kunci where b.workspace_id=${seed}`;
   });
   workspaces.push(ws);
