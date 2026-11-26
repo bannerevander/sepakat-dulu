@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, ChevronRight, Compass } from "lucide-react";
+import { ArrowRight, BadgeCheck, ChevronRight, Compass, PackagePlus } from "lucide-react";
 import id from "@/i18n/id.json";
 import { Lencana } from "@/components/ui/Lencana";
 import { PESANAN, type PesananDemo } from "@/lib/demo/data";
@@ -85,9 +85,19 @@ export function KotakMasuk() {
         ))}
       </ul>
 
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Link href={demo.peran === "kepala" ? "/kapasitas" : "/pesanan/baru"} className="inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-5 font-semibold text-primary-fg hover:bg-primary-hover">
+          {demo.peran === "kepala" ? <BadgeCheck className="size-5" aria-hidden /> : <PackagePlus className="size-5" aria-hidden />}
+          {demo.peran === "kepala" ? t.periksaData : id.app.nav.catat}
+        </Link>
+      </div>
+
       <section aria-labelledby="judul-kerja" className="mt-10">
         <div className="flex items-center justify-between">
-          <h2 id="judul-kerja" className="text-[17px] font-bold">{t.kerjaLayak}</h2>
+          <h2 id="judul-kerja" className="text-[17px] font-bold">
+            {t.kerjaLayak}
+            <Link href="/dasbor" className="ml-3 text-[14px] font-semibold text-primary hover:underline">{t.lihatDasbor}</Link>
+          </h2>
           <span className="rounded-md border border-jingga-200 bg-accent-tint px-2 text-[12px] font-semibold leading-5 text-accent-fg">{t.proksi}</span>
         </div>
         <div className="num mt-3 grid grid-cols-3 gap-3">

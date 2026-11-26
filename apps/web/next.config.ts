@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Mesin diimpor sebagai sumber TypeScript dari workspace (H-07).
+  transpilePackages: ["@sepakat/engine"],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

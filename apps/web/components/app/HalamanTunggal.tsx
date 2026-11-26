@@ -1,0 +1,38 @@
+import Image from "next/image";
+import type { ReactNode } from "react";
+import { CirclePause } from "lucide-react";
+import id from "@/i18n/id.json";
+
+/** Kerangka halaman tanpa akun (pembeli, pekerja, galat): satu kolom 480 px di tengah (design.md §6.1). */
+export function HalamanTunggal({ judul, sub, children }: { judul: string; sub?: string; children: ReactNode }) {
+  return (
+    <div className="min-h-dvh bg-background">
+      <header className="border-b border-line bg-surface">
+        <div className="mx-auto flex max-w-[480px] items-center gap-3 px-4 py-3">
+          <Image src="/brand/logo.png" alt="" width={36} height={36} className="size-9" priority />
+          <div>
+            <p className="text-[16px] font-bold leading-5">{judul}</p>
+            {sub && <p className="text-[12px] text-muted">{sub}</p>}
+          </div>
+        </div>
+      </header>
+      <main id="isi" className="mx-auto grid max-w-[480px] gap-4 px-4 py-6">
+        {children}
+      </main>
+    </div>
+  );
+}
+
+/** S-11: teks sama untuk kedaluwarsa dan dicabut, tanpa data pesanan (FR-BUY-01). */
+export function TautanTidakBerlaku() {
+  const t = id.app.pembeli;
+  return (
+    <HalamanTunggal judul={id.meta.nama}>
+      <div className="grid justify-items-center gap-3 rounded-[var(--radius-lg)] border border-line bg-surface p-8 text-center">
+        <CirclePause className="size-12 text-muted" aria-hidden />
+        <h1 className="text-[20px] font-bold">{t.tidakBerlaku}</h1>
+        <p className="text-[15px] text-muted">{t.tidakBerlakuIsi}</p>
+      </div>
+    </HalamanTunggal>
+  );
+}
