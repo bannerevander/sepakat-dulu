@@ -9,8 +9,7 @@ alter table public.kebijakan_lembur add column disahkan_pada timestamptz;
 -- Kebijakan yang sudah aktif saat migrasi tetap berlaku.
 update public.kebijakan_lembur set disahkan_pada = dibuat_pada;
 
--- Seed lama juga digunakan oleh pengujian instalasi baru. Penulis API selalu mengisi kolom ini eksplisit.
-alter table public.kebijakan_lembur alter column disahkan_pada set default now();
+-- Tanpa default: kebijakan lembur baru tidak boleh otomatis dianggap sah (H-03). Seed dan API mengisi eksplisit.
 
 create table public.tawaran_mitra (
   id uuid primary key default gen_random_uuid(),
