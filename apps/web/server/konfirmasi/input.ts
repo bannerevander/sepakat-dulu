@@ -40,7 +40,8 @@ export async function bacaInput(tx: Tx, id: string) {
   const [p] =
     await tx`select p.*, o.jumlah_total-o.jumlah_terserah as sisa, o.stok_jadi,
     w.versi_template as versi_aktif, w.template_id,w.profil_yurisdiksi_kode,w.pola_hari_kerja,
-    (clock_timestamp() at time zone w.zona_waktu)::date::text as hari_ini,
+    -- Jam demo tetap (sama dengan UI dan pencarian), agar seed 30 Nov–11 Des tetap bisa dikunci saat penilaian 1–10 Des.
+    case when w.demo then '2026-11-27' else (clock_timestamp() at time zone w.zona_waktu)::date::text end as hari_ini,
     (p.prasyarat_pada at time zone w.zona_waktu)::date::text as prasyarat,
     l.jawaban_minimum,l.jawaban_bertahap,
     (select k.id from kesepakatan k where k.pesanan_id=p.pesanan_id and k.status='aktif') as lama
