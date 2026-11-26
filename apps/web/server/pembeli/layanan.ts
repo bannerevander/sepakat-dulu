@@ -196,6 +196,9 @@ async function responsTerakhir(
     alasan: jawaban.data.jenis === "tolak" ? jawaban.data.alasan : undefined,
   };
 }
+const buktiDari = (hash: unknown) =>
+  typeof hash === "string" ? { hash, sidikJari8: hash.slice(0, 8).toUpperCase() } : null;
+
 export async function ringkasanPembeli(
   sql: postgres.Sql,
   token: string,
@@ -205,7 +208,8 @@ export async function ringkasanPembeli(
     const [p] =
       await tx`select w.nama,o.keluarga_produk,o.jumlah_total-o.jumlah_terserah as jumlah,
       (select satuan from tahap t where t.workspace_id=w.id order by urutan desc limit 1) as satuan,
-      p.permintaan,least(p.berlaku_sampai,${l.kedaluwarsa_pada}::timestamptz) as berlaku
+      p.permintaan,least(p.berlaku_sampai,${l.kedaluwarsa_pada}::timestamptz) as berlaku,
+      (select k.hash_kuitansi from kesepakatan k where k.penawaran_id=p.id and k.status in ('aktif','selesai')) as hash_kuitansi
       from penawaran p join pesanan o on o.id=p.pesanan_id join workspaces w on w.id=p.workspace_id where p.id=${l.penawaran_id}`;
     return {
       namaUsaha: p.nama,
@@ -233,6 +237,7 @@ export async function ringkasanPembeli(
       pilihan: l.jawaban_pada
         ? (await responsTerakhir(tx, l.penawaran_id))?.pilihan
         : undefined,
+      bukti: l.status === "disepakati" ? buktiDari(p.hash_kuitansi) : null,
     };
   });
 }
@@ -244,7 +249,7 @@ export async function ringkasanPenawaran(
   return sql.begin(async (tx) => {
     await pemasokDemo(tx, id, sesi);
     const [p] =
-      await tx`select p.status,l.jawaban_minimum,k.id, p.berlaku_sampai<=clock_timestamp() as lewat
+      await tx`select p.status,l.jawaban_minimum,k.id,k.hash_kuitansi, p.berlaku_sampai<=clock_timestamp() as lewat
       from penawaran p left join tautan_pembeli l on l.penawaran_id=p.id left join kesepakatan k on k.penawaran_id=p.id where p.id=${id}`;
     const respons = await responsTerakhir(tx, id);
     const status =
@@ -267,7 +272,7 @@ export async function ringkasanPenawaran(
       minimumTercatat: p.jawaban_minimum,
       respons,
       perluAtestasi: !p.id && !!respons?.pilihan?.pakaiLembur,
-      kesepakatan: p.id ? { idPenawaran: id, idKesepakatan: p.id } : null,
+      kesepakatan: p.id ? { idPenawaran: id, idKesepakatan: p.id, bukti: buktiDari(p.hash_kuitansi) } : null,
     };
   });
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, BadgeCheck, ChevronDown, CircleDashed, CloudLightning, Copy, ExternalLink, Lock, Share2, ShieldCheck, TriangleExclamationPoint, X } from "lucide-react";
+import { ArrowLeft, BadgeCheck, ChevronDown, CircleCheck, CircleDashed, ReceiptText, CloudLightning, Copy, ExternalLink, Lock, Share2, ShieldCheck, TriangleExclamationPoint, X } from "lucide-react";
 import type { PemilikTindakan, RincianTuas } from "@sepakat/engine";
 import id from "@/i18n/id.json";
 import { Lencana } from "@/components/ui/Lencana";
@@ -126,6 +126,14 @@ export function DetailPesanan({ id: idp }: { id: string }) {
       setSalin("");
     }
   };
+
+  // FR-PROOF-05: teks saksi di luar server berisi tautan cek dan 8 karakter awal sidik jari.
+  const teksSaksi = (b: { hash: string; sidikJari8: string }) =>
+    t.saksiIsi
+      .replace("{usaha}", id.app.usaha)
+      .replace("{jadwal}", (st?.respons?.pilihan?.tenggat ?? []).map((x) => `${formatAngka(x.jumlah)} ${satuan} · ${slot(x)}`).join("\n"))
+      .replace("{h}", b.sidikJari8)
+      .replace("{url}", `${window.location.origin}/cek/${b.hash}`);
 
   const perluAtestasi = !!st?.perluAtestasi;
   const atestasiLengkap = atestasi[0] && atestasi[1];
@@ -384,6 +392,28 @@ export function DetailPesanan({ id: idp }: { id: string }) {
                   <ul className="num grid gap-1 text-[14px]">
                     {st.respons.pilihan.tenggat.map((x) => <li key={x.tanggal + x.batas}><b>{formatAngka(x.jumlah)} {satuan}</b> · {slot(x)}</li>)}
                   </ul>
+                )}
+                {st.kesepakatan?.bukti && (
+                  <>
+                    <div className="cetak w-full overflow-hidden rounded-2xl border-[1.5px] border-primary text-left shadow-[var(--shadow-cap)]">
+                      <div className="flex items-center gap-2 border-b border-aman-line bg-aman-bg px-3.5 py-2.5 text-[14px] font-bold text-aman">
+                        <ReceiptText className="size-4" aria-hidden />
+                        {t.buktiTerbit}
+                      </div>
+                      <div className="num flex items-center justify-between px-3.5 py-3 text-[13px]">
+                        <span className="text-muted">{id.app.cek.sidik}</span>
+                        <span className="rounded bg-sunken px-1.5 font-mono font-semibold tracking-wider">{st.kesepakatan.bukti.sidikJari8}</span>
+                      </div>
+                    </div>
+                    <Link href={`/cek/${st.kesepakatan.bukti.hash}`} className={`${tombolUtama} h-11 w-full text-[15px]`}>
+                      <CircleCheck className="size-4" aria-hidden />
+                      {t.lihatBukti}
+                    </Link>
+                    <a href={`https://wa.me/?text=${encodeURIComponent(teksSaksi(st.kesepakatan.bukti))}`} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-line-strong text-[14px] font-semibold hover:bg-background">
+                      <IkonWhatsApp className="size-5" />
+                      {t.kirimSaksi}
+                    </a>
+                  </>
                 )}
               </Kartu>
             )}
