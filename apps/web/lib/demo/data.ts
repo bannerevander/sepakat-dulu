@@ -1,5 +1,5 @@
 // Data contoh K-DEMO (requirement §13.3, §14.1). Semua berlabel Data simulasi di layar.
-export type StatusBaris = "rapuh" | "perkiraan" | "menungguPembeli" | "terkunci" | "diterima" | "belumDiuji" | "aman";
+export type StatusBaris = "permintaan" | "rapuh" | "perkiraan" | "menungguPembeli" | "terkunci" | "diterima" | "belumDiuji" | "aman";
 export type Menunggu = "anda" | "kepala" | "pembeli" | null;
 
 export interface PesananDemo {
@@ -11,6 +11,7 @@ export interface PesananDemo {
   status: StatusBaris;
   menunggu: Menunggu;
   aksi: string;
+  href?: string;
 }
 
 export const PESANAN: PesananDemo[] = [

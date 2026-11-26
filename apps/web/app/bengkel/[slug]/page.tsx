@@ -1,0 +1,59 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { BadgeCheck, MapPin } from "lucide-react";
+import id from "@/i18n/id.json";
+import { HalamanTunggal } from "@/components/app/HalamanTunggal";
+import { MintaPenawaran } from "@/components/app/MintaPenawaran";
+import { daftarSlug, profil } from "@/lib/cari/bengkel";
+import { teksDitepati } from "@/lib/cari/umum";
+import { formatAngka } from "@/lib/format";
+
+const t = id.app.bengkel;
+
+export function generateStaticParams() {
+  return daftarSlug().map((slug) => ({ slug }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const b = profil((await params).slug);
+  return { title: b ? b.nama : id.app.galat["404Judul"] };
+}
+
+export default async function HalamanBengkel({ params }: { params: Promise<{ slug: string }> }) {
+  // Server component: hanya kolom profil publik yang diteruskan ke browser (H-06).
+  const b = profil((await params).slug);
+  if (!b) notFound();
+  return (
+    <HalamanTunggal judul={id.meta.nama} sub={id.umum.dataSimulasi} lebar>
+      <div className="grid gap-2">
+        <h1 className="font-display text-[clamp(1.7rem,4vw,2.4rem)] leading-[1.05] tracking-[-0.03em] text-navy">{b.nama}</h1>
+        <p className="flex items-center gap-1.5 text-[14px] text-muted">
+          <MapPin className="size-4" aria-hidden />
+          {b.kota} · {id.app.sektor[b.sektor]}
+        </p>
+        <p className="text-[15px]">{b.deskripsi}</p>
+      </div>
+      <dl className="num grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="rounded-[var(--radius-md)] border border-line bg-surface p-4">
+          <dt className="text-[13px] text-muted">{id.app.cari.ditepati}</dt>
+          <dd className="mt-1 flex items-center gap-1.5 font-bold">
+            {b.ditepati && <BadgeCheck className="size-4 text-aman-icon" aria-hidden />}
+            {teksDitepati(b.ditepati)}
+          </dd>
+        </div>
+        <div className="rounded-[var(--radius-md)] border border-line bg-surface p-4">
+          <dt className="text-[13px] text-muted">{t.produk}</dt>
+          <dd className="mt-1 font-bold">{b.produk.map((p) => id.app.produk[p]).join(", ")}</dd>
+        </div>
+        <div className="rounded-[var(--radius-md)] border border-line bg-surface p-4">
+          <dt className="text-[13px] text-muted">{t.minimum}</dt>
+          <dd className="mt-1 font-bold">{formatAngka(b.minimum)} {id.app.satuan[b.produk[0]]}</dd>
+        </div>
+      </dl>
+      <Suspense>
+        <MintaPenawaran slug={b.slug} nama={b.nama} produk={b.produk} />
+      </Suspense>
+    </HalamanTunggal>
+  );
+}

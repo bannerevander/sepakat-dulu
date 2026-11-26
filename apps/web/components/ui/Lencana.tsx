@@ -1,4 +1,4 @@
-import { CircleDashed, Hourglass, Lock, MailCheck, OctagonX, CirclePause, ShieldCheck, TriangleExclamationPoint, FlaskConical } from "lucide-react";
+import { Inbox, CircleDashed, Hourglass, Lock, MailCheck, OctagonX, CirclePause, ShieldCheck, TriangleExclamationPoint, FlaskConical } from "lucide-react";
 import id from "@/i18n/id.json";
 
 export type KunciStatus = keyof typeof id.app.status;
@@ -13,6 +13,7 @@ const GAYA: Record<KunciStatus, { ikon: typeof ShieldCheck; kelas: string }> = {
   menungguPembeli: { ikon: Hourglass, kelas: "border-indigo-200 bg-tint text-tint-fg [&_svg]:text-primary" },
   diterima: { ikon: MailCheck, kelas: "border-indigo-200 bg-tint text-tint-fg [&_svg]:text-primary" },
   terkunci: { ikon: Lock, kelas: "border-transparent bg-navy text-white [&_svg]:text-jingga-300" },
+  permintaan: { ikon: Inbox, kelas: "border-jingga-200 bg-accent-tint text-accent-fg [&_svg]:text-accent-fg" },
   belumDiuji: { ikon: FlaskConical, kelas: "border-line bg-surface text-muted" },
 };
 

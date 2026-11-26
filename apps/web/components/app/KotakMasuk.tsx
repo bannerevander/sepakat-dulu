@@ -7,7 +7,8 @@ import id from "@/i18n/id.json";
 import { Lencana } from "@/components/ui/Lencana";
 import { PESANAN, type PesananDemo } from "@/lib/demo/data";
 import { useDemo, type DemoState } from "@/lib/demo/state";
-import { formatJumlah } from "@/lib/format";
+import { formatJumlah, formatTanggal } from "@/lib/format";
+import { HARI_CARI, type Produk } from "@/lib/cari/umum";
 
 const t = id.app.kotak;
 
@@ -20,10 +21,27 @@ function pesananKDemo(d: DemoState): PesananDemo {
   return dasar;
 }
 
+// Permintaan dari Cari bengkel (FR-CARI-03): "Catat dan uji" membuka S-03 yang sudah terisi.
+function barisPermintaan(p: NonNullable<DemoState["permintaan"]>): PesananDemo {
+  const produk = p.produk as Produk;
+  const kueri = new URLSearchParams({ label: p.label, jumlah: String(p.jumlah), hari: String(p.hari) });
+  return {
+    id: "permintaan",
+    pembeli: p.label,
+    jumlah: p.jumlah,
+    satuan: id.app.satuan[produk] ?? "",
+    ringkas: `${id.app.produk[produk] ?? ""} · ${t.wajibAda.replace("{t}", formatTanggal(HARI_CARI[p.hari], true))}`,
+    status: "permintaan",
+    menunggu: "anda",
+    aksi: t.catatUji,
+    href: `/pesanan/baru?${kueri}`,
+  };
+}
+
 export function KotakMasuk() {
   const demo = useDemo();
   const [seg, setSeg] = useState<"perlu" | "menunggu">("perlu");
-  const semua = [pesananKDemo(demo), ...PESANAN.slice(1)];
+  const semua = [...(demo.permintaan ? [barisPermintaan(demo.permintaan)] : []), pesananKDemo(demo), ...PESANAN.slice(1)];
   const milikSaya = (p: PesananDemo) => p.menunggu === "anda" || (demo.peran === "kepala" && p.menunggu === "kepala");
   const perlu = semua.filter(milikSaya);
   const lain = semua.filter((p) => !milikSaya(p));
@@ -66,7 +84,7 @@ export function KotakMasuk() {
         {daftar.length === 0 && <li className="p-6 text-[15px] text-muted">{t.kosong}</li>}
         {daftar.map((p) => (
           <li key={p.id} className="border-t border-line first:border-t-0">
-            <Link href={`/pesanan/${p.id}`} className="group grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5 px-4 py-4 transition-colors hover:bg-background sm:px-5">
+            <Link href={p.href ?? `/pesanan/${p.id}`} className="group grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5 px-4 py-4 transition-colors hover:bg-background sm:px-5">
               <span className="text-[16px] font-bold">
                 {p.pembeli} · <span className="num">{formatJumlah(p.jumlah, p.satuan)}</span>
               </span>
