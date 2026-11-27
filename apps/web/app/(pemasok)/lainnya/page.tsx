@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BarChart3, CalendarDays, ChevronRight, ClipboardList, Handshake, PackagePlus, Rocket, Search, SlidersHorizontal, Store } from "lucide-react";
+import { Megaphone, BarChart3, CalendarDays, ChevronRight, ClipboardList, Handshake, PackagePlus, Rocket, Search, SlidersHorizontal, Store } from "lucide-react";
 import id from "@/i18n/id.json";
 import { KepalaHalaman } from "@/components/ui/dasar";
 
@@ -9,6 +9,7 @@ export const metadata: Metadata = { title: t.lainnya.judul, robots: { index: fal
 
 const DAFTAR = [
   ["/pesanan/baru", t.nav.catat, t.lainnya.item.catat, PackagePlus],
+  ["/papan", t.nav.papan, t.papan.lainnya, Megaphone],
   ["/kapasitas", t.nav.kapasitas, t.lainnya.item.kapasitas, CalendarDays],
   ["/pengaturan/produksi", t.nav.pengaturan, t.lainnya.item.pengaturan, SlidersHorizontal],
   ["/lapor", t.nav.lapor, t.lainnya.item.lapor, ClipboardList],

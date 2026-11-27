@@ -14,6 +14,8 @@ export interface ProfilPublik {
   deskripsi: string;
   /** Bengkel contoh (seed) [Data simulasi]: tampil berlabel, tidak menerima permintaan (D-18). */
   contoh: boolean;
+  /** Versi foto usaha (D-20) untuk URL /api/foto/[slug]?v=…; null = pakai ilustrasi sektor. */
+  foto: number | null;
   /** [tenggat ditepati, tenggat jatuh tempo]; null = belum cukup data (< 5). */
   ditepati: [number, number] | null;
 }
@@ -28,8 +30,8 @@ export interface Bengkel extends ProfilPublik {
   aturan: InputMesin["aturanSerah"];
 }
 
-const publik = ({ slug, nama, kota, sektor, produk, minimum, deskripsi, contoh, ditepati }: Bengkel): ProfilPublik => ({
-  slug, nama, kota, sektor, produk, minimum, deskripsi, contoh,
+const publik = ({ slug, nama, kota, sektor, produk, minimum, deskripsi, contoh, foto, ditepati }: Bengkel): ProfilPublik => ({
+  slug, nama, kota, sektor, produk, minimum, deskripsi, contoh, foto,
   ditepati: ditepati && ditepati[1] >= 5 ? ditepati : null,
 });
 
