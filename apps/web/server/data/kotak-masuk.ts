@@ -1,15 +1,12 @@
 import "server-only";
-import { WORKSPACE_DEMO } from "@/server/demo/sesi";
 import type { Tx } from "@/server/konfirmasi/workspace";
-import type { KotakMasukDemo } from "./kontrak-kotak-masuk";
+import type { DataKotakMasuk } from "./kontrak-kotak-masuk";
 
-export { WORKSPACE_DEMO };
-
-// Hanya pesanan simulasi yang menjadi bagian dari alur demo publik.
+// Urutan pesanan data contoh pada akun percobaan juri (D-18); pesanan lain menyusul dari yang terbaru.
 const KODE_SEED = ["k-demo", "sma-cendana", "desa-sunggal", "toko-pelita"];
 
-export async function bacaKotakMasukDemo(sql: Tx, workspace: string, idPermintaan: string[]): Promise<KotakMasukDemo> {
-  const [hasil] = await sql<KotakMasukDemo[]>`
+export async function bacaKotakMasuk(sql: Tx, workspace: string): Promise<DataKotakMasuk> {
+  const [hasil] = await sql<DataKotakMasuk[]>`
     with kode_seed as (
       select kode, urutan from jsonb_array_elements_text(${sql.json(KODE_SEED)})
         with ordinality as daftar(kode, urutan)
@@ -38,12 +35,9 @@ export async function bacaKotakMasukDemo(sql: Tx, workspace: string, idPermintaa
         'tanggalWajib', to_char(r.tanggal_wajib, 'YYYY-MM-DD'), 'catatan', r.catatan
       ) order by r.dibuat_pada desc, r.id) as daftar
       from public.permintaan_masuk r
-      join public.workspaces asal on asal.id = r.workspace_id and asal.demo and asal.sesi_demo_id is null
-      where r.workspace_id = ${WORKSPACE_DEMO} and r.status = 'baru' and r.id in (
-        select id::uuid from jsonb_array_elements_text(${sql.json(idPermintaan)}) as daftar(id)
-      )
+      where r.workspace_id = w.id and r.status = 'baru'
     ) permintaan
-    where w.id = ${workspace} and w.demo and w.sesi_demo_id is not null
+    where w.id = ${workspace}
   `;
   return hasil ?? { pesanan: [], permintaan: [] };
 }

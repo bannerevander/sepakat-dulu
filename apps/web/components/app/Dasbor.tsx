@@ -70,7 +70,7 @@ export function Dasbor() {
         <Segmen label={t.rentang} pilihan={[["7", t.r7], ["30", t.r30]] as const} nilai={r} ubah={setR} />
         {d && <span className="num text-[14px] text-muted">{formatTanggal(d.dari, true)} – {formatTanggal(d.sampai, true)}</span>}
         <span className="ml-auto rounded-md border border-jingga-200 bg-accent-tint px-2 text-[12px] font-semibold leading-5 text-accent-fg">
-          {id.app.kotak.proksi} · {id.umum.dataSimulasi}
+          {id.app.kotak.proksi}
         </span>
       </div>
 

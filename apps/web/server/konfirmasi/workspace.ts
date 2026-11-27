@@ -23,8 +23,7 @@ export function tautanTidakBerlaku(): never {
 // P0 tidak menghasilkan opsi mitra. Tolak revisi mitra sampai konsumsi kuota P2 tersedia.
 async function bacaWorkspaceTerkunci(tx: Tx, id: string) {
   return tx`
-    select w.id,w.demo,w.sesi_demo_id,w.akun_id,
-      w.dibuat_pada > clock_timestamp() - interval '24 hours' as sesi_aktif
+    select w.id,w.akun_id
     from workspaces w where w.id in (
       select workspace_id from penawaran where id=${id}
       union select a.workspace_id from alokasi a join penawaran p on p.pesanan_id=a.pesanan_id
@@ -34,18 +33,13 @@ async function bacaWorkspaceTerkunci(tx: Tx, id: string) {
 
 export async function kunciWorkspace(tx: Tx, id: string) {
   const rows = await bacaWorkspaceTerkunci(tx, id);
-  // Tautan pembeli dari seed dan dari sesi yang kedaluwarsa berhenti sebelum mutasi.
-  return rows.some((w) => w.id === WORKSPACE_DEMO || (w.sesi_demo_id && !w.sesi_aktif)) ? [] : rows;
+  // D-18: hanya workspace milik akun yang boleh berubah; seed contoh dan sisa sesi demo lama berhenti di sini.
+  return rows.every((w) => w.akun_id && w.id !== WORKSPACE_DEMO) ? rows : [];
 }
 
-export async function pemasokDemo(tx: Tx, id: string, sesi: string | null) {
+export async function pemilikWorkspace(tx: Tx, id: string, akun: string) {
   const rows = await bacaWorkspaceTerkunci(tx, id);
-  // `sesi` = id sesi demo (workspace demo) atau id akun (workspace nyata, D-16).
-  const [w] = rows;
-  // Demo tanpa sesi (null) tetap boleh untuk workspace demo bersama selain seed; workspace akun wajib id akun.
-  const milik = w && (w.demo ? w.sesi_demo_id === sesi : !!sesi && w.akun_id === sesi);
-  if (rows.length !== 1 || w.id === WORKSPACE_DEMO || !milik) throw new Galat("AKSES_DITOLAK", 403);
-  if (w.demo && sesi && !w.sesi_aktif) throw new Galat("SESI_DEMO_DIPERLUKAN", 403);
+  if (rows.length !== 1 || rows[0].id === WORKSPACE_DEMO || rows[0].akun_id !== akun) throw new Galat("AKSES_DITOLAK", 403);
   return String(rows[0].id);
 }
 

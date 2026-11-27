@@ -6,6 +6,7 @@ import { BadgeCheck, MapPin } from "lucide-react";
 import id from "@/i18n/id.json";
 import { HalamanTunggal } from "@/components/app/HalamanTunggal";
 import { MintaPenawaran } from "@/components/app/MintaPenawaran";
+import { GambarUsaha } from "@/components/app/GambarUsaha";
 import { profil } from "@/server/data/profil-publik";
 import { teksDitepati } from "@/lib/cari/umum";
 import { formatAngka } from "@/lib/format";
@@ -31,7 +32,8 @@ async function ProfilBengkel({ params }: { params: Promise<{ slug: string }> }) 
   const b = await profilPermintaan((await params).slug);
   if (!b) notFound();
   return (
-    <HalamanTunggal judul={id.meta.nama} sub={id.umum.dataSimulasi} lebar>
+    <HalamanTunggal judul={id.meta.nama} sub={b.contoh ? id.app.cari.contohLabel : undefined} lebar>
+      <GambarUsaha slug={b.slug} foto={b.foto} sektor={b.sektor} nama={b.nama} className="rounded-[var(--radius-lg)] border border-line" />
       <div className="grid gap-2">
         <h1 className="font-display text-[clamp(1.7rem,4vw,2.4rem)] leading-[1.05] tracking-[-0.03em] text-navy">{b.nama}</h1>
         <p className="flex items-center gap-1.5 text-[14px] text-muted">
@@ -57,9 +59,13 @@ async function ProfilBengkel({ params }: { params: Promise<{ slug: string }> }) 
           <dd className="mt-1 font-bold">{formatAngka(b.minimum)} {id.app.satuan[b.produk[0]]}</dd>
         </div>
       </dl>
-      <Suspense>
-        <MintaPenawaran slug={b.slug} nama={b.nama} produk={b.produk} />
-      </Suspense>
+      {b.contoh ? (
+        <p className="rounded-[var(--radius-lg)] border border-jingga-200 bg-accent-tint p-4 text-[15px] text-accent-fg">{id.app.cari.contohTidakMenerima}</p>
+      ) : (
+        <Suspense>
+          <MintaPenawaran slug={b.slug} nama={b.nama} produk={b.produk} />
+        </Suspense>
+      )}
     </HalamanTunggal>
   );
 }

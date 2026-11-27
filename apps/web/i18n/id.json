@@ -13,10 +13,10 @@
     "label": "Navigasi utama",
     "beranda": "Sepakat Dulu, ke beranda",
     "caraKerja": "Cara kerja",
-    "coba": "Coba sendiri",
+    "coba": "Simulasi",
     "fitur": "Fitur",
     "untukSiapa": "Untuk siapa",
-    "cta": "Coba demo",
+    "cta": "Daftar gratis",
     "bukaMenu": "Buka menu",
     "tutupMenu": "Tutup menu",
     "cari": "Cari bengkel",
@@ -27,9 +27,9 @@
     "judul1": "Uji dulu,",
     "judul2": "baru sepakat.",
     "sub": "Sebelum menyanggupi tenggat, Sepakat Dulu menguji janji produksi dengan satu hari apes. Kalau rawan, sistem mencarikan jalan aman tanpa lembur mendadak, lalu mengunci kesepakatan dengan bukti yang ketahuan kalau diubah.",
-    "ctaUtama": "Coba sebagai pemasok",
+    "ctaUtama": "Daftarkan usaha Anda",
     "ctaKedua": "Lihat cara kerja",
-    "bukti1": "Tanpa daftar",
+    "bukti1": "Gratis, cukup email",
     "bukti2": "Hasil seketika di HP",
     "bukti3": "Lembur tetap di bawah batas hukum",
     "jeda": "Jeda animasi",
@@ -110,7 +110,7 @@
     ]
   },
   "coba": {
-    "eyebrow": "Coba sendiri",
+    "eyebrow": "Simulasi",
     "judul": "Rasakan dalam 10 detik.",
     "sub": "Geser jumlah yang Anda janjikan untuk Kamis. Mesin langsung menguji dengan satu hari apes dan memberi tahu apakah janji itu aman.",
     "catatan": "Contoh konveksi: pesanan 500 tas, tahap jahit 140 · 140 · 120 tas per hari, hari apes membuat satu hari kurang 40 tas.",
@@ -242,8 +242,8 @@
   },
   "ctaAkhir": {
     "judul": "Uji janji berikutnya sebelum disanggupi.",
-    "sub": "Coba dengan data contoh. Tidak perlu daftar.",
-    "tombol": "Coba sebagai pemasok"
+    "sub": "Daftar gratis dengan email. Kapasitas dan pesanan Anda tersimpan di akun Anda sendiri.",
+    "tombol": "Daftar gratis"
   },
   "kaki": {
     "tagline": "Uji dulu, baru sepakat.",
@@ -256,13 +256,9 @@
   },
   "app": {
     "strip": {
-      "mode": "Mode demo",
-      "data": "Data simulasi",
       "peran": "Peran",
       "pemilik": "Pemilik",
       "kepala": "Kepala produksi",
-      "reset": "Reset demo",
-      "resetSelesai": "Demo dikembalikan ke awal",
       "keBeranda": "Halaman depan"
     },
     "nav": {
@@ -279,9 +275,9 @@
       "mulai": "Siapkan usaha baru",
       "catat": "Catat pesanan",
       "cari": "Cari bengkel",
-      "profil": "Profil publik"
+      "profil": "Profil publik",
+      "papan": "Papan permintaan"
     },
-    "usaha": "Konveksi Medan-A",
     "kotak": {
       "judul": "Kotak Masuk",
       "segPerlu": "Perlu tindakan Anda",
@@ -380,14 +376,13 @@
       "terkunciIsi": "Pesanan lain tidak berubah.",
       "lihatBukti": "Lihat Bukti Sepakat",
       "kabari": "Kabari pembeli lewat WhatsApp",
-      "detailLain": "Pesanan contoh ini hanya untuk mengisi Kotak Masuk. Coba alur lengkapnya di pesanan 500 tas.",
       "keK": "Buka pesanan 500 tas",
       "atestasi": [
         "Pekerja yang lembur sudah setuju secara tertulis atau digital.",
         "Upah lembur akan dibayar sesuai ketentuan."
       ],
       "atestasiCatatan": "Ini pernyataan Anda, bukan pemeriksaan oleh sistem. Batas: 4 jam/hari, 18 jam/minggu (PP 35/2021).",
-      "gantiPeran": "Ganti peran ke Kepala produksi di strip demo.",
+      "gantiPeran": "Ganti peran ke Kepala produksi di bilah atas.",
       "buktiTerbit": "Bukti Sepakat terbit",
       "usulanSendiri": "usulan sendiri",
       "kamis": "Kamis, 3 Des · 16.00",
@@ -418,7 +413,7 @@
       "gagal": "Belum bisa tersambung ke server. Coba lagi.",
       "atestasiKurang": "Lengkapi pernyataan lembur sebagai kepala produksi dulu.",
       "belumSahGalat": "Data produksi belum disahkan. Minta kepala produksi mengesahkan kapasitas dan pengaturan.",
-      "tidakDitemukan": "Pesanan ini tidak ada di sesi demo Anda. Kembali ke Kotak Masuk.",
+      "tidakDitemukan": "Pesanan ini tidak ada di usaha Anda. Kembali ke Kotak Masuk.",
       "saksiIsi": "Bukti Sepakat — {usaha}\n{jadwal}\nSidik jari: {h}\nCek keaslian: {url}",
       "kirimSaksi": "Kirim bukti ke pembeli lewat WhatsApp",
       "salinSaksi": "Salin teks saksi"
@@ -569,8 +564,6 @@
       "c2": "Tanda tangan pemasok sah",
       "c3": "Rantai utuh",
       "batas": "Bukti melindungi dari perubahan diam-diam di basis data. Ini bukan bukti barang sudah diterima. Tanda pembeli (menyusul) membuktikan perangkat yang membuka tautan, bukan identitas orang.",
-      "ubah": "Ubah data diam-diam (demo)",
-      "pulihkan": "Pulihkan data (demo)",
       "periksaLagi": "Periksa lagi",
       "teknis": "Detail teknis",
       "teknisIsi": "JSON kanonik (RFC 8785) · SHA-256 · rantai hash per bengkel · tanda tangan ECDSA P-256 pemasok. Kunci publik disimpan bersama riwayatnya agar bukti lama tetap bisa diperiksa.",
@@ -579,16 +572,14 @@
       "c4": "Belum ditandatangani perangkat pembeli",
       "diterbitkan": "Dikunci {t}",
       "tidakDitemukan": "Bukti Sepakat tidak ditemukan. Periksa tautan atau kode yang Anda terima.",
-      "gagal": "Belum bisa diperiksa. Coba lagi saat tersambung.",
-      "demoKet": "Mode demo: coba ubah isi bukti di database tanpa memperbarui sidik jarinya, lalu lihat pemeriksaannya gagal."
+      "gagal": "Belum bisa diperiksa. Coba lagi saat tersambung."
     },
     "umum": {
       "kembaliBeranda": "Kotak Masuk",
       "simpan": "Simpan",
       "batal": "Batal",
       "opsional": "(opsional)",
-      "demoTidakTersimpan": "Mode demo: tersimpan di sesi demo Anda selama 24 jam, dan kembali ke awal saat demo di-reset.",
-      "hanyaKepala": "Hanya kepala produksi yang bisa mengesahkan. Ganti peran di strip demo.",
+      "hanyaKepala": "Hanya kepala produksi yang bisa mengesahkan. Ganti peran di bilah atas.",
       "pagi": "pagi",
       "sore": "sore",
       "jamPagi": "08.00",
@@ -671,7 +662,6 @@
         "mitra": "Bengkel mitra"
       },
       "sidik": "Sidik jari input",
-      "lanjut": "Coba alur lengkap (bagikan, pilih, kunci) di pesanan 500 tas",
       "galat": {
         "TENGGAT_BUKAN_KELIPATAN_BATCH": "Jumlah tenggat pertama harus kelipatan 20 tas. Contoh: 360 atau 380.",
         "TOTAL_TENGGAT_TIDAK_COCOK": "Jumlah semua tenggat harus sama dengan sisa yang perlu diserahkan.",
@@ -848,7 +838,7 @@
       "konveksi": "Konveksi / merchandise",
       "konveksiKet": "Potong → Jahit → QC. Boleh diserahkan bertahap.",
       "percetakan": "Percetakan / kemasan",
-      "percetakanKet": "Cetak → Kering → Potong lipat. Wajib lengkap, ada jeda kering.",
+      "percetakanKet": "Cetak → Jilid. Wajib lengkap, jilid sehari setelah cetak.",
       "l3": "Kapasitas biasa per hari",
       "l3Ket": "Perkiraan dulu. Kepala produksi mengesahkan nanti di halaman Kapasitas.",
       "hariKerja": "Hari kerja",
@@ -856,8 +846,7 @@
       "kembali": "Kembali",
       "selesai": "Simpan dan mulai",
       "siapJudul": "{nama} siap dipakai",
-      "siapIsi": "Langkah berikutnya: minta kepala produksi mengesahkan kapasitas, lalu catat pesanan pertama.",
-      "keBeranda": "Buka Kotak Masuk",
+      "siapIsi": "Kapasitas 4 minggu ke depan tersimpan sebagai perkiraan. Langkah berikutnya: kepala produksi mengesahkannya di halaman Kapasitas, lalu catat pesanan pertama.",
       "galatNama": "Isi nama usaha.",
       "tahapKonveksi": [
         "Potong",
@@ -866,18 +855,13 @@
       ],
       "tahapPercetakan": [
         "Cetak",
-        "Kering",
-        "Potong lipat"
+        "Jilid"
       ],
-      "hariSingkat": [
-        "Sen",
-        "Sel",
-        "Rab",
-        "Kam",
-        "Jum",
-        "Sab",
-        "Min"
-      ]
+      "galatSimpan": "Belum tersimpan. Periksa isian lalu coba lagi.",
+      "galatSektor": "Sektor tidak bisa diganti setelah ada pesanan.",
+      "limaHari": "Senin–Jumat",
+      "enamHari": "Senin–Sabtu",
+      "keKapasitas": "Sahkan kapasitas"
     },
     "galat": {
       "404Judul": "Halaman tidak ditemukan",
@@ -911,7 +895,7 @@
       "ditepati": "janji ditepati",
       "ditepatiIsi": "{p}% dari {n} tenggat",
       "belumData": "Belum cukup data janji",
-      "untukBengkel": "Punya bengkel? Coba sebagai pemasok",
+      "untukBengkel": "Punya bengkel? Daftar gratis",
       "galat": {
         "PRODUK": "Pilih produk.",
         "JUMLAH": "Isi jumlah antara 1 dan 20.000.",
@@ -919,7 +903,11 @@
         "TANGGAL": "Pilih tanggal dari daftar.",
         "umum": "Pencarian belum bisa dijalankan. Coba lagi sebentar lagi.",
         "TERLALU_SERING": "Terlalu banyak pencarian dalam waktu singkat. Coba lagi nanti, atau minta penawaran langsung ke bengkel."
-      }
+      },
+      "contohLabel": "Contoh",
+      "lihatContoh": "Lihat profil",
+      "contohTidakMenerima": "Ini bengkel contoh [Data simulasi] untuk memperlihatkan cara kerja pencarian. Bengkel contoh tidak menerima permintaan penawaran.",
+      "ilustrasi": "Ilustrasi sektor {s}"
     },
     "produk": {
       "tas": "Tas kanvas",
@@ -954,8 +942,6 @@
       "mengirim": "Mengirim…",
       "terkirimJudul": "Permintaan terkirim",
       "terkirimIsi": "{b} akan menguji jadwalnya lalu mengirim tautan penawaran lewat WhatsApp. Permintaan ini belum menahan kapasitas.",
-      "demoKotak": "Mode demo: buka Kotak Masuk sebagai pemasok untuk melihat permintaan ini masuk.",
-      "keKotak": "Lihat di Kotak Masuk pemasok",
       "cariLagi": "Kembali ke pencarian",
       "galat": {
         "PRODUK": "Pilih produk yang dibuat bengkel ini.",
@@ -983,16 +969,28 @@
       "privasi": "Pembeli hanya melihat sanggup atau tidak. Angka kapasitas tidak pernah ditampilkan. Hanya kapasitas yang sudah disahkan kepala produksi yang dipakai.",
       "lihat": "Lihat profil publik",
       "simpan": "Simpan profil",
-      "tersimpan": "Profil disimpan."
+      "tersimpan": "Profil disimpan.",
+      "galatSimpan": "Profil belum tersimpan. Periksa isian lalu coba lagi.",
+      "belumSimpan": "Simpan profil dulu untuk mendapat alamat profil publik.",
+      "foto": "Foto usaha",
+      "fotoBantu": "Tampil di kartu Cari bengkel. Foto tempat produksi atau contoh hasil kerja. Diperkecil otomatis sebelum diunggah.",
+      "pilihFoto": "Pilih foto",
+      "gantiFoto": "Ganti foto",
+      "hapusFoto": "Hapus foto",
+      "fotoTersimpan": "Foto disimpan.",
+      "fotoTerhapus": "Foto dihapus.",
+      "fotoGagal": "Foto belum tersimpan. Pakai JPG, PNG, atau WebP lalu coba lagi.",
+      "fotoAlt": "Foto usaha {nama}",
+      "fotoKosong": "Belum ada foto. Kartu memakai ilustrasi sektor."
     },
     "akun": {
       "masukJudul": "Masuk ke usaha Anda",
       "masukSub": "Pakai email dan kata sandi yang Anda daftarkan.",
       "daftarJudul": "Daftarkan usaha Anda",
-      "daftarSub": "Gratis. Data Anda terpisah dari mode demo.",
+      "daftarSub": "Gratis. Cukup email dan kata sandi.",
       "email": "Email",
       "sandi": "Kata sandi",
-      "sandiBantu": "Minimal 8 karakter.",
+      "sandiBantu": "Minimal 6 karakter.",
       "masuk": "Masuk",
       "daftar": "Daftar",
       "memproses": "Sebentar…",
@@ -1000,16 +998,42 @@
       "keDaftar": "Daftar di sini",
       "sudahPunya": "Sudah punya akun?",
       "keMasuk": "Masuk di sini",
-      "cobaDemo": "Atau coba demo dulu tanpa akun",
       "keluar": "Keluar",
       "masukSebagai": "Akun",
       "galat": {
-        "INPUT_TIDAK_VALID": "Periksa lagi: email harus benar dan kata sandi minimal 8 karakter.",
+        "INPUT_TIDAK_VALID": "Periksa lagi: email harus benar dan kata sandi minimal 6 karakter.",
         "EMAIL_TERPAKAI": "Email ini sudah terdaftar. Silakan masuk.",
         "MASUK_GAGAL": "Email atau kata sandi salah.",
         "TERLALU_SERING": "Terlalu banyak percobaan. Tunggu 1 menit lalu coba lagi.",
         "LAYANAN_TIDAK_TERSEDIA": "Layanan sedang sibuk. Coba lagi sebentar lagi."
-      }
+      },
+      "keCari": "Anda pembeli? Cari bengkel yang sanggup",
+      "contoh": "Akun percobaan · data contoh",
+      "memuat": "Memuat…"
+    },
+    "papan": {
+      "nav": "Papan permintaan",
+      "judul": "Papan permintaan",
+      "sub": "Kebutuhan yang dipasang pembeli. Tanggapi yang sanggup Anda kerjakan; permintaan lalu masuk ke Kotak Masuk beserta nomor WhatsApp pembeli.",
+      "kosong": "Belum ada permintaan terbuka yang tenggatnya masih berlaku.",
+      "semuaProduk": "Semua produk",
+      "wajib": "Wajib ada {t}",
+      "tanggapi": "Tanggapi",
+      "ditanggapi": "Sudah ditanggapi",
+      "catatUji": "Catat dan uji",
+      "privasi": "Nomor WhatsApp pembeli hanya terlihat oleh bengkel yang menanggapi.",
+      "gagal": "Belum bisa memuat papan. Coba lagi.",
+      "tanggapGagal": "Tanggapan belum tersimpan. Coba lagi.",
+      "lainnya": "Kebutuhan terbuka dari pembeli; tanggapi yang sanggup Anda kerjakan.",
+      "ajakJudul": "Belum menemukan yang cocok?",
+      "ajakIsi": "Pasang kebutuhan Anda di papan permintaan. Bengkel yang sanggup akan menghubungi Anda lewat WhatsApp.",
+      "ajakTombol": "Pasang permintaan",
+      "pasangJudul": "Pasang permintaan terbuka",
+      "pasangSub": "Terlihat oleh bengkel terdaftar tanpa nomor WhatsApp Anda. Nomor hanya dibagikan ke bengkel yang menanggapi.",
+      "kota": "Kota pengiriman",
+      "kirim": "Pasang permintaan",
+      "terkirimJudul": "Permintaan terpasang",
+      "terkirimIsi": "Bengkel yang sanggup akan menghubungi Anda lewat WhatsApp. Permintaan tampil sampai tanggal wajib ada."
     }
   }
 }

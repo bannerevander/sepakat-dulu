@@ -2,8 +2,7 @@
 
 import { headers } from "next/headers";
 import { identitasIp, LajuDb } from "@/server/cari/batas-laju";
-import { cariTerbatas, mintaTerbatas } from "@/server/cari/layanan";
-import { beriAksesPermintaanDemo } from "@/server/data/akses-kotak-masuk";
+import { cariTerbatas, mintaTerbatas, pasangTerbatas } from "@/server/cari/layanan";
 
 export type { GalatMinta } from "@/server/cari/validasi";
 
@@ -16,9 +15,17 @@ export async function cariBengkel(masukan: unknown) {
 
 export async function kirimPermintaan(slug: string, masukan: unknown) {
   try {
-    return await mintaTerbatas(laju, await ipPemanggil(), slug, masukan, beriAksesPermintaanDemo);
+    return await mintaTerbatas(laju, await ipPemanggil(), slug, masukan);
   } catch {
     // Pesan Postgres dapat memuat isi baris permintaan.
+    throw new Error("PENYIMPANAN_GAGAL");
+  }
+}
+
+export async function pasangPermintaan(masukan: unknown) {
+  try {
+    return await pasangTerbatas(laju, await ipPemanggil(), masukan);
+  } catch {
     throw new Error("PENYIMPANAN_GAGAL");
   }
 }

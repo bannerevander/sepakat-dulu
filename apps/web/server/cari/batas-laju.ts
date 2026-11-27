@@ -28,7 +28,7 @@ function slotBaru(lama: Slot[], waktu: number, batas: number, jendelaMs: number,
   return aktif;
 }
 
-export function tandaLaju(tujuan: "kuota" | "kotak-masuk" | "sesi-demo" | "akun", isi: string): string {
+export function tandaLaju(tujuan: "kuota" | "akun", isi: string): string {
   const rahasia = process.env.RATE_LIMIT_SECRET;
   if (!rahasia || Buffer.byteLength(rahasia) < 32) throw new Error("RATE_LIMIT_SECRET belum diatur");
   return createHmac("sha256", rahasia).update(tujuan + "\0" + isi).digest("hex");

@@ -6,11 +6,11 @@ export function POST(
   req: NextRequest,
   ctx: { params: Promise<{ id: string }> },
 ) {
-  return pemasok(req, ctx, async (sql, id, sesi) =>
+  return pemasok(req, ctx, async (sql, id, akun) =>
     konfirmasi(
       sql,
       id,
-      sesi,
+      akun,
       kunciIdempoten.parse(req.headers.get("Idempotency-Key")),
       konfirmasiPenawaran.parse(await masukan(req)),
     ),

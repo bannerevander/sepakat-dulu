@@ -11,15 +11,16 @@ import { IsianAngka, Kartu, tombolUtama } from "@/components/ui/dasar";
 import { Detak } from "./Detak";
 import { apiPemasok, GalatApi } from "@/lib/api";
 import { useDemo } from "@/lib/demo/state";
+import { useAkun } from "@/lib/akun";
 import { formatAngka, formatRupiah, formatTanggal } from "@/lib/format";
 import type { RingkasanPenawaran, SlotTenggat, TautanTerbit } from "@/server/kontrak";
 import type { HasilUjiPenawaran } from "@/server/kontrak-pemasok";
-import type { KotakMasukDemo } from "@/server/data/kontrak-kotak-masuk";
+import type { DataKotakMasuk } from "@/server/data/kontrak-kotak-masuk";
 
 const t = id.app.pesanan;
 const tb = id.app.bagikan;
 const tc = id.app.catat;
-type InfoPesanan = KotakMasukDemo["pesanan"][number];
+type InfoPesanan = DataKotakMasuk["pesanan"][number];
 
 const slot = (s: SlotTenggat) => `${formatTanggal(s.tanggal, true)} ${s.batas === "sebelum_produksi" ? id.app.umum.pagi : id.app.umum.sore}`;
 const pelaku = (p: PemilikTindakan[]) => p.map((x) => tc.pelaku[x]).join(", ");
@@ -45,11 +46,13 @@ const ambil = (idp: string) =>
   Promise.all([
     apiPemasok<HasilUjiPenawaran>(`/api/penawaran/${idp}/uji`),
     apiPemasok<RingkasanPenawaran>(`/api/penawaran/${idp}`),
-    apiPemasok<KotakMasukDemo>("/api/kotak-masuk?workspace=demo"),
+    apiPemasok<DataKotakMasuk>("/api/kotak-masuk"),
   ]);
 
 export function DetailPesanan({ id: idp }: { id: string }) {
   const demo = useDemo();
+  const akun = useAkun();
+  const namaUsaha = akun.status === "ada" ? akun.usaha.nama : "";
   const kepala = demo.peran === "kepala";
   const [info, setInfo] = useState<InfoPesanan | null>(null);
   const [uji, setUji] = useState<HasilUjiPenawaran | null>(null);
@@ -115,7 +118,7 @@ export function DetailPesanan({ id: idp }: { id: string }) {
 
   const urlPembeli = tautan ? `${typeof window !== "undefined" ? window.location.origin : ""}/b/${tautan.token}` : "";
   const pesanWa = tautan && info
-    ? t.pesanIsi.replace("{n}", formatAngka(info.jumlah)).replace("{s}", satuan).replace("{usaha}", id.app.usaha).replace("{url}", urlPembeli).replace("{t}", formatTanggal(tautan.kedaluwarsaPada.slice(0, 10)))
+    ? t.pesanIsi.replace("{n}", formatAngka(info.jumlah)).replace("{s}", satuan).replace("{usaha}", namaUsaha).replace("{url}", urlPembeli).replace("{t}", formatTanggal(tautan.kedaluwarsaPada.slice(0, 10)))
     : "";
 
   const salinPesan = async () => {
@@ -130,7 +133,7 @@ export function DetailPesanan({ id: idp }: { id: string }) {
   // FR-PROOF-05: teks saksi di luar server berisi tautan cek dan 8 karakter awal sidik jari.
   const teksSaksi = (b: { hash: string; sidikJari8: string }) =>
     t.saksiIsi
-      .replace("{usaha}", id.app.usaha)
+      .replace("{usaha}", namaUsaha)
       .replace("{jadwal}", (st?.respons?.pilihan?.tenggat ?? []).map((x) => `${formatAngka(x.jumlah)} ${satuan} · ${slot(x)}`).join("\n"))
       .replace("{h}", b.sidikJari8)
       .replace("{url}", `${window.location.origin}/cek/${b.hash}`);

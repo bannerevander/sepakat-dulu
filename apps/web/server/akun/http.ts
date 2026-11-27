@@ -3,16 +3,17 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { db } from "@/server/db";
 import { identitasIp, LajuDb } from "@/server/cari/batas-laju";
-import { WORKSPACE_DEMO } from "@/server/demo/konstanta";
-import { Galat, type Tx } from "@/server/konfirmasi/workspace";
+import { Galat } from "@/server/konfirmasi/workspace";
 import { jalankan, masukan } from "@/server/pembeli/http";
+import { salinContoh } from "./contoh";
 import { cocokSandi, hashSandi, HASH_TIRUAN } from "./sandi";
 import { bacaAkun, COOKIE_AKUN, nilaiCookieAkun } from "./sesi";
+import { bacaUsaha, buatWorkspace } from "./usaha";
 
 const laju = new LajuDb();
 const skema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
-  sandi: z.string().min(8).max(128),
+  sandi: z.string().min(6).max(128),
 });
 
 async function ambilLaju(req: NextRequest) {
@@ -27,33 +28,19 @@ function masukkan(id: string) {
   return r;
 }
 
-// Workspace nyata kosong: struktur tahap saja. Kapasitas, Δ, dan lembur belum sah sampai pemilik mengisinya.
-async function buatWorkspace(tx: Tx, akun: string) {
-  const [w] = await tx<{ id: string }[]>`
-    insert into public.workspaces (nama, zona_waktu, mata_uang, profil_yurisdiksi_kode, pola_hari_kerja, template_id, versi_template, akun_id)
-    select 'Usaha saya', zona_waktu, mata_uang, profil_yurisdiksi_kode, pola_hari_kerja, template_id, versi_template, ${akun}
-    from public.workspaces where id = ${WORKSPACE_DEMO} and demo returning id`;
-  if (!w) throw new Galat("LAYANAN_TIDAK_TERSEDIA", 503);
-  await tx`insert into public.tahap (workspace_id, kunci, nama, urutan, satuan, lag_hari)
-    select ${w.id}, kunci, nama, urutan, satuan, lag_hari from public.tahap where workspace_id = ${WORKSPACE_DEMO}`;
-  const tahap = tx`join public.tahap asal on asal.id = d.tahap_id join public.tahap t on t.workspace_id = ${w.id} and t.kunci = asal.kunci`;
-  await tx`insert into public.pengaturan_gangguan (workspace_id, tahap_id, delta, gamma, sumber)
-    select ${w.id}, t.id, 0, 1, 'manual' from public.pengaturan_gangguan d ${tahap} where d.workspace_id = ${WORKSPACE_DEMO}`;
-  await tx`insert into public.kebijakan_lembur (workspace_id, tahap_id, jam_per_hari, jam_per_minggu, unit_per_jam, tarif_jam_pertama, tarif_jam_berikutnya, aktif)
-    select ${w.id}, t.id, d.jam_per_hari, d.jam_per_minggu, d.unit_per_jam, d.tarif_jam_pertama, d.tarif_jam_berikutnya, false
-    from public.kebijakan_lembur d ${tahap} where d.workspace_id = ${WORKSPACE_DEMO}`;
-}
-
 export function daftar(req: NextRequest) {
   return jalankan(req, async () => {
     const { email, sandi } = skema.parse(await masukan(req));
     await ambilLaju(req);
     const hash = await hashSandi(sandi);
     const id = await db().begin(async (tx) => {
-      const [a] = await tx<{ id: string }[]>`insert into public.akun (email, sandi_hash) values (${email}, ${hash})
-        on conflict (email) do nothing returning id`;
+      const [a] = await tx<{ id: string; contoh: boolean }[]>`insert into public.akun (email, sandi_hash) values (${email}, ${hash})
+        on conflict (email) do nothing
+        returning id, exists (select 1 from public.akun_contoh c where c.email = akun.email) as contoh`;
       if (!a) throw new Galat("EMAIL_TERPAKAI", 409);
-      await buatWorkspace(tx, a.id);
+      // Akun percobaan juri (D-18) mendapat salinan data contoh; akun lain mulai kosong dari template sektor.
+      if (a.contoh) await salinContoh(tx, a.id);
+      else await buatWorkspace(tx, a.id);
       return a.id;
     });
     return masukkan(id);
@@ -83,7 +70,11 @@ export function saya(req: NextRequest) {
   return jalankan(req, async () => {
     const id = bacaAkun(req);
     if (!id) return { email: null };
-    const [a] = await db()<{ email: string }[]>`select email from public.akun where id = ${id}`;
-    return { email: a?.email ?? null };
+    return db().begin(async (tx) => {
+      const [a] = await tx<{ email: string; workspace: string | null }[]>`
+        select a.email, w.id as workspace from public.akun a left join public.workspaces w on w.akun_id = a.id where a.id = ${id}`;
+      if (!a) return { email: null };
+      return { email: a.email, usaha: a.workspace ? await bacaUsaha(tx, a.workspace) : null };
+    });
   });
 }
