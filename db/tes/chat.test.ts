@@ -56,7 +56,7 @@ async function hasil(r: Response) {
   return { status: r.status, isi: (await r.json()) as { pesan?: { dari: string; isi: string }[]; belumDibaca?: number; kode?: string } };
 }
 const pembeliGet = (token: string, tandai = false) =>
-  chatPembeliGet(new NextRequest(`https://localhost/api/b/${token}/chat${tandai ? "?tandai=1" : ""}`), ctxToken(token)).then(hasil);
+  chatPembeliGet(new NextRequest(`https://localhost/api/b/${token}/chat${tandai ? "?tandai=1" : ""}`, { headers: { cookie: cookiePembeli } }), ctxToken(token)).then(hasil);
 // D-26: mengirim chat wajib akun pembeli (satu akun pembeli untuk semua penawaran di berkas ini).
 const pembeliKirim = (token: string, isi: unknown) =>
   chatPembeliPost(new NextRequest(`https://localhost/api/b/${token}/chat`, { ...json(isi), headers: { "content-type": "application/json", cookie: cookiePembeli } }), ctxToken(token)).then(hasil);

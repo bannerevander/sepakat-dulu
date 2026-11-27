@@ -159,7 +159,7 @@
       },
       "pembeli": {
         "nama": "Pembeli memilih di HP",
-        "isi": "Pembeli membuka tautan dari WhatsApp tanpa akun, menjawab kebutuhan minimum dulu, lalu mencoba sendiri jadwal yang aman.",
+        "isi": "Pembeli membuka tautan dari WhatsApp, masuk dengan akun pembeli, menjawab kebutuhan minimum dulu, lalu mencoba sendiri jadwal yang aman.",
         "pilihan": "Pilihan A",
         "jadwal": "360 Kamis + 140 Jumat · Rp0",
         "aman": "Aman",
@@ -213,7 +213,7 @@
       },
       {
         "nama": "Pembeli",
-        "isi": "Tahu yang pasti siap, kapan, dengan syarat apa. Tanpa akun."
+        "isi": "Tahu yang pasti siap, kapan, dengan syarat apa. Semua pesanan dan chat tersimpan di akun pembeli."
       }
     ]
   },
@@ -1084,7 +1084,8 @@
         "ditolak": "Ditolak",
         "kedaluwarsa": "Kedaluwarsa"
       },
-      "lihat": "Lihat di Pesanan saya"
+      "lihat": "Lihat di Pesanan saya",
+      "berakhir": "Tautan penawaran sudah berakhir. Hubungi bengkel untuk penawaran baru."
     },
     "perluMasuk": {
       "judul": "Masuk sebagai pembeli dulu",
@@ -1092,7 +1093,8 @@
       "masuk": "Masuk",
       "daftar": "Daftar sebagai pembeli",
       "umkm": "Anda masuk dengan akun UMKM. Untuk memesan, keluar lalu masuk dengan akun pembeli.",
-      "milikLain": "Penawaran ini sudah terhubung ke akun pembeli lain."
+      "milikLain": "Penawaran ini sudah terhubung ke akun pembeli lain.",
+      "masukDulu": "Masuk atau daftar sebagai pembeli dulu untuk melanjutkan."
     }
   }
 }

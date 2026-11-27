@@ -10,7 +10,7 @@ const t = id.app.chat;
 // Zona waktu perangkat yang melihat (R04-11); hanya dirender di klien setelah data dimuat.
 const jam = (iso: string) => new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 // Galat yang tidak akan pulih dengan mencoba lagi: polling dihentikan (R04-08).
-const MATI = ["TAUTAN_TIDAK_BERLAKU", "MASUK_DIPERLUKAN", "AKSES_DITOLAK"];
+const MATI = ["TAUTAN_TIDAK_BERLAKU", "MASUK_DIPERLUKAN", "AKSES_DITOLAK", "KHUSUS_PEMBELI", "TAUTAN_MILIK_AKUN_LAIN"];
 const teksGalat = (kode?: string) => (t.galat as Record<string, string>)[kode ?? ""] ?? t.galat.umum;
 
 /**

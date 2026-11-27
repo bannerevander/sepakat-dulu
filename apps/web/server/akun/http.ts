@@ -8,6 +8,7 @@ import { jalankan, masukan } from "@/server/pembeli/http";
 import { salinContoh } from "./contoh";
 import { cocokSandi, hashSandi, HASH_TIRUAN } from "./sandi";
 import { bacaAkun, COOKIE_AKUN, nilaiCookieAkun } from "./sesi";
+import { WORKSPACE_DEMO } from "@/server/demo/konstanta";
 import { bacaUsaha, buatWorkspace } from "./usaha";
 
 const laju = new LajuDb();
@@ -25,9 +26,10 @@ async function ambilLaju(req: NextRequest) {
   if (!(await laju.ambil("akun/" + ip, 20, 60_000))) throw new Galat("TERLALU_SERING", 429);
 }
 
-function masukkan(id: string, jenis: Jenis) {
+function masukkan(id: string, jenis: Jenis, siap = true) {
   const { nilai, kedaluwarsa } = nilaiCookieAkun(id);
-  const r = NextResponse.json({ ok: true, jenis }, { headers: { "Cache-Control": "private, no-store" } });
+  // siap: usaha sudah berisi (bengkel contoh / data contoh), jadi tidak perlu wizard /mulai.
+  const r = NextResponse.json({ ok: true, jenis, siap }, { headers: { "Cache-Control": "private, no-store" } });
   r.cookies.set(COOKIE_AKUN, nilai, { httpOnly: true, secure: true, sameSite: "lax", path: "/", expires: kedaluwarsa });
   return r;
 }
@@ -37,23 +39,26 @@ export function daftar(req: NextRequest) {
     const { email, sandi, jenis } = skemaDaftar.parse(await masukan(req));
     await ambilLaju(req);
     const hash = await hashSandi(sandi);
-    const id = await db().begin(async (tx) => {
+    const [id, siap] = await db().begin(async (tx): Promise<[string, boolean]> => {
+      // Email bengkel contoh dicadangkan untuk akun UMKM pengelolanya (R05-07).
+      if (jenis === "pembeli" && (await tx`select 1 from public.akun_bengkel where email = ${email}`).length) throw new Galat("INPUT_TIDAK_VALID", 422);
       const [a] = await tx<{ id: string; contoh: boolean }[]>`insert into public.akun (email, sandi_hash, jenis) values (${email}, ${hash}, ${jenis})
         on conflict (email) do nothing
         returning id, exists (select 1 from public.akun_contoh c where c.email = akun.email) as contoh`;
       if (!a) throw new Galat("EMAIL_TERPAKAI", 409);
-      if (jenis === "pembeli") return a.id;
+      if (jenis === "pembeli") return [a.id, true];
       // Bengkel contoh yang terdaftar di akun_bengkel diambil alih utuh (D-26); hanya sekali, selama belum berpemilik.
       const [ambil] = await tx`update public.workspaces w set akun_id = ${a.id}, demo = false
         from public.akun_bengkel b where b.email = ${email} and w.id = b.workspace_id and w.akun_id is null and w.demo
+          and w.id <> ${WORKSPACE_DEMO} and w.sesi_demo_id is null
         returning w.id`;
-      if (ambil) return a.id;
+      if (ambil) return [a.id, true];
       // Akun percobaan juri (D-18) mendapat salinan data contoh; akun lain mulai kosong dari template sektor.
       if (a.contoh) await salinContoh(tx, a.id);
       else await buatWorkspace(tx, a.id);
-      return a.id;
+      return [a.id, a.contoh];
     });
-    return masukkan(id, jenis);
+    return masukkan(id, jenis, siap);
   });
 }
 

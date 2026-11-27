@@ -30,6 +30,7 @@ export interface BarisPapan {
   catatan: string;
   dibuatPada: string;
   ditanggapi: boolean;
+  idPermintaanMasuk: string | null;
 }
 
 // Papan bersifat global dan nyata: tenggat dibandingkan dengan tanggal sungguhan di zona workspace,
@@ -38,7 +39,8 @@ export async function bacaPapan(tx: Tx, workspace: string): Promise<{ permintaan
   const permintaan = await tx<BarisPapan[]>`
     select r.id, r.keluarga_produk as produk, r.jumlah, r.kota, to_char(r.tanggal_wajib, 'YYYY-MM-DD') as "tanggalWajib",
       r.label_pembeli as label, r.catatan, r.dibuat_pada as "dibuatPada",
-      exists (select 1 from public.tanggapan_terbuka t where t.permintaan_id = r.id and t.workspace_id = w.id) as ditanggapi
+      exists (select 1 from public.tanggapan_terbuka t where t.permintaan_id = r.id and t.workspace_id = w.id) as ditanggapi,
+      (select t.permintaan_masuk_id from public.tanggapan_terbuka t where t.permintaan_id = r.id and t.workspace_id = w.id) as "idPermintaanMasuk"
     from public.permintaan_terbuka r
     cross join public.workspaces w
     where w.id = ${workspace}

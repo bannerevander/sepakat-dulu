@@ -46,7 +46,8 @@ export function MintaPenawaran({ slug, nama, produk: daftarProduk, papan = false
         const isi = { produk, jumlah: Number(jumlah), hari, label, kontak, catatan, situs };
         const r = papan ? await pasangPermintaan({ ...isi, kota }) : await kirimPermintaan(slug, isi);
         if (!r.ok) {
-          if ("kode" in r && r.kode !== "TERLALU_SERING") return setGalat([id.app.perluMasuk.isi]);
+          if ("kode" in r && r.kode === "KHUSUS_PEMBELI") return setGalat([id.app.perluMasuk.umkm]);
+          if ("kode" in r && r.kode !== "TERLALU_SERING") return setGalat([id.app.perluMasuk.masukDulu]);
           return setGalat("kode" in r ? [t.galat.TERLALU_SERING] : r.galat.map((g) => t.galat[g]));
         }
         setGalat([]);

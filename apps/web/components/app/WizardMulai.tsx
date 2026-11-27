@@ -22,6 +22,7 @@ export function WizardMulai() {
   // Wajib login (D-16).
   useEffect(() => {
     if (akun.status === "tidak") router.replace("/masuk?ke=/mulai");
+    if (akun.status === "pembeli") router.replace("/saya");
   }, [akun.status, router]);
   if (akun.status !== "ada") return <HalamanTunggal judul={t.judul}><p role="status" className="text-muted">{id.app.akun.memuat}</p></HalamanTunggal>;
   return <Wizard usaha={akun.usaha} />;
