@@ -200,20 +200,25 @@ it("rute ubah, pulihkan, dan reset demo menjaga kuitansi dan workspace akun", as
   }
 });
 
-it.each(["langsung", "transaksi tertunda"])("hapus akun (%s) setelah Kunci Janji, lembur, dan Bukti Sepakat", async mode => {
+// Belum ada fitur hapus akun. DELETE langsung ditolak FK seluruhnya (tanpa hapus sebagian);
+// penghapusan manual wajib memakai prosedur transaksi di bawah (sama dengan hapusSesi demo).
+it("hapus akun langsung ditolak utuh setelah Kunci Janji dan Bukti Sepakat", async () => {
+  const { ws, akun } = await akunDenganBukti();
+  await expect(sql`delete from akun where id=${akun}`).rejects.toMatchObject({ code: "23503" });
+  expect(await sql`select id from workspaces where id=${ws} and akun_id=${akun}`).toHaveLength(1);
+  expect((await sql`select 1 from kesepakatan where workspace_id=${ws}`).length).toBeGreaterThan(0);
+});
+
+it("hapus akun lewat prosedur transaksi setelah Kunci Janji, lembur, dan Bukti Sepakat", async () => {
   const { ws, akun } = await akunDenganBukti();
   expect((await sql`select 1 from pengecualian_lembur where workspace_id=${ws}`).length).toBeGreaterThan(0);
   expect((await sql`select 1 from kunci_workspace where workspace_id=${ws}`).length).toBeGreaterThan(0);
-  if (mode === "langsung") {
-    await sql`delete from akun where id=${akun}`;
-  } else {
-    await sql.begin(async tx => {
-      await tx`select id from workspaces where akun_id=${akun} for update`;
-      await tx`set constraints public.kesepakatan_workspace_id_kid_workspace_fkey deferred`;
-      await tx`delete from pengecualian_lembur where workspace_id in (select id from workspaces where akun_id=${akun})`;
-      await tx`delete from akun where id=${akun}`;
-    });
-  }
+  await sql.begin(async tx => {
+    await tx`select id from workspaces where akun_id=${akun} for update`;
+    await tx`set constraints public.kesepakatan_workspace_id_kid_workspace_fkey deferred`;
+    await tx`delete from pengecualian_lembur where workspace_id in (select id from workspaces where akun_id=${akun})`;
+    await tx`delete from akun where id=${akun}`;
+  });
   expect(await sql`select id from akun where id=${akun}`).toHaveLength(0);
   expect(await sql`select id from workspaces where id=${ws}`).toHaveLength(0);
   for (const tabel of ["kesepakatan", "kunci_workspace", "pengecualian_lembur", "alokasi", "penawaran", "pesanan", "tautan_pembeli", "tahap"]) {
