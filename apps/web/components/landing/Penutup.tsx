@@ -119,7 +119,7 @@ export function Kaki() {
   const n = id.nav;
   return (
     <footer className="border-t border-line bg-background">
-      <div className="mx-auto grid max-w-[1200px] gap-10 px-4 py-14 md:grid-cols-[1.4fr_1fr_1fr] md:px-6 lg:px-8">
+      <div className="mx-auto grid max-w-[1200px] gap-10 px-4 py-14 md:grid-cols-[2fr_1fr] md:px-6 lg:px-8">
         <div>
           <Merek />
           <p className="mt-3 text-[15px] text-muted">{t.tagline}</p>
@@ -131,13 +131,6 @@ export function Kaki() {
             <li><a href="#cara-kerja" className="hover:text-foreground">{n.caraKerja}</a></li>
             <li><a href="#coba" className="hover:text-foreground">{n.coba}</a></li>
             <li><a href="#fitur" className="hover:text-foreground">{n.fitur}</a></li>
-          </ul>
-        </div>
-        <div>
-          <p className="text-[13px] font-bold">{t.proyek}</p>
-          <ul className="mt-3 grid gap-2 text-[15px] text-muted">
-            <li>{t.lomba}</li>
-            <li>{t.sdg}</li>
           </ul>
         </div>
       </div>
