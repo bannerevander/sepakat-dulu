@@ -15,16 +15,20 @@ const t = id.app.bengkel;
 const tp = id.app.papan;
 
 /** Minta penawaran ke satu bengkel, atau (papan) pasang permintaan terbuka untuk semua bengkel (D-20). */
-export function MintaPenawaran({ slug, nama, produk: daftarProduk, papan = false }: { slug: string; nama: string; produk: Produk[]; papan?: boolean }) {
+type Awal = { produk?: string | null; jumlah?: string | null; kota?: string | null; hari?: number | null };
+
+export function MintaPenawaran({ slug, nama, produk: daftarProduk, papan = false, awal }: { slug: string; nama: string; produk: Produk[]; papan?: boolean; awal?: Awal }) {
   // Terisi dari pencarian (S-21) bila datang dari sana.
   const q = useSearchParams();
-  const awalProduk = daftarProduk.find((p) => p === q.get("produk")) ?? daftarProduk[0];
-  const awalHari = HARI_PILIHAN.includes(Number(q.get("hari"))) ? Number(q.get("hari")) : 3;
+  // Papan dari halaman Cari: diisi dari formulir pencarian yang baru diisi pembeli.
+  const a: Awal = awal ?? { produk: q.get("produk"), jumlah: q.get("jumlah"), kota: q.get("kota"), hari: Number(q.get("hari")) };
+  const awalProduk = daftarProduk.find((p) => p === a.produk) ?? daftarProduk[0];
+  const awalHari = HARI_PILIHAN.includes(Number(a.hari)) ? Number(a.hari) : 3;
   const [produk, setProduk] = useState<Produk>(awalProduk);
-  const [jumlah, setJumlah] = useState(q.get("jumlah") ?? "");
+  const [jumlah, setJumlah] = useState(a.jumlah ?? "");
   const [hari, setHari] = useState(awalHari);
   const [label, setLabel] = useState("");
-  const [kota, setKota] = useState(q.get("kota") ?? "");
+  const [kota, setKota] = useState(a.kota ?? "");
   const [kontak, setKontak] = useState("");
   const [catatan, setCatatan] = useState("");
   const [situs, setSitus] = useState("");
