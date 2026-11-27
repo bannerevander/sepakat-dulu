@@ -12,7 +12,6 @@ import { ChatPenawaran } from "./ChatPenawaran";
 import { IsianAngka, Kartu, tombolUtama } from "@/components/ui/dasar";
 import { Detak } from "./Detak";
 import { apiPemasok, GalatApi } from "@/lib/api";
-import { useDemo } from "@/lib/demo/state";
 import { useAkun } from "@/lib/akun";
 import { formatAngka, formatRupiah, formatTanggal } from "@/lib/format";
 import type { RingkasanPenawaran, SlotTenggat, TautanTerbit } from "@/server/kontrak";
@@ -25,7 +24,7 @@ const tc = id.app.catat;
 type InfoPesanan = DataKotakMasuk["pesanan"][number];
 
 const slot = (s: SlotTenggat) => `${formatTanggal(s.tanggal, true)} ${s.batas === "sebelum_produksi" ? id.app.umum.pagi : id.app.umum.sore}`;
-const pelaku = (p: PemilikTindakan[]) => p.map((x) => tc.pelaku[x]).join(", ");
+const pelaku = (p: PemilikTindakan[]) => [...new Set(p.map((x) => tc.pelaku[x]))].join(", ");
 
 function judulTuas(r: RincianTuas, satuan: string) {
   if (r.kode === "L1") return tc.tuas.L1.replace("{n}", formatAngka(r.jumlahUnit)).replace("tas", satuan);
@@ -52,10 +51,8 @@ const ambil = (idp: string) =>
   ]);
 
 export function DetailPesanan({ id: idp }: { id: string }) {
-  const demo = useDemo();
   const akun = useAkun();
   const namaUsaha = akun.status === "ada" ? akun.usaha.nama : "";
-  const kepala = demo.peran === "kepala";
   const [info, setInfo] = useState<InfoPesanan | null>(null);
   const [uji, setUji] = useState<HasilUjiPenawaran | null>(null);
   const [st, setSt] = useState<RingkasanPenawaran | null>(null);
@@ -142,7 +139,7 @@ export function DetailPesanan({ id: idp }: { id: string }) {
 
   const perluAtestasi = !!st?.perluAtestasi;
   const atestasiLengkap = atestasi[0] && atestasi[1];
-  const bolehKunci = !!st?.respons && st.respons.jenis !== "tolak" && (!perluAtestasi || (kepala && atestasiLengkap));
+  const bolehKunci = !!st?.respons && st.respons.jenis !== "tolak" && (!perluAtestasi || atestasiLengkap);
 
   const kunciJanji = async () => {
     if (!st?.respons || !bolehKunci || sibuk) return;
@@ -369,15 +366,14 @@ export function DetailPesanan({ id: idp }: { id: string }) {
                     <legend className="px-1 font-semibold text-rawan">{t.lemburLabel}</legend>
                     {[...t.atestasi, t.konsumsi].map((s, i) => (
                       <label key={s} className="flex min-h-11 items-center gap-2.5">
-                        <input type="checkbox" disabled={!kepala} checked={atestasi[i]} onChange={(e) => setAtestasi((a) => a.map((v, j) => (j === i ? e.target.checked : v)))} className="size-5 accent-[var(--primary)]" />
+                        <input type="checkbox" checked={atestasi[i]} onChange={(e) => setAtestasi((a) => a.map((v, j) => (j === i ? e.target.checked : v)))} className="size-5 accent-[var(--primary)]" />
                         {s}
                       </label>
                     ))}
-                    <UndanganLembur idPenawaran={idp} kepala={kepala} pakai={setPekerja} />
+                    <UndanganLembur idPenawaran={idp} pakai={setPekerja} />
                     <span className="font-semibold">{t.jumlahPekerja}</span>
                     <IsianAngka nilai={pekerja} ubah={setPekerja} label={t.jumlahPekerja} min={1} max={500} kecil />
                     <p className="text-[12px] text-muted">{t.atestasiCatatan}</p>
-                    {!kepala && <p className="text-[12px] font-semibold text-rawan">{t.gantiPeran}</p>}
                   </fieldset>
                 )}
                 <button type="button" onClick={kunciJanji} disabled={!bolehKunci} aria-disabled={sibuk} className={`${tombolUtama} mt-4 w-full`}>

@@ -20,10 +20,9 @@ export async function bacaPengaturanProduksi(tx: Tx, workspace: string): Promise
   return { tahap: [...tahap] };
 }
 
-export async function tulisPengaturanProduksi(tx: Tx, workspace: string, { peran, tahap }: UbahPengaturanProduksi) {
-  // shortcut: pemilik mengusulkan dan kepala mengesahkan lewat peran demo, ganti dengan keanggotaan akun saat login tersedia.
-  const sah = peran === "kepala_produksi";
-  const tanggalSah = sah ? tx`statement_timestamp()` : tx`null`;
+export async function tulisPengaturanProduksi(tx: Tx, workspace: string, { tahap }: UbahPengaturanProduksi) {
+  // D-24: satu peran UMKM; menekan "Simpan dan sahkan" langsung mengesahkan pengaturan.
+  const tanggalSah = tx`statement_timestamp()`;
   for (const { idTahap, delta, lembur } of tahap) {
     const hasil = await tx`
       insert into public.pengaturan_gangguan (workspace_id, tahap_id, delta, disahkan_pada)
@@ -47,9 +46,7 @@ export async function tulisPengaturanProduksi(tx: Tx, workspace: string, { peran
         tarif_jam_berikutnya = excluded.tarif_jam_berikutnya, aktif = excluded.aktif, disahkan_pada = excluded.disahkan_pada
     `;
   }
-  if (sah) {
-    await tx`insert into public.log_audit(workspace_id, aktor, aksi, data)
-      values (${workspace}, 'kepala_produksi_demo', 'sahkan_pengaturan_produksi', ${tx.json({ tahap })})`;
-  }
+  await tx`insert into public.log_audit(workspace_id, aktor, aksi, data)
+    values (${workspace}, 'umkm', 'sahkan_pengaturan_produksi', ${tx.json({ tahap })})`;
   return { tersimpan: true as const };
 }

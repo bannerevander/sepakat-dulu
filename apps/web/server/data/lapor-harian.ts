@@ -2,10 +2,8 @@ import "server-only";
 import { sarankanDelta, type CatatanLaporHarian } from "@sepakat/engine";
 import { Galat, type Tx } from "@/server/konfirmasi/workspace";
 import type { HasilSaran, InfoTahap, SimpanLaporHarian } from "@/server/kontrak-pemasok";
-import { periksaPeran } from "./http-pemasok";
 
 export async function tulisLaporHarian(tx: Tx, workspace: string, r: SimpanLaporHarian) {
-  periksaPeran(r.peran, "kepala_produksi");
   const { idTahap, tanggal, keluargaProduk, rencana, aktualLolosQc, menitLembur } = r;
   const hasil = await tx`
     insert into public.lapor_harian (workspace_id, tahap_id, keluarga_produk, tanggal, rencana, aktual_lolos_qc, menit_lembur)

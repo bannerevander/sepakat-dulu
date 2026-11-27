@@ -48,7 +48,7 @@ test("Catat pesanan disimpan ke DB lalu diuji server: AT-09 ditolak, 400+100 raw
   await expect(page.getByText("Lembur tercatat 2 jam")).toBeVisible();
 });
 
-test("angka kapasitas yang diubah jadi Perkiraan; hanya kepala produksi yang bisa mengesahkan", async ({ page }) => {
+test("angka kapasitas yang diubah jadi Perkiraan lalu disahkan UMKM (D-24)", async ({ page }) => {
   await page.goto("/kapasitas");
   await expect(page.getByText("Semua angka tahap ini sudah disahkan")).toBeVisible();
   const sel = page.getByRole("spinbutton", { name: /Kapasitas Jahit, Senin, 7 Des/ });
@@ -56,8 +56,8 @@ test("angka kapasitas yang diubah jadi Perkiraan; hanya kepala produksi yang bis
   await sel.blur();
   await expect(page.getByText("Angka ini perlu disahkan ulang")).toBeVisible();
   const sahkan = page.getByRole("button", { name: /Sahkan 1 angka/ });
-  await expect(sahkan).toBeDisabled();
-  await page.getByRole("combobox").first().selectOption("kepala");
+  // Satu peran UMKM: tidak ada pemilih peran di bilah atas.
+  await expect(page.getByRole("combobox", { name: /Peran/ })).toHaveCount(0);
   await sahkan.click();
   await page.getByRole("button", { name: "Sahkan 1 angka" }).click();
   await expect(page.getByText("Semua angka tahap ini sudah disahkan")).toBeVisible();

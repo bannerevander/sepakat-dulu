@@ -6,14 +6,12 @@ import { useEffect, type ReactNode } from "react";
 import { BarChart3, CalendarDays, ClipboardList, Ellipsis, Handshake, House, LogOut, Megaphone, Package, PackagePlus, Settings } from "lucide-react";
 import id from "@/i18n/id.json";
 import { Merek } from "@/components/landing/Merek";
-import { ubahDemo, useDemo } from "@/lib/demo/state";
 import { useAkun, type Usaha } from "@/lib/akun";
 
 const t = id.app;
 
-/** Bilah akun: usaha + email, pengalih peran (satu akun = satu orang), keluar. */
+/** Bilah akun: usaha + email, keluar. Satu peran UMKM per akun (D-24). */
 function BilahAkun({ email, usaha }: { email: string; usaha: Usaha }) {
-  const demo = useDemo();
   const tombol = "inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-2.5 font-semibold text-foreground hover:bg-background";
   return (
     <div className="sticky top-0 z-[var(--z-guide)] border-b border-line bg-sunken/95 backdrop-blur lg:px-10 xl:px-12">
@@ -22,26 +20,14 @@ function BilahAkun({ email, usaha }: { email: string; usaha: Usaha }) {
           {usaha.nama}
           <span className="hidden font-normal text-muted sm:inline"> · {email}</span>
         </span>
-        <label className="ml-auto inline-flex items-center gap-1.5">
-          <span className="hidden text-muted sm:inline">{t.strip.peran}</span>
-          <select
-            value={demo.peran}
-            onChange={(e) => ubahDemo({ peran: e.target.value as "pemilik" | "kepala" })}
-            className="h-8 rounded-lg border border-line-strong bg-surface px-2 font-semibold text-foreground"
-          >
-            <option value="pemilik">{t.strip.pemilik}</option>
-            <option value="kepala">{t.strip.kepala}</option>
-          </select>
-        </label>
         <button
           type="button"
           onClick={async () => {
             await fetch("/api/akun/keluar", { method: "POST" }).catch(() => null);
-            ubahDemo(null);
             // eslint-disable-next-line @next/next/no-location-assign-relative-destination
             window.location.assign("/masuk");
           }}
-          className={tombol}
+          className={`ml-auto ${tombol}`}
         >
           <LogOut className="size-3.5" aria-hidden />
           <span className="hidden sm:inline">{t.akun.keluar}</span>
@@ -52,7 +38,7 @@ function BilahAkun({ email, usaha }: { email: string; usaha: Usaha }) {
   );
 }
 
-// design.md §6.2: sidebar desktop lengkap; tab bar HP maksimal 4 per peran.
+// design.md §6.2: sidebar desktop lengkap; tab bar HP maksimal 4.
 const SEMUA = {
   beranda: { href: "/beranda", label: t.nav.beranda, ikon: House },
   pesanan: { href: "/pesanan/baru", label: t.nav.pesanan, ikon: Package },
@@ -65,16 +51,12 @@ const SEMUA = {
   lainnya: { href: "/lainnya", label: t.nav.lainnya, ikon: Ellipsis },
 };
 const SIDEBAR = [SEMUA.beranda, SEMUA.pesanan, SEMUA.papan, SEMUA.kapasitas, SEMUA.lapor, SEMUA.dasbor, SEMUA.mitra, SEMUA.pengaturan];
-const TAB = {
-  pemilik: [SEMUA.beranda, SEMUA.pesanan, SEMUA.kapasitas, SEMUA.lainnya],
-  kepala: [SEMUA.beranda, SEMUA.kapasitas, { ...SEMUA.lapor, label: t.nav.laporPendek }, SEMUA.lainnya],
-};
+const TAB = [SEMUA.beranda, SEMUA.pesanan, SEMUA.kapasitas, SEMUA.lainnya];
 const LAINNYA = ["/lainnya", "/dasbor", "/mitra", "/pengaturan", "/mulai", "/papan"];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const router = useRouter();
-  const demo = useDemo();
   const akun = useAkun();
   // Halaman pemasok wajib login (D-16, D-18).
   useEffect(() => {
@@ -86,7 +68,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const aktif = (href: string) => (href.startsWith("/pesanan") ? path.startsWith("/pesanan") : path.startsWith(href));
   // Halaman di bawah "Lainnya" menyalakan tab Lainnya di HP.
   const aktifTab = (href: string) => (href === "/lainnya" ? LAINNYA.some((h) => path.startsWith(h)) : aktif(href));
-  const tab = TAB[demo.peran];
   return (
     <div className="min-h-dvh bg-background">
       {/* Desktop: sidebar menempel penuh di tepi kiri layar; konten memakai sisa lebar (maks. 1320 px). */}
@@ -95,7 +76,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Merek />
             </Link>
             <p className="mt-5 truncate px-3 text-[13px] text-muted">
-              {akun.usaha.nama} · {demo.peran === "kepala" ? t.strip.kepala : t.strip.pemilik}
+              {akun.usaha.nama} · {t.strip.umkm}
             </p>
             <nav aria-label={t.nav.label} className="mt-4 grid gap-1">
               {SIDEBAR.map(({ href, label, ikon: Ikon }) => (
@@ -123,14 +104,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link href="/" aria-label={t.strip.keBeranda}>
               <Merek />
             </Link>
-            <span className="text-[13px] text-muted">{demo.peran === "kepala" ? t.strip.kepala : t.strip.pemilik}</span>
+            <span className="text-[13px] text-muted">{t.strip.umkm}</span>
           </header>
           <main id="isi" className="px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:py-10 xl:px-12">
             <div className="mx-auto w-full max-w-[1320px]">{children}</div>
           </main>
           <nav aria-label={t.nav.label} className="fixed inset-x-0 bottom-0 z-[var(--z-nav)] border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
             <ul className="grid grid-cols-4">
-              {tab.map(({ href, label, ikon: Ikon }) => (
+              {TAB.map(({ href, label, ikon: Ikon }) => (
                 <li key={href}>
                   <Link
                     href={href}

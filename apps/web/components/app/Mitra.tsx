@@ -7,7 +7,6 @@ import { Bidang, IsianAngka, Kabar, Kartu, KepalaHalaman, isian, tombolGaris, to
 import { Detak } from "./Detak";
 import { apiPemasok } from "@/lib/api";
 import { HARI_KDEMO } from "@/lib/demo/mesin";
-import { useDemo } from "@/lib/demo/state";
 import { formatAngka, formatRupiah, formatTanggal } from "@/lib/format";
 import type { HasilMitra, TawaranMitra } from "@/server/kontrak-pemasok";
 
@@ -15,7 +14,6 @@ const t = id.app.mitra;
 const slot = (x: Pick<TawaranMitra, "tanggalSiap" | "slotSiap">) => `${formatTanggal(x.tanggalSiap)} ${x.slotSiap === "sebelum_produksi" ? id.app.umum.pagi : id.app.umum.sore}`;
 
 export function Mitra() {
-  const demo = useDemo();
   const [daftar, setDaftar] = useState<TawaranMitra[] | null>(null);
   const [buka, setBuka] = useState(false);
   const [nama, setNama] = useState("");
@@ -50,7 +48,7 @@ export function Mitra() {
     try {
       await apiPemasok("/api/mitra", {
         method: "POST",
-        json: { peran: demo.peran === "kepala" ? "kepala_produksi" : "pemilik", namaSamaran: nama.trim(), jumlah, tanggalSiap: siap, slotSiap: "setelah_produksi", hargaPerUnit: harga, berlakuSampai: berlaku },
+        json: { namaSamaran: nama.trim(), jumlah, tanggalSiap: siap, slotSiap: "setelah_produksi", hargaPerUnit: harga, berlakuSampai: berlaku },
       });
       await muat();
       setBuka(false);
