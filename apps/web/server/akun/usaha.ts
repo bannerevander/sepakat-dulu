@@ -63,6 +63,7 @@ export async function simpanUsaha(tx: Tx, workspace: string, u: AturUsaha) {
       from (select id, versi from public.template_sektor where kode = ${SEKTOR[u.sektor]} order by versi desc limit 1) s
       where w.id = ${workspace}`;
     await pasangTahap(tx, workspace);
+    await tx`update public.profil_publik set sektor = ${u.sektor} where workspace_id = ${workspace}`;
   }
   await tx`update public.workspaces set nama = ${u.nama}, zona_waktu = ${u.zonaWaktu}, pola_hari_kerja = ${u.polaHariKerja}
     where id = ${workspace}`;

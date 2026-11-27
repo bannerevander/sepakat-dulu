@@ -4,7 +4,7 @@ import type { ProfilPublik } from "@/lib/cari/bengkel";
 import { KOTA, PRODUK, type Produk } from "@/lib/cari/umum";
 import { slugPublik } from "@/server/cari/validasi";
 import { db } from "@/server/db";
-import type { Tx } from "@/server/konfirmasi/workspace";
+import { Galat, type Tx } from "@/server/konfirmasi/workspace";
 import { z } from "zod";
 
 export interface BarisProfil extends Omit<ProfilPublik, "ditepati" | "sektor" | "produk"> {
@@ -93,23 +93,29 @@ export async function bacaProfilSaya(tx: Tx, workspace: string) {
 }
 
 const slugDari = (nama: string) =>
-  nama.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "bengkel";
+  // Tanda aksen dibuang dulu ("é" → "e"); potong 60 lalu rapikan "-" di ujung agar lolos slugPublik.
+  nama.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 60).replace(/^-+|-+$/g, "") || "bengkel";
 
 export async function simpanProfilSaya(tx: Tx, workspace: string, p: UbahProfilSaya) {
   const [lama] = await tx<{ slug: string }[]>`select slug from public.profil_publik where workspace_id = ${workspace}`;
-  // Slug tetap setelah dibuat agar tautan yang sudah dibagikan tidak putus; akhiran acak bila nama sudah dipakai.
-  let slug = lama?.slug ?? slugDari(p.nama);
-  if (!lama && (await tx`select 1 from public.profil_publik where slug = ${slug}`).length) {
-    slug = `${slug}-${workspace.slice(0, 6)}`;
+  const sektor = tx`(select case when s.kode like 'percetakan%' then 'percetakan' else 'konveksi' end
+    from public.workspaces w join public.template_sektor s on s.id = w.template_id where w.id = ${workspace})`;
+  // Slug tetap setelah dibuat agar tautan yang sudah dibagikan tidak putus.
+  if (lama) {
+    await tx`update public.profil_publik set nama_tampil = ${p.nama}, kota = ${p.kota}, sektor = ${sektor},
+      keluarga_produk = ${p.produk}::text[], minimum_pesanan = ${p.minimum}, deskripsi = ${p.deskripsi}, tampil = ${p.tampil}
+      where workspace_id = ${workspace}`;
+    return { tersimpan: true as const, slug: lama.slug };
   }
-  await tx`
-    insert into public.profil_publik (workspace_id, slug, nama_tampil, kota, sektor, keluarga_produk, minimum_pesanan, deskripsi, tampil)
-    select w.id, ${slug}, ${p.nama}, ${p.kota},
-      case when s.kode like 'percetakan%' then 'percetakan' else 'konveksi' end,
-      ${p.produk}::text[], ${p.minimum}, ${p.deskripsi}, ${p.tampil}
-    from public.workspaces w join public.template_sektor s on s.id = w.template_id where w.id = ${workspace}
-    on conflict (workspace_id) do update set nama_tampil = excluded.nama_tampil, kota = excluded.kota,
-      sektor = excluded.sektor, keluarga_produk = excluded.keluarga_produk, minimum_pesanan = excluded.minimum_pesanan,
-      deskripsi = excluded.deskripsi, tampil = excluded.tampil`;
-  return { tersimpan: true as const, slug };
+  // Profil baru: coba slug dari nama, lalu berakhiran id workspace. "do nothing" menunggu transaksi lain yang
+  // memakai slug sama lalu lanjut ke kandidat berikutnya, sehingga simpan serentak tidak gagal.
+  const dasar = slugDari(p.nama);
+  for (const slug of [dasar, `${dasar}-${workspace.slice(0, 6)}`, `${dasar}-${workspace.replaceAll("-", "")}`]) {
+    const [baru] = await tx<{ slug: string }[]>`
+      insert into public.profil_publik (workspace_id, slug, nama_tampil, kota, sektor, keluarga_produk, minimum_pesanan, deskripsi, tampil)
+      values (${workspace}, ${slug}, ${p.nama}, ${p.kota}, ${sektor}, ${p.produk}::text[], ${p.minimum}, ${p.deskripsi}, ${p.tampil})
+      on conflict do nothing returning slug`;
+    if (baru) return { tersimpan: true as const, slug: baru.slug };
+  }
+  throw new Galat("LAYANAN_TIDAK_TERSEDIA", 503);
 }

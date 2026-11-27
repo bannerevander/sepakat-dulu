@@ -92,7 +92,8 @@ export async function pemasok(
   ) => Promise<unknown>,
 ) {
   return jalankan(req, async () => {
+    const akun = wajibAkun(req);
     const id = idPenawaran.parse((await ctx.params).id);
-    return kerja(db(), id, wajibAkun(req));
+    return kerja(db(), id, akun);
   });
 }
