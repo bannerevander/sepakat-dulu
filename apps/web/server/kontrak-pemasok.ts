@@ -6,7 +6,8 @@ const tanggal = z.iso.date().refine((nilai) => !nilai.startsWith("0000"));
 const unit = z.number().int().min(0).max(2_147_483_647);
 const label = z.string().trim().min(1).max(100);
 const idTahap = z.uuid();
-const peran = z.enum(["pemilik", "kepala_produksi"]);
+// D-24: satu peran UMKM per akun; bidang lama `peran` masih diterima dari klien lama tetapi diabaikan.
+const peran = z.enum(["pemilik", "kepala_produksi"]).optional();
 const jenisHari = z.enum(["kerja", "libur", "istirahat"]);
 const batasSlot = z.enum(["sebelum_produksi", "setelah_produksi"]);
 const batas = PROFIL_YURISDIKSI_ID.batasLembur;

@@ -6,7 +6,6 @@ import id from "@/i18n/id.json";
 import { Bidang, IsianAngka, Kabar, Kartu, KepalaHalaman, Segmen, tombolGaris, tombolUtama } from "@/components/ui/dasar";
 import { Detak } from "./Detak";
 import { apiPemasok } from "@/lib/api";
-import { useDemo } from "@/lib/demo/state";
 import { useAkun } from "@/lib/akun";
 import { formatAngka } from "@/lib/format";
 import type { HasilKapasitas } from "@/server/kontrak-pemasok";
@@ -16,7 +15,6 @@ const CHIP = [0, 30, 60, 120];
 type Tahap = HasilKapasitas["tahap"][number];
 
 export function LaporHarian() {
-  const demo = useDemo();
   // Laporan untuk "hari ini" workspace; rencana = kapasitas normal hari itu.
   const akun = useAkun();
   const tanggal = akun.status === "ada" ? akun.usaha.hariIni : null;
@@ -50,7 +48,7 @@ export function LaporHarian() {
     try {
       await apiPemasok("/api/lapor-harian", {
         method: "POST",
-        json: { peran: demo.peran === "kepala" ? "kepala_produksi" : "pemilik", idTahap: tahap.idTahap, tanggal, keluargaProduk: "tas", rencana, aktualLolosQc: aktual, menitLembur: menit },
+        json: { idTahap: tahap.idTahap, tanggal, keluargaProduk: "tas", rencana, aktualLolosQc: aktual, menitLembur: menit },
       });
       setTersimpan({ nama: tahap.nama, selisih: aktual - rencana, menit });
       requestAnimationFrame(() => judulHasil.current?.focus());

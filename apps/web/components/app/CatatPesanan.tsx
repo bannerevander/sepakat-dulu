@@ -10,7 +10,6 @@ import { apiPemasok, GalatApi } from "@/lib/api";
 import { BATCH_KDEMO } from "@/lib/demo/mesin";
 import { useAkun } from "@/lib/akun";
 import { hariCari, hariIniWib } from "@/lib/cari/umum";
-import { useDemo } from "@/lib/demo/state";
 import { formatAngka, formatTanggal } from "@/lib/format";
 import type { HasilCatatPesanan } from "@/server/kontrak-pemasok";
 
@@ -69,7 +68,6 @@ export function CatatPesanan() {
   const [sibuk, setSibuk] = useState(false);
   const ringkas = useRef<HTMLDivElement>(null);
   const router = useRouter();
-  const demo = useDemo();
 
   const sisa = Math.max(0, jumlah - terserah);
   const pakaiDua = dua && aturan === "bertahap";
@@ -91,7 +89,6 @@ export function CatatPesanan() {
       const r = await apiPemasok<HasilCatatPesanan>("/api/pesanan", {
         method: "POST",
         json: {
-          peran: demo.peran === "kepala" ? "kepala_produksi" : "pemilik",
           labelPembeli: label.trim(),
           keluargaProduk: "tas",
           jumlahTotal: jumlah,

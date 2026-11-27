@@ -71,7 +71,7 @@ function KartuOpsi({ o, satuan, dipilih, pilih, huruf }: { o: OpsiPembeli; satua
       <span className="mt-3 grid gap-1 border-t border-line pt-2.5 text-[13px]">
         <span className="flex gap-2"><span className="w-28 shrink-0 text-muted">{t.prasyarat}</span>{t.prasyaratIsi.replace("{t}", formatTanggal(o.prasyarat.slice(0, 10)))}</span>
         <span className="flex gap-2"><span className="w-28 shrink-0 text-muted">{t.biaya}</span>{formatRupiah(o.biaya)}</span>
-        <span className="flex gap-2"><span className="w-28 shrink-0 text-muted">{t.pelaku}</span>{o.pemilikTindakan.map((p) => pelaku[p]).join(", ") || t.pelakuPemasok}</span>
+        <span className="flex gap-2"><span className="w-28 shrink-0 text-muted">{t.pelaku}</span>{[...new Set(o.pemilikTindakan.map((p) => pelaku[p]))].join(", ") || t.pelakuPemasok}</span>
       </span>
       {o.pakaiLembur && <span className="mt-2 block text-[12px] font-semibold text-rawan">{t.lemburIsi}</span>}
     </button>

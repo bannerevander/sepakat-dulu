@@ -167,7 +167,7 @@ export async function konfirmasi(
     await tx`update pesanan set status='aktif' where id=${k.pesanan}`;
     const hasil = { idKesepakatan: String(janji.id), idPenawaran: id };
     await tx`insert into log_audit(workspace_id,aktor,aksi,data) values(${ws},
-      ${o.lembur.length ? "kepala_produksi_demo" : "pemasok_demo"},'konfirmasi',${JSON.stringify(hasil)}::text::jsonb)`;
+      'umkm','konfirmasi',${JSON.stringify(hasil)}::text::jsonb)`;
     await simpanHasil(tx, ws, kunci, digest, hasil);
     return hasil;
   });
