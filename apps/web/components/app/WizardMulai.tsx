@@ -47,7 +47,7 @@ function Wizard({ usaha }: { usaha: Usaha }) {
       setLangkah(4);
       requestAnimationFrame(() => judul.current?.focus());
     } catch (e) {
-      setGalat(e instanceof GalatApi && e.kode === "SEKTOR_TERKUNCI" ? t.galatSektor : t.galatSimpan);
+      setGalat(e instanceof GalatApi && e.kode === "SEKTOR_TERKUNCI" ? t.galatSektor : e instanceof GalatApi && e.kode === "HARI_KERJA_TERKUNCI" ? t.galatSabtu : t.galatSimpan);
     } finally {
       setSibuk(false);
     }

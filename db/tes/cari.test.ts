@@ -277,7 +277,7 @@ describe("Profil publik dan Permintaan akun (D-18)", () => {
     expect(await kirimPermintaan(slugA, { ...formulir, catatan: "x".repeat(281) })).toEqual({ ok: false, galat: ["CATATAN"] });
     expect(await sql`select id from public.permintaan_masuk where workspace_id = ${a.ws}`).toHaveLength(0);
 
-    // Permintaan sah masuk Kotak Masuk A saja (tidak terlihat di B, nomor WA tidak bocor ke JSON Kotak Masuk).
+    // Permintaan sah masuk Kotak Masuk A saja (tidak terlihat di B); nomor WA tampil untuk bengkel penerima (R03-09).
     expect(await kirimPermintaan(slugA, { ...formulir, kontak: nomorUji })).toEqual({ ok: true });
     expect(await sql`
       select kontak_whatsapp, label_pembeli, status
@@ -293,12 +293,12 @@ describe("Profil publik dan Permintaan akun (D-18)", () => {
       jumlah: 400,
       tanggalWajib: hariCari()[3],
       catatan: "a".repeat(280),
+      kontak: "6281234567890",
     }]);
-    expect(JSON.stringify(kmA.isi)).not.toContain("6281234567890");
-
     const kmB = await kotak(b.cookie);
     expect(kmB.status).toBe(200);
     expect(kmB.isi.permintaan).toEqual([]);
+    expect(JSON.stringify(kmB.isi)).not.toContain("6281234567890");
 
     // Status selain 'baru' hilang dari Kotak Masuk.
     const idPerm = kmA.isi.permintaan[0].id;

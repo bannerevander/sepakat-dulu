@@ -3,7 +3,13 @@ import { z } from "zod";
 import { hariCari } from "@/lib/cari/umum";
 import type { periksaPermintaan } from "@/server/cari/validasi";
 import { db } from "@/server/db";
+import { LajuDb } from "@/server/cari/batas-laju";
 import { Galat, type Tx } from "@/server/konfirmasi/workspace";
+
+const laju = new LajuDb();
+// Batas panen kontak: penanggap per permintaan dan tanggapan per bengkel per hari.
+const MAKS_PENANGGAP = 5;
+const MAKS_TANGGAPAN_HARIAN = 20;
 
 type PermintaanSah = Extract<ReturnType<typeof periksaPermintaan>, { jenis: "sah" }>["nilai"];
 
@@ -37,6 +43,8 @@ export async function bacaPapan(tx: Tx, workspace: string): Promise<{ permintaan
     cross join public.workspaces w
     where w.id = ${workspace}
       and r.tanggal_wajib >= (clock_timestamp() at time zone w.zona_waktu)::date
+      and ((select count(*) from public.tanggapan_terbuka t where t.permintaan_id = r.id) < ${MAKS_PENANGGAP}
+        or exists (select 1 from public.tanggapan_terbuka t where t.permintaan_id = r.id and t.workspace_id = w.id))
     order by r.dibuat_pada desc, r.id limit 50`;
   return { permintaan: [...permintaan] };
 }
@@ -48,6 +56,15 @@ export async function tanggapi(tx: Tx, workspace: string, { idPermintaan }: z.in
   const [lama] = await tx<{ id: string }[]>`select permintaan_masuk_id as id from public.tanggapan_terbuka
     where permintaan_id = ${idPermintaan} and workspace_id = ${workspace}`;
   if (lama) return { idPermintaanMasuk: lama.id };
+  // Akun percobaan juri (data contoh) tidak boleh menyalin nomor WA pembeli sungguhan.
+  const [w] = await tx<{ contoh: boolean }[]>`select hari_tetap is not null as contoh from public.workspaces where id = ${workspace}`;
+  if (w?.contoh) throw new Galat("AKUN_PERCOBAAN", 403);
+  // Kunci baris permintaan agar hitungan penanggap tidak terlewati oleh tanggapan serentak.
+  const [r] = await tx<{ n: number }[]>`select (select count(*)::integer from public.tanggapan_terbuka t where t.permintaan_id = p.id) as n
+    from public.permintaan_terbuka p where p.id = ${idPermintaan} for update`;
+  if (!r) throw new Galat("INPUT_TIDAK_VALID", 404);
+  if (r.n >= MAKS_PENANGGAP) throw new Galat("PERMINTAAN_PENUH", 409);
+  if (!(await laju.ambil("tanggapi/" + workspace, MAKS_TANGGAPAN_HARIAN, 24 * 3600_000))) throw new Galat("TERLALU_SERING", 429);
   const [baru] = await tx<{ id: string }[]>`
     insert into public.permintaan_masuk (workspace_id, keluarga_produk, jumlah, tanggal_wajib, label_pembeli, kontak_whatsapp, catatan)
     select w.id, r.keluarga_produk, r.jumlah, r.tanggal_wajib, r.label_pembeli, r.kontak_whatsapp, nullif(r.catatan, '')
