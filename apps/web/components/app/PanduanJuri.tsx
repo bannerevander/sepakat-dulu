@@ -60,6 +60,7 @@ export function PanduanJuri() {
         type="button"
         aria-expanded={buka}
         aria-controls="panel-panduan"
+        aria-label={`${t.tombol} ${selesai.size}/${t.langkah.length}`}
         onClick={() => setBuka(!buka)}
         className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-jingga-200 bg-accent-tint px-2.5 font-semibold text-accent-fg hover:bg-jingga-50"
       >
