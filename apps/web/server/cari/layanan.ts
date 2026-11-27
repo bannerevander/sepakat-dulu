@@ -39,7 +39,10 @@ export async function mintaTerbatas(
 ) {
   if (!await laju.ambil("minta/" + ip, 20, SEPULUH_MENIT)) return terlaluSering();
   const s = slugPublik.safeParse(slug);
-  const r = periksaPermintaan(masukan, s.success ? await profil(s.data) : null);
+  const b = s.success ? await profil(s.data) : null;
+  // Bengkel contoh tidak menerima permintaan (D-18); tolak sebelum kuota kontak pembeli terpakai.
+  if (b?.contoh) return { ok: false, galat: ["PRODUK"] } as const;
+  const r = periksaPermintaan(masukan, b);
   if (r.jenis === "galat") return { ok: false, galat: r.galat } as const;
   if (r.jenis === "jebakan") return { ok: true } as const;
   if (!s.success) return { ok: false, galat: ["PRODUK"] } as const;
