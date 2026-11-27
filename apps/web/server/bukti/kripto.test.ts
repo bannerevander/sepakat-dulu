@@ -20,7 +20,9 @@ describe("tanda tangan Bukti Sepakat (ECDSA P-256 atas JCS)", () => {
     expect(await tandaSah(publik, tanda, diacak)).toBe(true);
     const diubah = { ...kuitansi, tenggat: [{ ...kuitansi.tenggat[0], jumlah: 370 }] };
     expect(await tandaSah(publik, tanda, diubah)).toBe(false);
-    expect(await tandaSah(publik, tanda.slice(0, -2) + "AA", kuitansi)).toBe(false);
+    // Ubah satu karakter di tengah (selalu berbeda); mengganti 2 karakter terakhir dengan "AA" kadang tidak mengubah apa pun.
+    const rusak = tanda.slice(0, 10) + (tanda[10] === "A" ? "B" : "A") + tanda.slice(11);
+    expect(await tandaSah(publik, rusak, kuitansi)).toBe(false);
   });
 
   it("kunci privat terenkripsi terikat ke workspace dan kid (AAD)", async () => {

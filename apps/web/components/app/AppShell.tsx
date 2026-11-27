@@ -1,20 +1,27 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
-import { BarChart3, CalendarDays, ClipboardList, Ellipsis, Handshake, House, LogOut, Megaphone, Package, PackagePlus, Settings } from "lucide-react";
+import { BarChart3, CalendarDays, ClipboardList, Ellipsis, Handshake, House, LogOut, Megaphone, PackagePlus, Settings } from "lucide-react";
 import id from "@/i18n/id.json";
 import { Merek } from "@/components/landing/Merek";
 import { useAkun, type Usaha } from "@/lib/akun";
 
 const t = id.app;
 
-/** Bilah akun: usaha + email, keluar. Satu peran UMKM per akun (D-24). */
+async function keluar() {
+  await fetch("/api/akun/keluar", { method: "POST" }).catch(() => null);
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+  window.location.assign("/masuk");
+}
+
+/** Bilah akun desktop: usaha + email, keluar. Satu peran UMKM per akun (D-24). HP memakai satu header saja. */
 function BilahAkun({ email, usaha }: { email: string; usaha: Usaha }) {
   const tombol = "inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-2.5 font-semibold text-foreground hover:bg-background";
   return (
-    <div className="sticky top-0 z-[var(--z-guide)] border-b border-line bg-sunken/95 backdrop-blur lg:px-10 xl:px-12">
+    <div className="sticky top-0 z-[var(--z-guide)] hidden border-b border-line bg-sunken/95 backdrop-blur lg:block lg:px-10 xl:px-12">
       <div className="mx-auto flex h-12 max-w-[1320px] items-center gap-2 px-3 text-[13px] sm:gap-3 sm:px-5 lg:px-0 lg:text-[14px]">
         <span className="min-w-0 truncate font-bold">
           {usaha.nama}
@@ -22,11 +29,7 @@ function BilahAkun({ email, usaha }: { email: string; usaha: Usaha }) {
         </span>
         <button
           type="button"
-          onClick={async () => {
-            await fetch("/api/akun/keluar", { method: "POST" }).catch(() => null);
-            // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-            window.location.assign("/masuk");
-          }}
+          onClick={keluar}
           className={`ml-auto ${tombol}`}
         >
           <LogOut className="size-3.5" aria-hidden />
@@ -41,17 +44,18 @@ function BilahAkun({ email, usaha }: { email: string; usaha: Usaha }) {
 // design.md §6.2: sidebar desktop lengkap; tab bar HP maksimal 4.
 const SEMUA = {
   beranda: { href: "/beranda", label: t.nav.beranda, ikon: House },
-  pesanan: { href: "/pesanan/baru", label: t.nav.pesanan, ikon: Package },
+  catat: { href: "/pesanan/baru", label: t.nav.catatPendek, ikon: PackagePlus },
   kapasitas: { href: "/kapasitas", label: t.nav.kapasitas, ikon: CalendarDays },
   lapor: { href: "/lapor", label: t.nav.lapor, ikon: ClipboardList },
   dasbor: { href: "/dasbor", label: t.nav.dasbor, ikon: BarChart3 },
   papan: { href: "/papan", label: t.nav.papan, ikon: Megaphone },
   mitra: { href: "/mitra", label: t.nav.mitra, ikon: Handshake },
-  pengaturan: { href: "/pengaturan/produksi", label: t.nav.pengaturan, ikon: Settings },
+  pengaturan: { href: "/pengaturan", label: t.nav.pengaturan, ikon: Settings },
   lainnya: { href: "/lainnya", label: t.nav.lainnya, ikon: Ellipsis },
 };
-const SIDEBAR = [SEMUA.beranda, SEMUA.pesanan, SEMUA.papan, SEMUA.kapasitas, SEMUA.lapor, SEMUA.dasbor, SEMUA.mitra, SEMUA.pengaturan];
-const TAB = [SEMUA.beranda, SEMUA.pesanan, SEMUA.kapasitas, SEMUA.lainnya];
+// "Catat pesanan" sudah jadi tombol utama di bawah sidebar, jadi tidak diulang sebagai item.
+const SIDEBAR = [SEMUA.beranda, SEMUA.papan, SEMUA.kapasitas, SEMUA.lapor, SEMUA.dasbor, SEMUA.mitra, SEMUA.pengaturan];
+const TAB = [SEMUA.beranda, SEMUA.catat, SEMUA.kapasitas, SEMUA.lainnya];
 const LAINNYA = ["/lainnya", "/dasbor", "/mitra", "/pengaturan", "/mulai", "/papan"];
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -65,7 +69,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (akun.status !== "ada") {
     return <div role="status" aria-live="polite" className="grid min-h-dvh place-items-center bg-background text-[15px] text-muted">{t.akun.memuat}</div>;
   }
-  const aktif = (href: string) => (href.startsWith("/pesanan") ? path.startsWith("/pesanan") : path.startsWith(href));
+  // Detail pesanan termasuk Kotak Masuk; "Catat" hanya menyala di formulir pesanan baru.
+  const aktif = (href: string) =>
+    href === "/beranda" ? path.startsWith("/beranda") || (path.startsWith("/pesanan/") && path !== "/pesanan/baru") : path.startsWith(href);
   // Halaman di bawah "Lainnya" menyalakan tab Lainnya di HP.
   const aktifTab = (href: string) => (href === "/lainnya" ? LAINNYA.some((h) => path.startsWith(h)) : aktif(href));
   return (
@@ -100,11 +106,17 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
       <div className="min-w-0 lg:pl-[264px]">
           <BilahAkun email={akun.email} usaha={akun.usaha} />
-          <header className="flex h-14 items-center justify-between border-b border-line bg-surface px-4 lg:hidden">
-            <Link href="/" aria-label={t.strip.keBeranda}>
-              <Merek />
+          <header className="sticky top-0 z-[var(--z-guide)] flex h-14 items-center gap-3 border-b border-line bg-surface/95 px-4 backdrop-blur lg:hidden">
+            <Link href="/beranda" aria-label={t.strip.keBeranda} className="shrink-0 rounded-lg">
+              <Image src="/brand/logo.png" alt="" width={32} height={32} className="size-8" priority />
             </Link>
-            <span className="text-[13px] text-muted">{t.strip.umkm}</span>
+            <span className="min-w-0 flex-1 leading-tight">
+              <span className="block truncate text-[15px] font-bold">{akun.usaha.nama}</span>
+              <span className="block text-[12px] text-muted">{t.strip.umkm}</span>
+            </span>
+            <button type="button" onClick={keluar} aria-label={t.akun.keluar} className="grid size-11 shrink-0 place-items-center rounded-xl border border-line-strong text-foreground hover:bg-background">
+              <LogOut className="size-4" aria-hidden />
+            </button>
           </header>
           <main id="isi" className="px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:py-10 xl:px-12">
             <div className="mx-auto w-full max-w-[1320px]">{children}</div>
