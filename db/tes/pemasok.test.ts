@@ -2,6 +2,9 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
 import postgres from "postgres";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import { POST as daftarAkun } from "@/app/api/akun/daftar/route";
+import { GET as detail } from "@/app/api/penawaran/[id]/route";
+import { kunciWorkspace } from "@/server/konfirmasi/workspace";
 import { POST as mulai } from "@/app/api/demo/mulai/route";
 import { POST as reset } from "@/app/api/demo/reset/route";
 import { GET as kotak } from "@/app/api/kotak-masuk/route";
@@ -20,7 +23,7 @@ import { POST as minimum } from "@/app/api/b/[token]/minimum/route";
 import { GET as tabel } from "@/app/api/b/[token]/tabel/route";
 import { POST as pilih } from "@/app/api/b/[token]/respons/route";
 import { GET as ringkasan } from "@/app/api/b/[token]/route";
-import { COOKIE_SESI_DEMO, WORKSPACE_DEMO } from "@/server/demo/sesi";
+import { COOKIE_SESI_DEMO, wajibSesiDemo, workspaceSesi, WORKSPACE_DEMO } from "@/server/demo/sesi";
 import type { KotakMasukDemo } from "@/server/data/kontrak-kotak-masuk";
 import type {
   HasilDasbor, HasilKapasitas, HasilPengaturanProduksi, HasilSaran, HasilSesiDemo, HasilUjiPenawaran,
@@ -76,6 +79,47 @@ async function daftar(cookie: string) {
 
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 const idKDemo = async (cookie: string) => (await daftar(cookie)).pesanan.find((p) => p.kode === "k-demo")!.idPenawaran!;
+
+it("mengisolasi baca dan tulis antara dua akun, sesi demo dan seed", async () => {
+  async function akun(email: string) {
+    const r = await daftarAkun(req("akun/daftar", "POST", undefined, { email, sandi: "sandi-uji" }));
+    await hasil(r);
+    const cookie = r.headers.get("set-cookie")!.split(";")[0];
+    const [w] = await sql`select w.id from workspaces w join akun a on a.id=w.akun_id where a.email=${email}`;
+    return { cookie, idWorkspace: w.id as string };
+  }
+  const a = await akun("akses-a@example.test"), b = await akun("akses-b@example.test");
+  const demo = await sesiBaru();
+  for (const pemilik of [a, b, demo]) {
+    // Saat kedua cookie ada, workspace akun tetap dipakai untuk baca maupun tulis.
+    const cookie = pemilik === demo ? demo.cookie : pemilik.cookie + "; " + demo.cookie;
+    const sesi = wajibSesiDemo(req("dasbor", "GET", cookie));
+    for (const tulis of [false, true]) {
+      const w = await sql.begin(tx => workspaceSesi(tx, sesi, tulis));
+      expect(w?.id).toBe(pemilik.idWorkspace);
+      expect(w?.id).not.toBe(WORKSPACE_DEMO);
+    }
+  }
+  const [pesanan] = await sql`insert into pesanan (workspace_id,kode,label_pembeli,keluarga_produk,jumlah_total)
+    values (${b.idWorkspace},'pesanan-b','Uji B','tas',500) returning id`;
+  const [milikB] = await sql`insert into penawaran(workspace_id,pesanan_id,versi,permintaan,versi_template,prasyarat_pada)
+    select ${b.idWorkspace},${pesanan.id},1,n.permintaan,n.versi_template,n.prasyarat_pada from penawaran n
+    join pesanan p on p.id=n.pesanan_id where p.workspace_id=${WORKSPACE_DEMO} and p.kode='k-demo' returning id`;
+  const [seed] = await sql`select n.id from penawaran n join pesanan p on p.id=n.pesanan_id
+    where p.workspace_id=${WORKSPACE_DEMO} and p.kode='k-demo'`;
+  expect(await sql.begin(tx => kunciWorkspace(tx, seed.id))).toHaveLength(0);
+  const idDemo = await idKDemo(demo.cookie);
+  expect((await detail(req("penawaran", "GET", b.cookie), ctx(milikB.id))).status).toBe(200);
+  for (const [id, cookie] of [[milikB.id, a.cookie], [milikB.id, demo.cookie], [idDemo, a.cookie],
+    [seed.id, a.cookie], [seed.id, demo.cookie]]) {
+    for (const respons of [await detail(req("penawaran", "GET", cookie), ctx(id)),
+      await terbitkan(req("penawaran/tautan", "POST", cookie), ctx(id))]) {
+      expect(respons.status).toBe(403);
+      expect(await respons.json()).toEqual({ kode: "AKSES_DITOLAK" });
+    }
+  }
+  expect(await sql`select penawaran_id from tautan_pembeli where penawaran_id in ${sql([milikB.id, idDemo, seed.id])}`).toHaveLength(0);
+});
 
 it("membatasi akses pemasok ke sesi sah dan menjaga pembeli lintas perangkat", async () => {
   const tanpa = await kotak(req("kotak-masuk?workspace=demo"));
