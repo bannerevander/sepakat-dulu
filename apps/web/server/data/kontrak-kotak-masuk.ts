@@ -7,6 +7,8 @@ export interface DataKotakMasuk {
     jumlah: number;
     status: string;
     statusPenawaran: string | null;
+    /** Jumlah pesan pembeli yang belum dibaca (D-22). */
+    pesanBaru: number;
     idPenawaran: string | null;
     tanggalWajib: string | null;
   }[];
