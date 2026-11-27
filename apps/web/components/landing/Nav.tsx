@@ -43,6 +43,10 @@ export function Nav() {
             </li>
           ))}
         </ul>
+        <div className="flex items-center gap-2">
+        <a href="/masuk" className="rounded-lg px-3 py-2 text-[15px] font-semibold text-muted transition-colors hover:text-foreground">
+          {t.masuk}
+        </a>
         <a
           href="/beranda"
           className="group inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-[15px] font-semibold text-primary-fg transition-colors hover:bg-primary-hover"
@@ -50,6 +54,7 @@ export function Nav() {
           {t.cta}
           <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
         </a>
+        </div>
       </nav>
     </header>
   );

@@ -23,7 +23,7 @@ export function tautanTidakBerlaku(): never {
 // P0 tidak menghasilkan opsi mitra. Tolak revisi mitra sampai konsumsi kuota P2 tersedia.
 async function bacaWorkspaceTerkunci(tx: Tx, id: string) {
   return tx`
-    select w.id,w.demo,w.sesi_demo_id,
+    select w.id,w.demo,w.sesi_demo_id,w.akun_id,
       w.dibuat_pada > clock_timestamp() - interval '24 hours' as sesi_aktif
     from workspaces w where w.id in (
       select workspace_id from penawaran where id=${id}
@@ -40,10 +40,11 @@ export async function kunciWorkspace(tx: Tx, id: string) {
 
 export async function pemasokDemo(tx: Tx, id: string, sesi: string | null) {
   const rows = await bacaWorkspaceTerkunci(tx, id);
-  // shortcut: akses pemasok hanya demo bersama atau sesi demo pemilik, sampai login D-16 tersedia.
-  if (rows.length !== 1 || rows[0].id === WORKSPACE_DEMO || !rows[0].demo || rows[0].sesi_demo_id !== sesi)
-    throw new Galat("AKSES_DITOLAK", 403);
-  if (sesi && !rows[0].sesi_aktif) throw new Galat("SESI_DEMO_DIPERLUKAN", 403);
+  // `sesi` = id sesi demo (workspace demo) atau id akun (workspace nyata, D-16).
+  const [w] = rows;
+  const milik = w && (w.demo ? w.sesi_demo_id === sesi : w.akun_id === sesi);
+  if (rows.length !== 1 || w.id === WORKSPACE_DEMO || !sesi || !milik) throw new Galat("AKSES_DITOLAK", 403);
+  if (w.demo && !w.sesi_aktif) throw new Galat("SESI_DEMO_DIPERLUKAN", 403);
   return String(rows[0].id);
 }
 
