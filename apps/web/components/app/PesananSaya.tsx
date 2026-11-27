@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { ChevronRight, LogOut, Megaphone, MessageCircle, Search } from "lucide-react";
 import id from "@/i18n/id.json";
 import { Detak } from "./Detak";
+import { TombolKembali } from "./TombolKembali";
 import { useAkun } from "@/lib/akun";
 import { formatJumlah, formatTanggal } from "@/lib/format";
 import { tombolUtama } from "@/components/ui/dasar";
@@ -71,6 +72,7 @@ export function PesananSaya() {
 
       <main id="isi" className="mx-auto grid max-w-[880px] gap-6 px-4 py-6">
         <div>
+          <TombolKembali cadangan="/" className="mb-2" />
           <h1 className="font-display text-[clamp(1.8rem,4vw,2.4rem)] leading-none tracking-[-0.03em] text-navy">{t.judul}</h1>
           <p className="mt-2 text-[15px] text-muted">{t.sub}</p>
         </div>

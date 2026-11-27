@@ -11,6 +11,7 @@ import { Detak } from "./Detak";
 import { TautanTidakBerlaku } from "./HalamanTunggal";
 import { ChatPenawaran } from "./ChatPenawaran";
 import { PerluMasukPembeli } from "./PerluMasukPembeli";
+import { TombolKembali } from "./TombolKembali";
 import { useAkun } from "@/lib/akun";
 import type { GalatPenawaran, OpsiPembeli, RingkasanPembeli, SlotTenggat, TabelPembeli } from "@/server/kontrak";
 import { formatAngka, formatRupiah, formatTanggal } from "@/lib/format";
@@ -232,6 +233,7 @@ export function AlurPembeli({ token }: { token: string }) {
       </header>
 
       <main id="isi" className="mx-auto max-w-[520px] px-4 pb-40 pt-5">
+        <TombolKembali cadangan={akun.status === "pembeli" ? "/saya" : "/"} className="mb-2" />
         {pesan && (
           <p role="alert" className="mb-4 flex gap-2 rounded-xl border border-rawan-line bg-rawan-bg p-3 text-[14px] font-semibold text-rawan">
             <TriangleExclamationPoint className="mt-0.5 size-4 shrink-0 text-rawan-icon" aria-hidden />
