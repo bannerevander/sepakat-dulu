@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
-import { BarChart3, CalendarDays, ClipboardList, Ellipsis, Handshake, House, Package, PackagePlus, RotateCcw, Settings } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { BarChart3, CalendarDays, ClipboardList, Ellipsis, Handshake, House, LogIn, LogOut, Package, PackagePlus, RotateCcw, Settings } from "lucide-react";
 import id from "@/i18n/id.json";
 import { Merek } from "@/components/landing/Merek";
 import { ubahDemo, useDemo } from "@/lib/demo/state";
@@ -15,11 +15,29 @@ const t = id.app;
 function StripDemo() {
   const demo = useDemo();
   const [pesan, setPesan] = useState("");
+  // undefined = belum tahu; null = belum masuk (mode demo); string = email akun (D-16).
+  const [email, setEmail] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    fetch("/api/akun/saya", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j: { email?: string | null }) => setEmail(j.email ?? null))
+      .catch(() => setEmail(null));
+  }, []);
+  const tombolStrip = "inline-flex h-8 items-center gap-1.5 rounded-lg border border-jingga-200 bg-surface px-2.5 font-semibold text-foreground hover:bg-jingga-50";
   return (
     <div className="sticky top-0 z-[var(--z-guide)] border-b border-jingga-200 bg-accent-tint">
       <div className="mx-auto flex h-11 max-w-[1280px] items-center gap-2 px-3 text-[13px] sm:gap-3 sm:px-5">
-        <span className="font-bold text-accent-fg">{t.strip.mode}</span>
-        <span className="hidden text-accent-fg/80 sm:inline">· {t.strip.data}</span>
+        {email ? (
+          <span className="min-w-0 truncate font-bold text-accent-fg">
+            <span className="hidden sm:inline">{t.akun.masukSebagai}: </span>
+            {email}
+          </span>
+        ) : (
+          <>
+            <span className="font-bold text-accent-fg">{t.strip.mode}</span>
+            <span className="hidden text-accent-fg/80 sm:inline">· {t.strip.data}</span>
+          </>
+        )}
         <label className="ml-auto inline-flex items-center gap-1.5 text-accent-fg">
           <span className="hidden sm:inline">{t.strip.peran}</span>
           <select
@@ -31,22 +49,48 @@ function StripDemo() {
             <option value="kepala">{t.strip.kepala}</option>
           </select>
         </label>
-        <button
-          type="button"
-          onClick={async () => {
-            setPesan(t.strip.resetSelesai);
-            // Salinan workspace demo baru untuk sesi ini (FR-DEMO-03); peran kembali ke Pemilik.
-            const r = await fetch("/api/demo/reset", { method: "POST" }).catch(() => null);
-            if (!r?.ok) await mulaiDemo().catch(() => {});
-            ubahDemo(null);
-            window.location.reload();
-          }}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-jingga-200 bg-surface px-2.5 font-semibold text-foreground hover:bg-jingga-50"
-        >
-          <RotateCcw className="size-3.5" aria-hidden />
-          <span className="hidden sm:inline">{t.strip.reset}</span>
-          <span className="sr-only sm:hidden">{t.strip.reset}</span>
-        </button>
+        {email ? (
+          <button
+            type="button"
+            onClick={async () => {
+              await fetch("/api/akun/keluar", { method: "POST" }).catch(() => null);
+              ubahDemo(null);
+              // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+              window.location.assign("/masuk");
+            }}
+            className={tombolStrip}
+          >
+            <LogOut className="size-3.5" aria-hidden />
+            <span className="hidden sm:inline">{t.akun.keluar}</span>
+            <span className="sr-only sm:hidden">{t.akun.keluar}</span>
+          </button>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={async () => {
+                setPesan(t.strip.resetSelesai);
+                // Salinan workspace demo baru untuk sesi ini (FR-DEMO-03); peran kembali ke Pemilik.
+                const r = await fetch("/api/demo/reset", { method: "POST" }).catch(() => null);
+                if (!r?.ok) await mulaiDemo().catch(() => {});
+                ubahDemo(null);
+                window.location.reload();
+              }}
+              className={tombolStrip}
+            >
+              <RotateCcw className="size-3.5" aria-hidden />
+              <span className="hidden sm:inline">{t.strip.reset}</span>
+              <span className="sr-only sm:hidden">{t.strip.reset}</span>
+            </button>
+            {email === null && (
+              <Link href="/masuk" className={tombolStrip}>
+                <LogIn className="size-3.5" aria-hidden />
+                <span className="hidden sm:inline">{t.akun.masuk}</span>
+                <span className="sr-only sm:hidden">{t.akun.masuk}</span>
+              </Link>
+            )}
+          </>
+        )}
         <span role="status" aria-live="polite" className="sr-only">{pesan}</span>
       </div>
     </div>
