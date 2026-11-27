@@ -93,16 +93,26 @@ test("Cari bengkel: bengkel contoh berlabel; papan permintaan → tanggapi → K
   await page.getByRole("button", { name: "Pasang permintaan" }).click();
   await expect(page.getByText("Permintaan terpasang")).toBeVisible();
 
-  // UMKM melihat papan tanpa nomor WhatsApp pembeli, menanggapi, lalu permintaan masuk ke Kotak Masuk-nya.
+  // Akun percobaan hanya bisa melihat papan; menanggapi permintaan pembeli sungguhan ditolak (R03-03).
   await page.goto("/papan");
-  const kartu = page.getByRole("listitem").filter({ hasText: label });
-  await expect(kartu).toBeVisible();
-  await expect(page.getByText(/0812|62812/)).toHaveCount(0);
+  const kartuJuri = page.getByRole("listitem").filter({ hasText: label });
+  await expect(kartuJuri).toBeVisible();
+  await expect(page.getByText(/0812|0813|6281/)).toHaveCount(0);
+  await kartuJuri.getByRole("button", { name: "Tanggapi" }).click();
+  await expect(page.getByText("Menanggapi permintaan pembeli sungguhan perlu akun usaha biasa").first()).toBeVisible();
+
+  // Akun usaha biasa menanggapi; permintaan (beserta tombol WhatsApp pembeli) masuk ke Kotak Masuk-nya (R03-09).
+  const umkm = await page.context().browser()!.newContext({ baseURL: test.info().project.use.baseURL });
+  const p2 = await umkm.newPage();
+  await daftar(p2);
+  await p2.goto("/papan");
+  const kartu = p2.getByRole("listitem").filter({ hasText: label });
   await kartu.getByRole("button", { name: "Tanggapi" }).click();
   await expect(kartu.getByText("Sudah ditanggapi")).toBeVisible();
-
-  await page.goto("/beranda");
-  await expect(page.getByText("Permintaan baru").first()).toBeVisible();
-  await page.getByRole("link", { name: new RegExp(label) }).click();
-  await expect(page.getByLabel("Label pembeli")).toHaveValue(label);
+  await p2.goto("/beranda");
+  await expect(p2.getByText("Permintaan baru").first()).toBeVisible();
+  await expect(p2.getByRole("link", { name: "Hubungi pembeli lewat WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/62813\d{8}$/);
+  await p2.getByRole("link", { name: new RegExp(label) }).click();
+  await expect(p2.getByLabel("Label pembeli")).toHaveValue(label);
+  await umkm.close();
 });

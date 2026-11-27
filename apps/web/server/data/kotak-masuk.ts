@@ -32,7 +32,7 @@ export async function bacaKotakMasuk(sql: Tx, workspace: string): Promise<DataKo
     cross join lateral (
       select jsonb_agg(jsonb_build_object(
         'id', r.id, 'label', r.label_pembeli, 'produk', r.keluarga_produk, 'jumlah', r.jumlah,
-        'tanggalWajib', to_char(r.tanggal_wajib, 'YYYY-MM-DD'), 'catatan', r.catatan
+        'tanggalWajib', to_char(r.tanggal_wajib, 'YYYY-MM-DD'), 'catatan', r.catatan, 'kontak', r.kontak_whatsapp
       ) order by r.dibuat_pada desc, r.id) as daftar
       from public.permintaan_masuk r
       where r.workspace_id = w.id and r.status = 'baru'

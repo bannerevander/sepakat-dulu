@@ -312,7 +312,8 @@
       "belumAdaUbin": "Belum ada",
       "jam": "jam",
       "memuat": "Memuat Kotak Masuk…",
-      "gagal": "Kotak Masuk belum bisa dimuat. Muat ulang halaman."
+      "gagal": "Kotak Masuk belum bisa dimuat. Muat ulang halaman.",
+      "hubungiWa": "Hubungi pembeli lewat WhatsApp"
     },
     "status": {
       "aman": "Aman",
@@ -866,7 +867,8 @@
       "galatSektor": "Sektor tidak bisa diganti setelah ada pesanan.",
       "limaHari": "Senin–Jumat",
       "enamHari": "Senin–Sabtu",
-      "keKapasitas": "Sahkan kapasitas"
+      "keKapasitas": "Sahkan kapasitas",
+      "galatSabtu": "Sabtu sudah disahkan sebagai hari kerja atau sudah ada lembur. Ubah sel Sabtu di halaman Kapasitas dulu."
     },
     "galat": {
       "404Judul": "Halaman tidak ditemukan",
@@ -1038,7 +1040,10 @@
       "kota": "Kota pengiriman",
       "kirim": "Pasang permintaan",
       "terkirimJudul": "Permintaan terpasang",
-      "terkirimIsi": "Bengkel yang sanggup akan menghubungi Anda lewat WhatsApp. Permintaan tampil sampai tanggal wajib ada."
+      "terkirimIsi": "Bengkel yang sanggup akan menghubungi Anda lewat WhatsApp. Permintaan tampil sampai tanggal wajib ada.",
+      "percobaan": "Akun percobaan hanya bisa melihat papan. Menanggapi permintaan pembeli sungguhan perlu akun usaha biasa.",
+      "penuh": "Permintaan ini sudah ditanggapi 5 bengkel.",
+      "terlaluSering": "Batas tanggapan hari ini sudah tercapai. Coba lagi besok."
     },
     "panduan": {
       "tombol": "Panduan",
@@ -1078,7 +1083,8 @@
           "href": "/dasbor",
           "tautan": "Buka Dasbor"
         }
-      ]
+      ],
+      "latarTutup": "Tutup panduan"
     }
   }
 }

@@ -65,6 +65,18 @@ export async function simpanUsaha(tx: Tx, workspace: string, u: AturUsaha) {
     await pasangTahap(tx, workspace);
     await tx`update public.profil_publik set sektor = ${u.sektor} where workspace_id = ${workspace}`;
   }
+  // Sabtu tidak boleh dijadikan hari istirahat bila sudah sah sebagai hari kerja atau sudah ada lembur (H-03, INV-6;
+  // temuan Neon R03-07). Pemilik mengubah sel itu dulu di halaman Kapasitas.
+  if (u.polaHariKerja === 5) {
+    const [sabtu] = await tx`
+      select 1 from public.kapasitas_harian c
+      where c.workspace_id = ${workspace} and extract(isodow from c.tanggal) = 6 and c.jenis_hari = 'kerja'
+        and c.disahkan_pada is not null
+      union all
+      select 1 from public.pengecualian_lembur e where e.workspace_id = ${workspace} and extract(isodow from e.tanggal) = 6
+      limit 1`;
+    if (sabtu) throw new Galat("HARI_KERJA_TERKUNCI", 409);
+  }
   await tx`update public.workspaces set nama = ${u.nama}, zona_waktu = ${u.zonaWaktu}, pola_hari_kerja = ${u.polaHariKerja}
     where id = ${workspace}`;
   const tahap = await tx<{ id: string }[]>`select id from public.tahap where workspace_id = ${workspace} order by urutan`;
