@@ -15,7 +15,8 @@ test("akun percobaan juri: uji → bagikan tautan bertoken → pembeli memilih �
   const detail = page.url();
 
   await page.getByRole("button", { name: "Bagikan ke pembeli" }).click();
-  await expect(page.getByRole("dialog")).toContainText("500 tas");
+  // Server dev bisa lambat saat dua worker berjalan: menerbitkan tautan + kompilasi pertama.
+  await expect(page.getByRole("dialog")).toContainText("500 tas", { timeout: 15_000 });
   const tautan = await page.getByRole("dialog").getByRole("link", { name: /Buka sebagai pembeli/ }).getAttribute("href");
   expect(tautan).toMatch(/^\/b\/[A-Za-z0-9_-]{43}$/);
   await page.keyboard.press("Escape");
@@ -25,7 +26,8 @@ test("akun percobaan juri: uji → bagikan tautan bertoken → pembeli memilih �
   const pb = await ctx.newPage();
   await pb.goto(tautan!);
   await expect(pb.getByText("Masuk sebagai pembeli dulu")).toBeVisible();
-  await pb.getByRole("link", { name: "Daftar sebagai pembeli" }).click();
+  // Tautan ajakan membawa pembeli kembali ke penawaran ini (diperiksa tanpa klik agar tidak bertabrakan dengan goto).
+  await expect(pb.getByRole("link", { name: "Daftar sebagai pembeli" })).toHaveAttribute("href", `/daftar?sebagai=pembeli&ke=${encodeURIComponent(tautan!)}`);
   await daftarPembeli(pb, tautan!);
   await expect(pb.getByText("Masuk sebagai pembeli dulu")).toHaveCount(0);
   await expect(pb.getByRole("heading", { name: /berapa yang wajib ada/ })).toBeVisible();

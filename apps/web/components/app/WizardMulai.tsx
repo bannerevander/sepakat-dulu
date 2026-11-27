@@ -67,7 +67,7 @@ function Wizard({ usaha }: { usaha: Usaha }) {
   const judulLangkah = [t.l1, t.l2, t.l3][langkah - 1];
 
   return (
-    <HalamanTunggal judul={t.judul}>
+    <HalamanTunggal judul={t.judul} kembali={langkah === 1 ? "/beranda" : undefined}>
       {langkah <= 3 && (
         <p className="num text-[13px] text-muted">{t.langkah.replace("{n}", String(langkah))}</p>
       )}

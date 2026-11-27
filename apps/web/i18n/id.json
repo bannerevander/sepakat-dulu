@@ -571,7 +571,8 @@
       "jamPagi": "08.00",
       "jamSore": "16.00",
       "salin": "Salin pesan",
-      "disalin": "Pesan disalin. Tempel di chat."
+      "disalin": "Pesan disalin. Tempel di chat.",
+      "kembali": "Kembali"
     },
     "lainnya": {
       "judul": "Lainnya",
@@ -1007,7 +1008,8 @@
       "jenisPembeli": "Pembeli",
       "jenisPembeliKet": "Cari bengkel, minta penawaran, dan chat.",
       "lihatSandi": "Tampilkan kata sandi",
-      "sembunyiSandi": "Sembunyikan kata sandi"
+      "sembunyiSandi": "Sembunyikan kata sandi",
+      "masukPembeliJudul": "Masuk sebagai pembeli"
     },
     "papan": {
       "nav": "Papan permintaan",
@@ -1094,7 +1096,8 @@
       "daftar": "Daftar sebagai pembeli",
       "umkm": "Anda masuk dengan akun UMKM. Untuk memesan, keluar lalu masuk dengan akun pembeli.",
       "milikLain": "Penawaran ini sudah terhubung ke akun pembeli lain.",
-      "masukDulu": "Masuk atau daftar sebagai pembeli dulu untuk melanjutkan."
+      "masukDulu": "Masuk atau daftar sebagai pembeli dulu untuk melanjutkan.",
+      "keluarMasuk": "Keluar, lalu masuk sebagai pembeli"
     }
   }
 }

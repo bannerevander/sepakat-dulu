@@ -42,7 +42,7 @@ export function Papan() {
 
   return (
     <div className="grid gap-6">
-      <KepalaHalaman judul={t.judul} sub={t.sub} kembali={false} />
+      <KepalaHalaman judul={t.judul} sub={t.sub} />
       <div className="flex flex-wrap items-center gap-3">
         <label className="sr-only" htmlFor="papan-produk">{id.app.cari.produk}</label>
         <select id="papan-produk" value={produk} onChange={(e) => setProduk(e.target.value as "" | Produk)} className={`${isian} max-w-[240px]`}>
