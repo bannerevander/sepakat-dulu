@@ -116,3 +116,41 @@ it("batas laju pembeli: 20 pesan per 10 menit per tautan", async () => {
   expect(lewat.status).toBe(429);
   expect(lewat.isi.kode).toBe("TERLALU_SERING");
 });
+
+it("R-04: penawaran kedaluwarsa menutup chat pembeli; UMKM tetap bisa membaca", async () => {
+  const f = await siapkan();
+  expect((await pembeliKirim(f.token, { isi: "masih ada?" })).status).toBe(200);
+  await sql`update penawaran set berlaku_sampai = now() - interval '1 minute' where id = ${f.id}`;
+  expect((await pembeliGet(f.token)).status).toBe(404);
+  expect((await pembeliKirim(f.token, { isi: "halo?" })).status).toBe(404);
+  expect((await pemasokGet(f.id, f.cookie, true)).isi).toMatchObject({ belumDibaca: 0, pesan: [{ isi: "masih ada?" }] });
+});
+
+it("R-04: kiriman UMKM serentak tidak menghabiskan pool koneksi", async () => {
+  const f = await siapkan();
+  const hasilSemua = await Promise.all(Array.from({ length: 10 }, (_, i) => pemasokKirim(f.id, f.cookie, { isi: `serentak ${i}` })));
+  expect(hasilSemua.map((h) => h.status)).toEqual(Array(10).fill(200));
+});
+
+it("R-04: NUL ditolak 422, draf 409, penuh 409, tandai lintas situs diabaikan", async () => {
+  const f = await siapkan();
+  expect((await pembeliKirim(f.token, { isi: "halo\u0000dunia" })).status).toBe(422);
+  expect((await pembeliKirim(f.token, { isi: "baris\nbaru" })).status).toBe(200);
+
+  const lintas = await chatPemasokGet(
+    new NextRequest(`https://localhost/api/penawaran/${f.id}/chat?tandai=1`, { headers: { cookie: f.cookie, "sec-fetch-site": "cross-site" } }),
+    ctxId(f.id),
+  ).then(hasil);
+  expect(lintas.isi.belumDibaca).toBe(1);
+  expect((await pemasokGet(f.id, f.cookie, true)).isi.belumDibaca).toBe(0);
+
+  await sql`insert into pesan_chat (workspace_id, penawaran_id, pengirim, isi)
+    select ${f.ws}, ${f.id}, 'pemasok', 'isi ' || g from generate_series(1, 199) g`;
+  const penuh = await pembeliKirim(f.token, { isi: "ke-201" });
+  expect(penuh).toMatchObject({ status: 409, isi: { kode: "CHAT_PENUH" } });
+  expect((await pembeliGet(f.token)).isi.pesan).toHaveLength(200);
+
+  const d = await siapkan();
+  await sql`update penawaran set status = 'draf' where id = ${d.id}`;
+  expect((await pemasokKirim(d.id, d.cookie, { isi: "belum dibagikan" })).isi.kode).toBe("PENAWARAN_TIDAK_AKTIF");
+});

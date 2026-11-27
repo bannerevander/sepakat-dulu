@@ -33,9 +33,12 @@ export function FormAkun({ mode }: { mode: "masuk" | "daftar" }) {
       // menjadi "//x"), lalu pastikan hasil urai tetap di origin sendiri (temuan review Neon R03-01).
       const ke = new URLSearchParams(window.location.search).get("ke") ?? "";
       let tujuan = daftar ? "/mulai" : "/beranda";
-      if (!daftar && ke.startsWith("/") && !/[\u0000-\u001f\u007f\\]/.test(ke)) {
-        const u = new URL(ke, window.location.origin);
-        if (u.origin === window.location.origin) tujuan = u.pathname + u.search + u.hash;
+      // "//x" (protocol-relative) ditolak; URL cacat tidak boleh membuat tombol macet (R04-10).
+      if (!daftar && ke.startsWith("/") && !ke.startsWith("//") && !/[\u0000-\u001f\u007f\\]/.test(ke)) {
+        try {
+          const u = new URL(ke, window.location.origin);
+          if (u.origin === window.location.origin) tujuan = u.pathname + u.search + u.hash;
+        } catch {}
       }
       // Muat ulang penuh agar data akun sebelumnya di memori browser hilang.
       return window.location.assign(tujuan);

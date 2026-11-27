@@ -8,10 +8,12 @@ create table public.pesan_chat (
   penawaran_id uuid not null references public.penawaran (id) on delete cascade,
   pengirim text not null check (pengirim in ('pembeli', 'pemasok')),
   isi text not null check (char_length(isi) between 1 and 1000),
-  dibuat_pada timestamptz not null default now()
+  -- clock_timestamp(): waktu sisip sebenarnya, bukan awal transaksi (R04-05).
+  dibuat_pada timestamptz not null default clock_timestamp()
 );
 alter table public.pesan_chat enable row level security;
 create index pesan_chat_penawaran_idx on public.pesan_chat (penawaran_id, dibuat_pada);
+create index pesan_chat_workspace_idx on public.pesan_chat (workspace_id);
 
 -- Penanda baca per sisi untuk "pesan baru" (dibaca = semua pesan sampai waktu ini sudah dilihat).
 create table public.chat_dibaca (
