@@ -10,8 +10,9 @@ export async function hashSandi(sandi: string): Promise<string> {
 }
 
 export async function cocokSandi(sandi: string, hash: string): Promise<boolean> {
-  const [versi, garam, nilai] = hash.split("$");
-  if (versi !== "s1" || !garam || !nilai) return false;
+  const bagian = /^s1\$([0-9a-f]{32})\$([0-9a-f]{64})$/.exec(hash);
+  if (!bagian) return false;
+  const [, garam, nilai] = bagian;
   return timingSafeEqual(await hitung(sandi, Buffer.from(garam, "hex"), 32), Buffer.from(nilai, "hex"));
 }
 

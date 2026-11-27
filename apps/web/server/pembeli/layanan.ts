@@ -74,7 +74,8 @@ async function dariToken(tx: Tx, token: string, terminal = false) {
     await tx`select penawaran_id from tautan_pembeli where hash_token=${hash}`;
   if (!awal) tautanTidakBerlaku();
   const ws = await kunciWorkspace(tx, awal.penawaran_id);
-  if (ws.length !== 1 || !ws[0].demo) tautanTidakBerlaku();
+  // Workspace demo atau workspace nyata milik akun (D-16); seed dan sesi kedaluwarsa sudah disaring kunciWorkspace.
+  if (ws.length !== 1 || !(ws[0].demo || ws[0].akun_id)) tautanTidakBerlaku();
   const [l] =
     await tx`select l.*,p.status from tautan_pembeli l join penawaran p on p.id=l.penawaran_id
     where l.hash_token=${hash} and p.id=${awal.penawaran_id} and l.dicabut_pada is null
