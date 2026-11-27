@@ -313,8 +313,10 @@ describe("D-20 · Papan permintaan terbuka (privasi WA, idempoten, tenggat lewat
     vi.stubEnv("RATE_LIMIT_SECRET", randomBytes(32).toString("hex"));
     const laju = new LajuDb();
 
+    // Batas laju diambil sebelum validasi (sama dengan Minta penawaran), jadi tiap kasus memakai IP sendiri.
+    let ipKe = 0;
     const cekValidasi = async (patch: Record<string, unknown>, galat: string) => {
-      const r = await pasangTerbatas(laju, "192.0.2.90", { ...formulirSah, ...patch });
+      const r = await pasangTerbatas(laju, `198.51.100.${++ipKe}`, { ...formulirSah, ...patch });
       expect(r).toEqual({ ok: false, galat: expect.arrayContaining([galat]) });
     };
     await cekValidasi({ produk: "sepatu" }, "PRODUK");

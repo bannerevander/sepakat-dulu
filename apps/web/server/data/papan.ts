@@ -26,7 +26,8 @@ export interface BarisPapan {
   ditanggapi: boolean;
 }
 
-// Permintaan yang tenggatnya belum lewat menurut "hari ini" workspace pembaca, terbaru dulu (maks. 50).
+// Papan bersifat global dan nyata: tenggat dibandingkan dengan tanggal sungguhan di zona workspace,
+// bukan hari_tetap akun percobaan (temuan review Neon T-TES-01). Terbaru dulu, maks. 50.
 export async function bacaPapan(tx: Tx, workspace: string): Promise<{ permintaan: BarisPapan[] }> {
   const permintaan = await tx<BarisPapan[]>`
     select r.id, r.keluarga_produk as produk, r.jumlah, r.kota, to_char(r.tanggal_wajib, 'YYYY-MM-DD') as "tanggalWajib",
@@ -35,7 +36,7 @@ export async function bacaPapan(tx: Tx, workspace: string): Promise<{ permintaan
     from public.permintaan_terbuka r
     cross join public.workspaces w
     where w.id = ${workspace}
-      and r.tanggal_wajib >= coalesce(w.hari_tetap, (clock_timestamp() at time zone w.zona_waktu)::date)
+      and r.tanggal_wajib >= (clock_timestamp() at time zone w.zona_waktu)::date
     order by r.dibuat_pada desc, r.id limit 50`;
   return { permintaan: [...permintaan] };
 }
@@ -52,7 +53,7 @@ export async function tanggapi(tx: Tx, workspace: string, { idPermintaan }: z.in
     select w.id, r.keluarga_produk, r.jumlah, r.tanggal_wajib, r.label_pembeli, r.kontak_whatsapp, nullif(r.catatan, '')
     from public.permintaan_terbuka r cross join public.workspaces w
     where r.id = ${idPermintaan} and w.id = ${workspace}
-      and r.tanggal_wajib >= coalesce(w.hari_tetap, (clock_timestamp() at time zone w.zona_waktu)::date)
+      and r.tanggal_wajib >= (clock_timestamp() at time zone w.zona_waktu)::date
     returning id`;
   if (!baru) throw new Galat("INPUT_TIDAK_VALID", 404);
   await tx`insert into public.tanggapan_terbuka (permintaan_id, workspace_id, permintaan_masuk_id)
