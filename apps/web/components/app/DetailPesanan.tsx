@@ -172,7 +172,7 @@ export function DetailPesanan({ id: idp }: { id: string }) {
 
   if (tidakAda) {
     return (
-      <div className="mx-auto grid max-w-[720px] gap-4">
+      <div className="grid max-w-[880px] gap-4">
         <Link href="/beranda" className="inline-flex w-fit items-center gap-1.5 text-[14px] font-semibold text-primary hover:underline">
           <ArrowLeft className="size-4" aria-hidden />
           {t.kembali}
@@ -189,7 +189,7 @@ export function DetailPesanan({ id: idp }: { id: string }) {
   const deltaUji = Math.max(0, ...Object.values(uji?.delta ?? {}));
 
   return (
-    <div className="mx-auto grid max-w-[1080px] gap-5">
+    <div className="grid gap-5">
       <Link href="/beranda" className="inline-flex w-fit items-center gap-1.5 rounded-lg text-[14px] font-semibold text-primary hover:underline">
         <ArrowLeft className="size-4" aria-hidden />
         {t.kembali}

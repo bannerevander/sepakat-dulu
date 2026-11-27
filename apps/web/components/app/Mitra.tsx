@@ -65,7 +65,7 @@ export function Mitra() {
   };
 
   return (
-    <div className="mx-auto grid max-w-[760px] gap-6">
+    <div className="grid max-w-[880px] gap-6">
       <KepalaHalaman judul={t.judul} sub={t.sub} />
 
       <Kartu rapat className="grid gap-3">

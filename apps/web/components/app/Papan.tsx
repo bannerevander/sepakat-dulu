@@ -6,7 +6,6 @@ import { CalendarDays, CircleCheck, MapPin, Megaphone, ShieldCheck } from "lucid
 import id from "@/i18n/id.json";
 import { Kabar, KepalaHalaman, isian, tombolGaris, tombolUtama } from "@/components/ui/dasar";
 import { apiPemasok, GalatApi } from "@/lib/api";
-import { useAkun } from "@/lib/akun";
 import { PRODUK, type Produk } from "@/lib/cari/umum";
 import { formatAngka, formatTanggal } from "@/lib/format";
 import type { BarisPapan } from "@/server/data/papan";
@@ -15,8 +14,6 @@ const t = id.app.papan;
 
 /** Papan permintaan terbuka untuk UMKM yang login (D-20). Nomor WA pembeli tidak dikirim ke sini. */
 export function Papan() {
-  const akun = useAkun();
-  const percobaan = akun.status === "ada" && akun.usaha.contoh;
   const [daftar, setDaftar] = useState<BarisPapan[] | null>(null);
   const [produk, setProduk] = useState<"" | Produk>("");
   const [sibuk, setSibuk] = useState<string | null>(null);
@@ -33,7 +30,7 @@ export function Papan() {
       setDaftar((d) => d?.map((x) => (x.id === idPermintaan ? { ...x, ditanggapi: true } : x)) ?? d);
     } catch (e) {
       const kode = e instanceof GalatApi ? e.kode : "";
-      setKabar(kode === "AKUN_PERCOBAAN" ? t.percobaan : kode === "PERMINTAAN_PENUH" ? t.penuh : kode === "TERLALU_SERING" ? t.terlaluSering : t.tanggapGagal);
+      setKabar(kode === "PERMINTAAN_PENUH" ? t.penuh : kode === "TERLALU_SERING" ? t.terlaluSering : t.tanggapGagal);
     } finally {
       setSibuk(null);
     }
@@ -44,7 +41,7 @@ export function Papan() {
   const satuan = (p: string) => (id.app.satuan as Record<string, string>)[p] ?? "";
 
   return (
-    <div className="mx-auto grid max-w-[1080px] gap-6">
+    <div className="grid gap-6">
       <KepalaHalaman judul={t.judul} sub={t.sub} kembali={false} />
       <div className="flex flex-wrap items-center gap-3">
         <label className="sr-only" htmlFor="papan-produk">{id.app.cari.produk}</label>
@@ -52,7 +49,6 @@ export function Papan() {
           <option value="">{t.semuaProduk}</option>
           {PRODUK.map((p) => <option key={p} value={p}>{namaProduk(p)}</option>)}
         </select>
-        {percobaan && <p className="w-full rounded-xl border border-jingga-200 bg-accent-tint p-3 text-[13px] text-accent-fg">{t.percobaan}</p>}
         <p className="flex items-center gap-1.5 text-[13px] text-muted">
           <ShieldCheck className="size-4 text-aman-icon" aria-hidden />
           {t.privasi}

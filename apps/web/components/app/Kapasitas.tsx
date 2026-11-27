@@ -91,7 +91,7 @@ export function Kapasitas() {
   const minggu = (m: number) => tahap?.sel.slice(m, m + 7) ?? [];
 
   return (
-    <div className="mx-auto grid max-w-[1080px] gap-6">
+    <div className="grid gap-6">
       <KepalaHalaman judul={t.judul} sub={t.sub} />
 
       {!data || !tahap ? (

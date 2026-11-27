@@ -64,7 +64,7 @@ export function Dasbor() {
 
   const d = data[r];
   return (
-    <div className="mx-auto grid max-w-[1080px] gap-6">
+    <div className="grid gap-6">
       <KepalaHalaman judul={t.judul} sub={t.sub} />
       <div className="flex flex-wrap items-center gap-3">
         <Segmen label={t.rentang} pilihan={[["7", t.r7], ["30", t.r30]] as const} nilai={r} ubah={setR} />
