@@ -1,5 +1,9 @@
 import { tandaLaju } from "../../apps/web/server/cari/batas-laju";
 import { GET as pemasokHttp } from "../../apps/web/app/api/penawaran/[id]/route";
+import { COOKIE_AKUN, nilaiCookieAkun } from "@/server/akun/sesi";
+import { POST as ubahHttp } from "@/app/api/demo/ubah-diam-diam/route";
+import { POST as pulihkanHttp } from "@/app/api/demo/pulihkan/route";
+import { POST as resetHttp } from "@/app/api/demo/reset/route";
 import { NextRequest } from "next/server";
 import { GET as ringkasanHttp } from "../../apps/web/app/api/b/[token]/route";
 import { POST as responsHttp } from "../../apps/web/app/api/b/[token]/respons/route";
@@ -56,10 +60,9 @@ afterAll(async () => {
 
 // Pakai tanggal tetap kalender demo agar tes tetap berlaku setelah tanggal lomba.
 // Semua mutasi skenario memakai workspace milik tes sendiri.
-async function fixture() {
+async function fixture(awal = "2026-11-30") {
   const ws = randomUUID(),
     seed = "20000000-0000-4000-8000-000000000001";
-  const awal = "2026-11-30";
   await sql.begin(async (tx) => {
     await tx`insert into workspaces(id,nama,template_id,versi_template,demo)
       select ${ws},'Uji konfirmasi',template_id,versi_template,true from workspaces where id=${seed}`;
@@ -129,6 +132,99 @@ async function pilih(id: string, urutan = 0) {
   ).rejects.toMatchObject({ kode: "KUNCI_BERBEDA_ISI" });
   return { id, token, r };
 }
+
+async function kaitkanAkun(ws: string) {
+  return sql.begin(async tx => {
+    const [a] = await tx`insert into akun(email,sandi_hash) values(${randomUUID() + "@example.test"},'fixture') returning id`;
+    await tx`update workspaces set demo=false, sesi_demo_id=null, akun_id=${a.id} where id=${ws}`;
+    return String(a.id);
+  });
+}
+
+it("tautan workspace akun mewajibkan token aktif dari minimum sampai konfirmasi", async () => {
+  const [kalender] = await sql`select (date_trunc('week', now() at time zone 'Asia/Jakarta')::date + 7)::text as senin`;
+  const f = await fixture(kalender.senin);
+  const akun = await kaitkanAkun(f.ws);
+  const { id } = await f.pesanan();
+  const awal = await terbitkan(sql, id, akun);
+  const { token } = await terbitkan(sql, id, akun);
+  const minimum = { minimum: 340, bertahap: true };
+  for (const salah of [awal.token, randomBytes(32).toString("base64url")]) {
+    await expect(jawabMinimum(sql, salah, minimum)).rejects.toMatchObject({ kode: "TAUTAN_TIDAK_BERLAKU" });
+  }
+  await jawabMinimum(sql, token, minimum);
+  const tabel = await bacaTabel(sql, token);
+  const pilihan = { jenis: "pilih" as const, idOpsi: tabel.opsi[0].idOpsi, sidikJari: tabel.sidikJari };
+  await expect(beriRespons(sql, awal.token, randomUUID(), pilihan)).rejects.toMatchObject({ kode: "TAUTAN_TIDAK_BERLAKU" });
+  const r = await beriRespons(sql, token, randomUUID(), pilihan);
+  await cabut(sql, id, akun);
+  await expect(konfirmasi(sql, id, akun, randomUUID(), r)).rejects.toMatchObject({ kode: "AKSES_DITOLAK" });
+  const baru = await terbitkan(sql, id, akun);
+  await jawabMinimum(sql, baru.token, minimum);
+  const opsi = await bacaTabel(sql, baru.token);
+  const sah = await beriRespons(sql, baru.token, randomUUID(), { jenis: "pilih", idOpsi: opsi.opsi[0].idOpsi, sidikJari: opsi.sidikJari });
+  await konfirmasi(sql, id, akun, randomUUID(), sah);
+  expect((await ringkasanPembeli(sql, baru.token)).status).toBe("terkunci");
+});
+
+// Terbitkan bukti lewat alur demo, lalu jadikan fixture ini workspace akun.
+// Dengan begitu uji guard kuitansi dan FK tetap independen dari pembacaan token akun.
+async function akunDenganBukti() {
+  const f = await fixture();
+  const x = await pilih((await f.pesanan()).id, 2);
+  const hasil = await konfirmasi(sql, x.id, null, randomUUID(), { ...x.r, atestasi: {
+    sebagaiKepalaProduksi: true, persetujuanPekerja: true, upah: true, konsumsi: true, jumlahPekerja: 1,
+  } });
+  const akun = await kaitkanAkun(f.ws);
+  const [bukti] = await sql`select hash_kuitansi as hash, kuitansi from kesepakatan where id=${hasil.idKesepakatan}`;
+  expect(await verifikasiBukti(sql, bukti.hash)).toMatchObject({ status: "utuh", demo: false });
+  return { ws: f.ws, akun, bukti };
+}
+
+it("rute ubah, pulihkan, dan reset demo menjaga kuitansi dan workspace akun", async () => {
+  const { ws, akun, bukti } = await akunDenganBukti();
+  const cookie = COOKIE_AKUN + "=" + nilaiCookieAkun(akun).nilai;
+  for (const [nama, aksi, status, kode] of [
+    ["ubah-diam-diam", ubahHttp, 404, "BUKTI_TIDAK_DITEMUKAN"], ["pulihkan", pulihkanHttp, 404, "BUKTI_TIDAK_DITEMUKAN"],
+    ["reset", resetHttp, 403, "SESI_DEMO_DIPERLUKAN"],
+  ] as const) {
+    const req = new NextRequest("https://localhost/api/demo/" + nama, {
+      method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify({ hash: bukti.hash }),
+    });
+    const respons = await aksi(req);
+    expect(respons.status).toBe(status);
+    expect(await respons.json()).toEqual({ kode });
+    expect(await sql`select kuitansi from kesepakatan where workspace_id=${ws} and hash_kuitansi=${bukti.hash}`)
+      .toEqual([{ kuitansi: bukti.kuitansi }]);
+    expect(await sql`select id from workspaces where akun_id=${akun}`).toEqual([{ id: ws }]);
+  }
+});
+
+// Belum ada fitur hapus akun. DELETE langsung ditolak FK seluruhnya (tanpa hapus sebagian);
+// penghapusan manual wajib memakai prosedur transaksi di bawah (sama dengan hapusSesi demo).
+it("hapus akun langsung ditolak utuh setelah Kunci Janji dan Bukti Sepakat", async () => {
+  const { ws, akun } = await akunDenganBukti();
+  await expect(sql`delete from akun where id=${akun}`).rejects.toMatchObject({ code: "23503" });
+  expect(await sql`select id from workspaces where id=${ws} and akun_id=${akun}`).toHaveLength(1);
+  expect((await sql`select 1 from kesepakatan where workspace_id=${ws}`).length).toBeGreaterThan(0);
+});
+
+it("hapus akun lewat prosedur transaksi setelah Kunci Janji, lembur, dan Bukti Sepakat", async () => {
+  const { ws, akun } = await akunDenganBukti();
+  expect((await sql`select 1 from pengecualian_lembur where workspace_id=${ws}`).length).toBeGreaterThan(0);
+  expect((await sql`select 1 from kunci_workspace where workspace_id=${ws}`).length).toBeGreaterThan(0);
+  await sql.begin(async tx => {
+    await tx`select id from workspaces where akun_id=${akun} for update`;
+    await tx`set constraints public.kesepakatan_workspace_id_kid_workspace_fkey deferred`;
+    await tx`delete from pengecualian_lembur where workspace_id in (select id from workspaces where akun_id=${akun})`;
+    await tx`delete from akun where id=${akun}`;
+  });
+  expect(await sql`select id from akun where id=${akun}`).toHaveLength(0);
+  expect(await sql`select id from workspaces where id=${ws}`).toHaveLength(0);
+  for (const tabel of ["kesepakatan", "kunci_workspace", "pengecualian_lembur", "alokasi", "penawaran", "pesanan", "tautan_pembeli", "tahap"]) {
+    expect(await sql`select 1 from ${sql(tabel)} where workspace_id=${ws}`).toHaveLength(0);
+  }
+});
 
 it("dua pesanan berebut kapasitas: tepat satu terkunci dan INV-8/9 serta AT-23 tetap benar", async () => {
   const f = await fixture();
