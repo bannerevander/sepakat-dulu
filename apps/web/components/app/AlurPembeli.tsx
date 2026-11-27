@@ -123,7 +123,7 @@ export function AlurPembeli({ token }: { token: string }) {
   // Status menunggu bengkel: perbarui sendiri sampai janji terkunci.
   useEffect(() => {
     if (ringkas?.status !== "pilihan_diterima") return;
-    const id = window.setInterval(muat, 8000);
+    const id = window.setInterval(() => document.visibilityState === "visible" && muat(), 8000);
     return () => window.clearInterval(id);
   }, [ringkas?.status, muat]);
 
@@ -235,7 +235,7 @@ export function AlurPembeli({ token }: { token: string }) {
         {/* D-22: tanya langsung ke bengkel; penanda pesan baru terlihat di atas. */}
         {ringkas && (
           <div className="mb-4">
-            <ChatPenawaran url={`${dasar}/chat`} sisi="pembeli" lawan={ringkas.namaUsaha} />
+            <ChatPenawaran url={`${dasar}/chat`} sisi="pembeli" lawan={ringkas.namaUsaha} judul="div" />
           </div>
         )}
 

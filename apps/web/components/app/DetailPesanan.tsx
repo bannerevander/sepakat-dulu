@@ -213,8 +213,8 @@ export function DetailPesanan({ id: idp }: { id: string }) {
       )}
 
       {/* D-22: chat dengan pembeli setelah penawaran dibagikan (pembeli memegang tautan). */}
-      {st && ["dibagikan", "diusulkan_pembeli", "disepakati", "ditolak"].includes(st.status) && (
-        <ChatPenawaran url={`/api/penawaran/${idp}/chat`} sisi="pemasok" lawan={info?.label ?? id.app.chat.pembeli} />
+      {st && ["dibagikan", "diusulkan_pembeli", "disepakati", "ditolak", "kedaluwarsa"].includes(st.status) && (
+        <ChatPenawaran url={`/api/penawaran/${idp}/chat`} sisi="pemasok" lawan={info?.label ?? id.app.chat.pembeli} hanyaBaca={st.status === "kedaluwarsa"} />
       )}
 
       {!uji || !st ? (

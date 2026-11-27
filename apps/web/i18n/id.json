@@ -1100,9 +1100,13 @@
         "umum": "Pesan belum terkirim. Coba lagi.",
         "TERLALU_SERING": "Terlalu banyak pesan dalam waktu singkat. Tunggu sebentar.",
         "TAUTAN_TIDAK_BERLAKU": "Tautan ini sudah tidak berlaku, jadi pesan tidak bisa dikirim.",
-        "INPUT_TIDAK_VALID": "Pesan kosong atau terlalu panjang (maks. 1.000 karakter)."
+        "INPUT_TIDAK_VALID": "Pesan kosong, terlalu panjang (maks. 1.000 karakter), atau berisi karakter tidak sah.",
+        "CHAT_PENUH": "Percakapan ini sudah mencapai 200 pesan. Lanjutkan lewat WhatsApp.",
+        "PENAWARAN_TIDAK_AKTIF": "Penawaran belum dibagikan ke pembeli.",
+        "MASUK_DIPERLUKAN": "Sesi Anda berakhir. Silakan masuk lagi."
       },
-      "pembeli": "pembeli"
+      "pembeli": "pembeli",
+      "hanyaBaca": "Penawaran ini sudah tidak aktif. Riwayat pesan tetap bisa dibaca."
     }
   }
 }

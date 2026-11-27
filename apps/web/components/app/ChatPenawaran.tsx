@@ -1,67 +1,95 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ChevronDown, MessageCircle, Send } from "lucide-react";
 import id from "@/i18n/id.json";
 import { tombolUtama } from "@/components/ui/dasar";
 import type { HasilChat, Sisi } from "@/server/pembeli/chat";
 
 const t = id.app.chat;
-const jam = (iso: string) =>
-  new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date(iso));
+// Zona waktu perangkat yang melihat (R04-11); hanya dirender di klien setelah data dimuat.
+const jam = (iso: string) => new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+// Galat yang tidak akan pulih dengan mencoba lagi: polling dihentikan (R04-08).
+const MATI = ["TAUTAN_TIDAK_BERLAKU", "MASUK_DIPERLUKAN", "AKSES_DITOLAK"];
+const teksGalat = (kode?: string) => (t.galat as Record<string, string>)[kode ?? ""] ?? t.galat.umum;
 
 /**
  * D-22: chat pembeli ↔ UMKM per penawaran, dipakai di Detail pesanan (pemasok) dan tautan pembeli.
  * Penanda "pesan baru" di dalam aplikasi; diperbarui tiap 10 detik selama tab terlihat (tanpa Web Push).
  */
-export function ChatPenawaran({ url, sisi, lawan }: { url: string; sisi: Sisi; lawan: string }) {
+export function ChatPenawaran({ url, sisi, lawan, hanyaBaca = false, judul: Judul = "h2" }: {
+  url: string;
+  sisi: Sisi;
+  lawan: string;
+  hanyaBaca?: boolean;
+  /** "div" bila halaman belum punya h1 di atas panel ini. */
+  judul?: "h2" | "div";
+}) {
   const [data, setData] = useState<HasilChat | null>(null);
   const [buka, setBuka] = useState(false);
   const [isi, setIsi] = useState("");
   const [sibuk, setSibuk] = useState(false);
   const [galat, setGalat] = useState("");
-  const bawah = useRef<HTMLLIElement>(null);
+  const [mati, setMati] = useState(false);
+  const bawah = useRef<HTMLDivElement>(null);
+  // Nomor urut permintaan: respons yang datang setelah respons lebih baru dibuang (R04-05).
+  const urut = useRef(0);
+  const idPanel = useId();
+  const idIsi = useId();
+  const idGalat = useId();
 
-  const muat = useCallback(async (tandai: boolean) => {
-    const r = await fetch(`${url}${tandai ? "?tandai=1" : ""}`, { cache: "no-store" }).catch(() => null);
-    const j = (await r?.json().catch(() => null)) as (HasilChat & { kode?: string }) | null;
-    return { data: r?.ok && j ? j : null, kode: j?.kode };
-  }, [url]);
+  const terima = useCallback((n: number, r: Response | null, j: (HasilChat & { kode?: string }) | null) => {
+    if (n !== urut.current) return false;
+    if (r?.ok && j) {
+      setData(j);
+      return true;
+    }
+    if (j?.kode && MATI.includes(j.kode)) {
+      setMati(true);
+      setGalat(teksGalat(j.kode));
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      if (j.kode === "MASUK_DIPERLUKAN") window.location.assign("/masuk?ke=" + encodeURIComponent(window.location.pathname + window.location.search));
+    }
+    return false;
+  }, []);
 
   useEffect(() => {
-    const terapkan = ({ data: d, kode }: Awaited<ReturnType<typeof muat>>) => {
-      if (d) setData(d);
-      else if (kode === "TAUTAN_TIDAK_BERLAKU") setGalat(t.galat.TAUTAN_TIDAK_BERLAKU);
+    if (mati) return;
+    const muat = async () => {
+      const n = ++urut.current;
+      const r = await fetch(`${url}${buka ? "?tandai=1" : ""}`, { cache: "no-store" }).catch(() => null);
+      terima(n, r, (await r?.json().catch(() => null)) ?? null);
     };
-    muat(buka).then(terapkan);
-    const id = window.setInterval(() => document.visibilityState === "visible" && muat(buka).then(terapkan), 10_000);
-    return () => window.clearInterval(id);
-  }, [muat, buka]);
+    muat();
+    const i = window.setInterval(() => document.visibilityState === "visible" && muat(), 10_000);
+    return () => window.clearInterval(i);
+  }, [url, buka, mati, terima]);
 
-  const jumlahPesan = data?.pesan.length ?? 0;
+  const terakhir = data?.pesan.at(-1)?.id;
   useEffect(() => {
     if (buka) bawah.current?.scrollIntoView({ block: "nearest" });
-  }, [buka, jumlahPesan]);
+  }, [buka, terakhir]);
 
   const kirim = async () => {
     const teks = isi.trim();
-    if (!teks || sibuk) return;
+    if (!teks || sibuk || mati) return;
     setSibuk(true);
     setGalat("");
+    const n = ++urut.current;
     const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ isi: teks }) }).catch(() => null);
-    const j = (await r?.json().catch(() => null)) as (HasilChat & { kode?: string }) | null;
-    if (r?.ok && j) {
-      setData(j);
-      setIsi("");
-    } else setGalat((t.galat as Record<string, string>)[j?.kode ?? ""] ?? t.galat.umum);
+    const j = (await r?.json().catch(() => null)) ?? null;
+    if (terima(n, r, j)) setIsi("");
+    else if (!r?.ok) setGalat(teksGalat(j?.kode));
     setSibuk(false);
   };
 
   const baru = data?.belumDibaca ?? 0;
+  const jumlah = data?.pesan.length ?? 0;
+  const kosong = !isi.trim();
   return (
     <section className="rounded-[var(--radius-lg)] border border-line bg-surface">
-      <h2>
-        <button type="button" aria-expanded={buka} aria-controls="panel-chat" onClick={() => setBuka(!buka)} className="flex min-h-12 w-full items-center gap-2 px-4 py-3 text-left text-[15px] font-bold">
+      <Judul>
+        <button type="button" aria-expanded={buka} aria-controls={buka ? idPanel : undefined} onClick={() => setBuka(!buka)} className="flex min-h-12 w-full items-center gap-2 px-4 py-3 text-left text-[15px] font-bold">
           <MessageCircle className="size-5 text-primary" aria-hidden />
           <span className="flex-1">{t.judul.replace("{lawan}", lawan)}</span>
           {baru > 0 && !buka && (
@@ -71,49 +99,61 @@ export function ChatPenawaran({ url, sisi, lawan }: { url: string; sisi: Sisi; l
           )}
           <ChevronDown className={`size-4 transition-transform ${buka ? "rotate-180" : ""}`} aria-hidden />
         </button>
-      </h2>
+      </Judul>
+      {galat && !buka && <p role="alert" className="border-t border-line px-4 py-2 text-[13px] font-semibold text-kurang">{galat}</p>}
       {buka && (
-        <div id="panel-chat" className="grid gap-3 border-t border-line p-4">
-          <ul role="log" aria-live="polite" aria-label={t.riwayat} className="grid max-h-[360px] gap-2 overflow-y-auto">
-            {!jumlahPesan && <li className="text-[14px] text-muted">{t.kosong.replace("{lawan}", lawan)}</li>}
-            {data?.pesan.map((p) => {
-              const saya = p.dari === sisi;
-              return (
-                <li key={p.id} className={`grid max-w-[85%] gap-0.5 rounded-2xl px-3 py-2 text-[15px] ${saya ? "justify-self-end bg-tint text-tint-fg" : "justify-self-start border border-line bg-background"}`}>
-                  <span className="sr-only">{saya ? t.anda : lawan}:</span>
-                  <span className="whitespace-pre-wrap break-words">{p.isi}</span>
-                  <span className="num text-[11px] text-muted">{jam(p.pada)}</span>
-                </li>
-              );
-            })}
-            <li ref={bawah} aria-hidden />
-          </ul>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              kirim();
-            }}
-            className="grid gap-2"
-          >
-            <label htmlFor="isi-chat" className="sr-only">{t.tulis}</label>
-            <textarea
-              id="isi-chat"
-              value={isi}
-              maxLength={1000}
-              rows={2}
-              onChange={(e) => setIsi(e.target.value)}
-              placeholder={t.tulis}
-              className="min-h-12 rounded-[var(--radius-md)] border border-input bg-surface p-3 text-[16px] outline-none focus-visible:border-primary"
-            />
-            {galat && <p role="alert" className="text-[13px] font-semibold text-kurang">{galat}</p>}
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-[12px] text-muted">{t.catatan}</p>
-              <button type="submit" aria-disabled={sibuk || !isi.trim()} className={`${tombolUtama} h-11 text-[15px]`}>
-                <Send className="size-4" aria-hidden />
-                {t.kirim}
-              </button>
-            </div>
-          </form>
+        <div id={idPanel} className="grid gap-3 border-t border-line p-4">
+          <div role="log" aria-live="polite" aria-label={t.riwayat} tabIndex={0} className="max-h-[360px] overflow-y-auto rounded-md">
+            {!jumlah ? (
+              <p className="text-[14px] text-muted">{t.kosong.replace("{lawan}", lawan)}</p>
+            ) : (
+              <ul className="grid gap-2">
+                {data?.pesan.map((p) => {
+                  const saya = p.dari === sisi;
+                  return (
+                    <li key={p.id} className={`grid max-w-[85%] gap-0.5 rounded-2xl px-3 py-2 text-[15px] ${saya ? "justify-self-end bg-tint text-tint-fg" : "justify-self-start border border-line bg-background"}`}>
+                      <span className="sr-only">{saya ? t.anda : lawan}:</span>
+                      <span className="whitespace-pre-wrap break-words">{p.isi}</span>
+                      <span className="num text-[12px] text-muted">{jam(p.pada)}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <div ref={bawah} aria-hidden />
+          </div>
+          {hanyaBaca || mati ? (
+            galat ? <p role="alert" className="text-[13px] font-semibold text-kurang">{galat}</p> : <p className="text-[13px] text-muted">{t.hanyaBaca}</p>
+          ) : (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                kirim();
+              }}
+              className="grid gap-2"
+            >
+              <label htmlFor={idIsi} className="sr-only">{t.tulis}</label>
+              <textarea
+                id={idIsi}
+                value={isi}
+                maxLength={1000}
+                rows={2}
+                onChange={(e) => setIsi(e.target.value)}
+                placeholder={t.tulis}
+                aria-invalid={!!galat}
+                aria-describedby={galat ? idGalat : undefined}
+                className="min-h-12 rounded-[var(--radius-md)] border border-input bg-surface p-3 text-[16px] outline-none focus-visible:border-primary"
+              />
+              {galat && <p id={idGalat} role="alert" className="text-[13px] font-semibold text-kurang">{galat}</p>}
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[12px] text-muted">{t.catatan}</p>
+                <button type="submit" disabled={sibuk} aria-disabled={kosong} className={`${tombolUtama} h-11 text-[15px] aria-disabled:bg-sunken aria-disabled:text-disabled`}>
+                  <Send className="size-4" aria-hidden />
+                  {t.kirim}
+                </button>
+              </div>
+            </form>
+          )}
         </div>
       )}
     </section>
