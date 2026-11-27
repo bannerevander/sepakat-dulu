@@ -9,7 +9,7 @@ import {
 import { daftarOpsi, pilihan } from "../pembeli/kelayakan";
 import { bacaInput, type Keadaan } from "./input";
 import { terbitkanBukti } from "../bukti/terbit";
-import { Galat, pemasokDemo, periksaAktif, type Tx } from "./workspace";
+import { Galat, pemilikWorkspace, periksaAktif, type Tx } from "./workspace";
 
 async function alokasiLain(tx: Tx, k: Keadaan) {
   const [row] =
@@ -49,13 +49,13 @@ async function periksaSaldo(tx: Tx, k: Keadaan) {
 export async function konfirmasi(
   sql: postgres.Sql,
   id: string,
-  sesi: string | null,
+  akun: string,
   kunci: string,
   r: KonfirmasiPenawaran,
 ): Promise<HasilKonfirmasi> {
   const digest = sha256Hex(kanonikalisasiJson({ id, r }));
   return sql.begin("isolation level read committed", async (tx) => {
-    const ws = await pemasokDemo(tx, id, sesi);
+    const ws = await pemilikWorkspace(tx, id, akun);
     const ulang = await hasilLama<HasilKonfirmasi>(tx, ws, kunci, digest);
     if (ulang) return ulang;
     await periksaAktif(tx, id);

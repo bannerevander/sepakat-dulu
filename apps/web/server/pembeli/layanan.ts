@@ -18,7 +18,7 @@ import { bacaInput } from "../konfirmasi/input";
 import {
   Galat,
   kunciWorkspace,
-  pemasokDemo,
+  pemilikWorkspace,
   periksaAktif,
   tautanTidakBerlaku,
   type Tx,
@@ -34,10 +34,10 @@ async function arsipkan(tx: Tx, id: string) {
 export async function terbitkan(
   sql: postgres.Sql,
   id: string,
-  sesi: string | null,
+  akun: string,
 ): Promise<TautanTerbit> {
   return sql.begin(async (tx) => {
-    const ws = await pemasokDemo(tx, id, sesi);
+    const ws = await pemilikWorkspace(tx, id, akun);
     await periksaAktif(tx, id);
     const token = randomBytes(32).toString("base64url");
     const [l] =
@@ -58,10 +58,10 @@ export async function terbitkan(
 export async function cabut(
   sql: postgres.Sql,
   id: string,
-  sesi: string | null,
+  akun: string,
 ): Promise<HasilSimpan> {
   return sql.begin(async (tx) => {
-    await pemasokDemo(tx, id, sesi);
+    await pemilikWorkspace(tx, id, akun);
     await tx`update tautan_pembeli set dicabut_pada=clock_timestamp() where penawaran_id=${id} and dicabut_pada is null`;
     return { tersimpan: true as const };
   });
@@ -74,8 +74,8 @@ async function dariToken(tx: Tx, token: string, terminal = false) {
     await tx`select penawaran_id from tautan_pembeli where hash_token=${hash}`;
   if (!awal) tautanTidakBerlaku();
   const ws = await kunciWorkspace(tx, awal.penawaran_id);
-  // Workspace demo atau workspace nyata milik akun (D-16); seed dan sesi kedaluwarsa sudah disaring kunciWorkspace.
-  if (ws.length !== 1 || !(ws[0].demo || ws[0].akun_id)) tautanTidakBerlaku();
+  // Hanya workspace milik akun (D-18); kunciWorkspace sudah menolak seed contoh dan sisa sesi demo.
+  if (ws.length !== 1) tautanTidakBerlaku();
   const [l] =
     await tx`select l.*,p.status from tautan_pembeli l join penawaran p on p.id=l.penawaran_id
     where l.hash_token=${hash} and p.id=${awal.penawaran_id} and l.dicabut_pada is null
@@ -245,10 +245,10 @@ export async function ringkasanPembeli(
 export async function ringkasanPenawaran(
   sql: postgres.Sql,
   id: string,
-  sesi: string | null,
+  akun: string,
 ): Promise<RingkasanPenawaran> {
   return sql.begin(async (tx) => {
-    await pemasokDemo(tx, id, sesi);
+    await pemilikWorkspace(tx, id, akun);
     const [p] =
       await tx`select p.status,l.jawaban_minimum,k.id,k.hash_kuitansi, p.berlaku_sampai<=clock_timestamp() as lewat
       from penawaran p left join tautan_pembeli l on l.penawaran_id=p.id left join kesepakatan k on k.penawaran_id=p.id where p.id=${id}`;

@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import { ArrowLeft, ArrowRight, CircleCheck, Send } from "lucide-react";
+import { ArrowLeft, CircleCheck, Send } from "lucide-react";
 import id from "@/i18n/id.json";
 import { Bidang, isian, tombolGaris, tombolUtama } from "@/components/ui/dasar";
 import { Detak } from "./Detak";
 import { kirimPermintaan } from "@/app/cari/aksi";
-import { HARI_CARI, HARI_PILIHAN, type Produk } from "@/lib/cari/umum";
+import { hariCari, HARI_PILIHAN, type Produk } from "@/lib/cari/umum";
 import { formatTanggal } from "@/lib/format";
 
 const t = id.app.bengkel;
@@ -29,7 +29,6 @@ export function MintaPenawaran({ slug, nama, produk: daftarProduk }: { slug: str
   const [terkirim, setTerkirim] = useState(false);
   const [jalan, mulai] = useTransition();
   const judul = useRef<HTMLHeadingElement>(null);
-  const demoKotak = slug === "konveksi-medan-a";
 
   const kirim = () =>
     mulai(async () => {
@@ -52,14 +51,7 @@ export function MintaPenawaran({ slug, nama, produk: daftarProduk }: { slug: str
           {t.terkirimJudul}
         </h2>
         <p className="text-[15px]">{t.terkirimIsi.replace("{b}", nama)}</p>
-        {demoKotak && <p className="text-[13px] text-muted">{t.demoKotak}</p>}
         <div className="flex flex-wrap gap-2">
-          {demoKotak && (
-            <Link href="/beranda" className={`${tombolUtama} h-11 text-[15px]`}>
-              {t.keKotak}
-              <ArrowRight className="size-4" aria-hidden />
-            </Link>
-          )}
           <Link href="/cari" className={`${tombolGaris} h-11 text-[15px]`}>
             <ArrowLeft className="size-4" aria-hidden />
             {t.cariLagi}
@@ -94,7 +86,7 @@ export function MintaPenawaran({ slug, nama, produk: daftarProduk }: { slug: str
         </Bidang>
         <Bidang label={id.app.cari.tanggal} htmlFor="m-hari">
           <select id="m-hari" value={hari} onChange={(e) => setHari(Number(e.target.value))} className={isian}>
-            {HARI_PILIHAN.map((i) => <option key={i} value={i}>{formatTanggal(HARI_CARI[i])}</option>)}
+            {HARI_PILIHAN.map((i) => <option key={i} value={i}>{formatTanggal(hariCari()[i])}</option>)}
           </select>
         </Bidang>
         <Bidang label={t.label} htmlFor="m-label">

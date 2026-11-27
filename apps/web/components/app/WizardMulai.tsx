@@ -1,29 +1,63 @@
 "use client";
 
-import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, CircleCheck } from "lucide-react";
 import id from "@/i18n/id.json";
-import { Bidang, IsianAngka, isian, tombolGaris, tombolUtama } from "@/components/ui/dasar";
+import { Bidang, IsianAngka, Segmen, isian, tombolGaris, tombolUtama } from "@/components/ui/dasar";
+import { apiPemasok, GalatApi } from "@/lib/api";
+import { useAkun, type Usaha } from "@/lib/akun";
+import { Detak } from "./Detak";
 import { HalamanTunggal } from "./HalamanTunggal";
 
 const t = id.app.mulai;
 type Sektor = "konveksi" | "percetakan";
 
-// S-20 (FR-WS-01..03). shortcut: hasil wizard belum disimpan; membuat workspace + template berversi setelah API siap.
+const KAP_AWAL: Record<Sektor, number[]> = { konveksi: [300, 140, 300], percetakan: [2000, 1500] };
+
+// S-20 (FR-WS-01..03): menyimpan nama, zona, sektor (template), hari kerja, dan kapasitas perkiraan 28 hari ke akun.
 export function WizardMulai() {
+  const router = useRouter();
+  const akun = useAkun();
+  // Wajib login (D-16).
+  useEffect(() => {
+    if (akun.status === "tidak") router.replace("/masuk?ke=/mulai");
+  }, [akun.status, router]);
+  if (akun.status !== "ada") return <HalamanTunggal judul={t.judul}><p role="status" className="text-muted">{id.app.akun.memuat}</p></HalamanTunggal>;
+  return <Wizard usaha={akun.usaha} />;
+}
+
+// Isian awal dari usaha yang sudah ada; nama bawaan "Usaha saya" dikosongkan.
+function Wizard({ usaha }: { usaha: Usaha }) {
+  const sektorAwal: Sektor = usaha.sektor === "percetakan" ? "percetakan" : "konveksi";
   const [langkah, setLangkah] = useState(1);
-  const [nama, setNama] = useState("");
-  const [zona, setZona] = useState("Asia/Jakarta");
-  const [sektor, setSektor] = useState<Sektor>("konveksi");
-  const [kap, setKap] = useState<number[]>([300, 140, 300]);
-  const [hari, setHari] = useState([true, true, true, true, true, true, false]);
+  const [nama, setNama] = useState(usaha.nama === "Usaha saya" ? "" : usaha.nama);
+  const [zona, setZona] = useState(usaha.zonaWaktu);
+  const [sektor, setSektor] = useState<Sektor>(sektorAwal);
+  const [kap, setKap] = useState<number[]>(KAP_AWAL[sektorAwal]);
+  const [pola, setPola] = useState<"5" | "6">(usaha.polaHariKerja === 5 ? "5" : "6");
   const [galat, setGalat] = useState("");
+  const [sibuk, setSibuk] = useState(false);
+
+  const simpan = async () => {
+    setSibuk(true);
+    try {
+      await apiPemasok("/api/usaha", { method: "PUT", json: { nama: nama.trim(), zonaWaktu: zona, sektor, polaHariKerja: Number(pola), kapasitas: kap } });
+      setGalat("");
+      setLangkah(4);
+      requestAnimationFrame(() => judul.current?.focus());
+    } catch (e) {
+      setGalat(e instanceof GalatApi && e.kode === "SEKTOR_TERKUNCI" ? t.galatSektor : t.galatSimpan);
+    } finally {
+      setSibuk(false);
+    }
+  };
   const judul = useRef<HTMLHeadingElement>(null);
   const tahap = sektor === "konveksi" ? t.tahapKonveksi : t.tahapPercetakan;
 
   const ke = (n: number) => {
     if (langkah === 1 && n > 1 && !nama.trim()) return setGalat(t.galatNama);
+    if (n === 4) return simpan();
     setGalat("");
     setLangkah(n);
     requestAnimationFrame(() => judul.current?.focus());
@@ -32,7 +66,7 @@ export function WizardMulai() {
   const judulLangkah = [t.l1, t.l2, t.l3][langkah - 1];
 
   return (
-    <HalamanTunggal judul={t.judul} sub={id.app.strip.mode}>
+    <HalamanTunggal judul={t.judul}>
       {langkah <= 3 && (
         <p className="num text-[13px] text-muted">{t.langkah.replace("{n}", String(langkah))}</p>
       )}
@@ -73,7 +107,7 @@ export function WizardMulai() {
                     checked={sektor === s}
                     onChange={() => {
                       setSektor(s);
-                      setKap(s === "konveksi" ? [300, 140, 300] : [2000, 2000, 1500]);
+                      setKap(KAP_AWAL[s]);
                     }}
                     className="mt-1 size-5 accent-[var(--primary)]"
                   />
@@ -92,27 +126,17 @@ export function WizardMulai() {
                   <IsianAngka nilai={kap[i]} ubah={(n) => setKap(kap.map((v, j) => (j === i ? n : v)))} label={nm} satuan="/hari" langkah={10} max={99990} />
                 </Bidang>
               ))}
-              <fieldset className="grid gap-2">
-                <legend className="text-[15px] font-semibold">{t.hariKerja}</legend>
-                <div className="flex flex-wrap gap-2">
-                  {t.hariSingkat.map((h, i) => (
-                    <button
-                      key={h}
-                      type="button"
-                      aria-pressed={hari[i]}
-                      onClick={() => setHari(hari.map((v, j) => (j === i ? !v : v)))}
-                      className={`h-11 min-w-12 rounded-[var(--radius-sm)] border px-3 text-[14px] font-semibold ${hari[i] ? "border-2 border-primary bg-tint text-tint-fg" : "border-input bg-surface text-muted"}`}
-                    >
-                      {h}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
+              <div className="grid gap-2">
+                <p className="text-[15px] font-semibold">{t.hariKerja}</p>
+                <Segmen label={t.hariKerja} nilai={pola} ubah={setPola} pilihan={[["5", t.limaHari], ["6", t.enamHari]] as const} />
+              </div>
+              {galat && <p role="alert" className="text-[14px] font-semibold text-kurang">{galat}</p>}
             </>
           )}
 
           <div className="flex flex-wrap gap-2">
-            <button type="submit" className={`${tombolUtama} flex-1`}>
+            <button type="submit" aria-disabled={sibuk} className={`${tombolUtama} flex-1`}>
+              {sibuk && <Detak ukuran={20} berputar />}
               {langkah === 3 ? t.selesai : t.lanjut}
               <ArrowRight className="size-4" aria-hidden />
             </button>
@@ -129,7 +153,8 @@ export function WizardMulai() {
           <CircleCheck className="size-12 text-aman-icon" aria-hidden />
           <h1 ref={judul} tabIndex={-1} className="text-[20px] font-bold outline-none">{t.siapJudul.replace("{nama}", nama.trim())}</h1>
           <p className="text-[15px] text-muted">{t.siapIsi}</p>
-          <Link href="/beranda" className={`${tombolUtama} mt-2`}>{t.keBeranda}</Link>
+          {/* Muat ulang penuh agar nama usaha baru tampil di bilah akun. */}
+          <a href="/kapasitas" className={`${tombolUtama} mt-2`}>{t.keKapasitas}</a>
         </div>
       )}
     </HalamanTunggal>

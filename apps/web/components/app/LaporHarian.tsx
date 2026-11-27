@@ -7,17 +7,19 @@ import { Bidang, IsianAngka, Kabar, Kartu, KepalaHalaman, Segmen, tombolGaris, t
 import { Detak } from "./Detak";
 import { apiPemasok } from "@/lib/api";
 import { useDemo } from "@/lib/demo/state";
+import { useAkun } from "@/lib/akun";
 import { formatAngka } from "@/lib/format";
 import type { HasilKapasitas } from "@/server/kontrak-pemasok";
 
 const t = id.app.lapor;
-// Hari laporan demo (jam demo tetap); rencana = kapasitas normal sah hari itu.
-const TANGGAL = "2026-12-01";
 const CHIP = [0, 30, 60, 120];
 type Tahap = HasilKapasitas["tahap"][number];
 
 export function LaporHarian() {
   const demo = useDemo();
+  // Laporan untuk "hari ini" workspace; rencana = kapasitas normal hari itu.
+  const akun = useAkun();
+  const tanggal = akun.status === "ada" ? akun.usaha.hariIni : null;
   const [daftar, setDaftar] = useState<Tahap[] | null>(null);
   const [kunci, setKunci] = useState("jahit");
   const [aktual, setAktual] = useState(0);
@@ -29,25 +31,26 @@ export function LaporHarian() {
 
   const rencanaDari = (x?: Tahap) => x?.sel[0]?.kapasitasNormal ?? 0;
   useEffect(() => {
-    apiPemasok<HasilKapasitas>(`/api/kapasitas?dari=${TANGGAL}&hari=1`)
+    if (!tanggal) return;
+    apiPemasok<HasilKapasitas>(`/api/kapasitas?dari=${tanggal}&hari=1`)
       .then((r) => {
         setDaftar(r.tahap);
         setAktual(rencanaDari(r.tahap.find((x) => x.kunci === "jahit") ?? r.tahap[0]));
       })
       .catch(() => setKabar(id.app.pesanan.gagal));
-  }, []);
+  }, [tanggal]);
 
   const tahap = daftar?.find((x) => x.kunci === kunci) ?? daftar?.[0];
   const rencana = rencanaDari(tahap);
 
   // shortcut: peringatan dini FR-REAL-03 (uji ulang janji aktif setelah laporan) belum ada di server; tambahkan sebelum klaim di UI.
   const simpan = async () => {
-    if (!tahap) return;
+    if (!tahap || !tanggal) return;
     setSibuk(true);
     try {
       await apiPemasok("/api/lapor-harian", {
         method: "POST",
-        json: { peran: demo.peran === "kepala" ? "kepala_produksi" : "pemilik", idTahap: tahap.idTahap, tanggal: TANGGAL, keluargaProduk: "tas", rencana, aktualLolosQc: aktual, menitLembur: menit },
+        json: { peran: demo.peran === "kepala" ? "kepala_produksi" : "pemilik", idTahap: tahap.idTahap, tanggal, keluargaProduk: "tas", rencana, aktualLolosQc: aktual, menitLembur: menit },
       });
       setTersimpan({ nama: tahap.nama, selisih: aktual - rencana, menit });
       requestAnimationFrame(() => judulHasil.current?.focus());

@@ -1,97 +1,58 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
-import { BarChart3, CalendarDays, ClipboardList, Ellipsis, Handshake, House, LogIn, LogOut, Package, PackagePlus, RotateCcw, Settings } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, type ReactNode } from "react";
+import { BarChart3, CalendarDays, ClipboardList, Ellipsis, FlaskConical, Handshake, House, LogOut, Package, PackagePlus, Settings } from "lucide-react";
 import id from "@/i18n/id.json";
 import { Merek } from "@/components/landing/Merek";
 import { ubahDemo, useDemo } from "@/lib/demo/state";
-import { mulaiDemo } from "@/lib/api";
+import { useAkun, type Usaha } from "@/lib/akun";
 
 const t = id.app;
 
-/** Strip demo (design.md §9.12): label data, pengalih peran, reset. */
-function StripDemo() {
+/** Bilah akun: usaha + email, pengalih peran (satu akun = satu orang), keluar. */
+function BilahAkun({ email, usaha }: { email: string; usaha: Usaha }) {
   const demo = useDemo();
-  const [pesan, setPesan] = useState("");
-  // undefined = belum tahu; null = belum masuk (mode demo); string = email akun (D-16).
-  const [email, setEmail] = useState<string | null | undefined>(undefined);
-  useEffect(() => {
-    fetch("/api/akun/saya", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((j: { email?: string | null }) => setEmail(j.email ?? null))
-      .catch(() => setEmail(null));
-  }, []);
-  const tombolStrip = "inline-flex h-8 items-center gap-1.5 rounded-lg border border-jingga-200 bg-surface px-2.5 font-semibold text-foreground hover:bg-jingga-50";
+  const tombol = "inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-2.5 font-semibold text-foreground hover:bg-background";
   return (
-    <div className="sticky top-0 z-[var(--z-guide)] border-b border-jingga-200 bg-accent-tint">
+    <div className="sticky top-0 z-[var(--z-guide)] border-b border-line bg-sunken">
       <div className="mx-auto flex h-11 max-w-[1280px] items-center gap-2 px-3 text-[13px] sm:gap-3 sm:px-5">
-        {email ? (
-          <span className="min-w-0 truncate font-bold text-accent-fg">
-            <span className="hidden sm:inline">{t.akun.masukSebagai}: </span>
-            {email}
+        <span className="min-w-0 truncate font-bold">
+          {usaha.nama}
+          <span className="hidden font-normal text-muted sm:inline"> · {email}</span>
+        </span>
+        {usaha.contoh && (
+          <span className="hidden shrink-0 items-center gap-1 rounded-full border border-jingga-200 bg-accent-tint px-2 py-0.5 font-semibold text-accent-fg md:inline-flex">
+            <FlaskConical className="size-3.5" aria-hidden />
+            {t.akun.contoh}
           </span>
-        ) : (
-          <>
-            <span className="font-bold text-accent-fg">{t.strip.mode}</span>
-            <span className="hidden text-accent-fg/80 sm:inline">· {t.strip.data}</span>
-          </>
         )}
-        <label className="ml-auto inline-flex items-center gap-1.5 text-accent-fg">
-          <span className="hidden sm:inline">{t.strip.peran}</span>
+        <label className="ml-auto inline-flex items-center gap-1.5">
+          <span className="hidden text-muted sm:inline">{t.strip.peran}</span>
           <select
             value={demo.peran}
             onChange={(e) => ubahDemo({ peran: e.target.value as "pemilik" | "kepala" })}
-            className="h-8 rounded-lg border border-jingga-200 bg-surface px-2 font-semibold text-foreground"
+            className="h-8 rounded-lg border border-line-strong bg-surface px-2 font-semibold text-foreground"
           >
             <option value="pemilik">{t.strip.pemilik}</option>
             <option value="kepala">{t.strip.kepala}</option>
           </select>
         </label>
-        {email ? (
-          <button
-            type="button"
-            onClick={async () => {
-              await fetch("/api/akun/keluar", { method: "POST" }).catch(() => null);
-              ubahDemo(null);
-              // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-              window.location.assign("/masuk");
-            }}
-            className={tombolStrip}
-          >
-            <LogOut className="size-3.5" aria-hidden />
-            <span className="hidden sm:inline">{t.akun.keluar}</span>
-            <span className="sr-only sm:hidden">{t.akun.keluar}</span>
-          </button>
-        ) : (
-          <>
-            <button
-              type="button"
-              onClick={async () => {
-                setPesan(t.strip.resetSelesai);
-                // Salinan workspace demo baru untuk sesi ini (FR-DEMO-03); peran kembali ke Pemilik.
-                const r = await fetch("/api/demo/reset", { method: "POST" }).catch(() => null);
-                if (!r?.ok) await mulaiDemo().catch(() => {});
-                ubahDemo(null);
-                window.location.reload();
-              }}
-              className={tombolStrip}
-            >
-              <RotateCcw className="size-3.5" aria-hidden />
-              <span className="hidden sm:inline">{t.strip.reset}</span>
-              <span className="sr-only sm:hidden">{t.strip.reset}</span>
-            </button>
-            {email === null && (
-              <Link href="/masuk" className={tombolStrip}>
-                <LogIn className="size-3.5" aria-hidden />
-                <span className="hidden sm:inline">{t.akun.masuk}</span>
-                <span className="sr-only sm:hidden">{t.akun.masuk}</span>
-              </Link>
-            )}
-          </>
-        )}
-        <span role="status" aria-live="polite" className="sr-only">{pesan}</span>
+        <button
+          type="button"
+          onClick={async () => {
+            await fetch("/api/akun/keluar", { method: "POST" }).catch(() => null);
+            ubahDemo(null);
+            // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+            window.location.assign("/masuk");
+          }}
+          className={tombol}
+        >
+          <LogOut className="size-3.5" aria-hidden />
+          <span className="hidden sm:inline">{t.akun.keluar}</span>
+          <span className="sr-only sm:hidden">{t.akun.keluar}</span>
+        </button>
       </div>
     </div>
   );
@@ -117,14 +78,23 @@ const LAINNYA = ["/lainnya", "/dasbor", "/mitra", "/pengaturan", "/mulai"];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const path = usePathname();
+  const router = useRouter();
   const demo = useDemo();
+  const akun = useAkun();
+  // Halaman pemasok wajib login (D-16, D-18).
+  useEffect(() => {
+    if (akun.status === "tidak") router.replace("/masuk?ke=" + encodeURIComponent(path));
+  }, [akun.status, path, router]);
+  if (akun.status !== "ada") {
+    return <div role="status" aria-live="polite" className="grid min-h-dvh place-items-center bg-background text-[15px] text-muted">{t.akun.memuat}</div>;
+  }
   const aktif = (href: string) => (href.startsWith("/pesanan") ? path.startsWith("/pesanan") : path.startsWith(href));
   // Halaman di bawah "Lainnya" menyalakan tab Lainnya di HP.
   const aktifTab = (href: string) => (href === "/lainnya" ? LAINNYA.some((h) => path.startsWith(h)) : aktif(href));
   const tab = TAB[demo.peran];
   return (
     <div className="min-h-dvh bg-background">
-      <StripDemo />
+      <BilahAkun email={akun.email} usaha={akun.usaha} />
       <div className="mx-auto max-w-[1280px] lg:grid lg:grid-cols-[232px_1fr]">
         <aside className="hidden lg:block">
           <div className="sticky top-11 flex h-[calc(100dvh-44px)] flex-col border-r border-line px-4 py-5">
@@ -132,7 +102,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Merek />
             </Link>
             <p className="mt-4 px-2 text-[13px] text-muted">
-              {t.usaha} · {demo.peran === "kepala" ? t.strip.kepala : t.strip.pemilik}
+              {akun.usaha.nama} · {demo.peran === "kepala" ? t.strip.kepala : t.strip.pemilik}
             </p>
             <nav aria-label={t.nav.label} className="mt-5 grid gap-1">
               {SIDEBAR.map(({ href, label, ikon: Ikon }) => (

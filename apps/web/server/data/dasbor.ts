@@ -1,12 +1,12 @@
 import "server-only";
-import { HARI_DEMO } from "@/server/demo/sesi";
 import type { Tx } from "@/server/konfirmasi/workspace";
 import type { HasilDasbor } from "@/server/kontrak-pemasok";
 import { statistikProfil } from "./profil-publik";
 
 export async function bacaDasbor(tx: Tx, workspace: string, rentang: number): Promise<HasilDasbor> {
   const [w] = await tx<{ dari: string; sampai: string }[]>`
-    select (${HARI_DEMO}::date - (${rentang}::integer - 1))::text as dari, ${HARI_DEMO}::text as sampai
+    select (h.hari - (${rentang}::integer - 1))::text as dari, h.hari::text as sampai
+    from (select coalesce(w.hari_tetap, (clock_timestamp() at time zone w.zona_waktu)::date) as hari from public.workspaces w where w.id = ${workspace}) h
   `;
 
   const [angka] = await tx<{

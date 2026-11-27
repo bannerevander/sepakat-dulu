@@ -8,6 +8,7 @@ import { Kabar, Kartu, KepalaHalaman, Segmen, tombolGaris, tombolUtama } from "@
 import { Detak } from "./Detak";
 import { apiPemasok } from "@/lib/api";
 import { useDemo } from "@/lib/demo/state";
+import { useAkun } from "@/lib/akun";
 import { formatTanggal } from "@/lib/format";
 import type { HasilKapasitas } from "@/server/kontrak-pemasok";
 
@@ -15,12 +16,13 @@ const t = id.app.kapasitas;
 type Tahap = HasilKapasitas["tahap"][number];
 type Sel = Tahap["sel"][number];
 
-// 14 hari mulai Senin 30 Nov 2026 (jam demo tetap, sama dengan mesin dan pencarian).
-const DARI = "2026-11-30";
 const kerja = (s: Sel) => s.jenisHari === "kerja";
 
 export function Kapasitas() {
   const demo = useDemo();
+  // 14 hari mulai "hari ini" workspace (sama dengan mesin dan transaksi).
+  const akun = useAkun();
+  const dari = akun.status === "ada" ? akun.usaha.hariIni : null;
   const kepala = demo.peran === "kepala";
   const peran = kepala ? "kepala_produksi" : "pemilik";
   const [data, setData] = useState<HasilKapasitas | null>(null);
@@ -31,10 +33,10 @@ export function Kapasitas() {
   const [kabar, setKabar] = useState("");
   const [sibuk, setSibuk] = useState(false);
 
-  const muat = useCallback(() => apiPemasok<HasilKapasitas>(`/api/kapasitas?dari=${DARI}&hari=14`).then(setData), []);
+  const muat = useCallback(() => apiPemasok<HasilKapasitas>(`/api/kapasitas?dari=${dari}&hari=14`).then(setData), [dari]);
   useEffect(() => {
-    muat().catch(() => setKabar(id.app.pesanan.gagal));
-  }, [muat]);
+    if (dari) muat().catch(() => setKabar(id.app.pesanan.gagal));
+  }, [dari, muat]);
 
   const tahap = data?.tahap.find((x) => x.kunci === kunciTahap) ?? data?.tahap[0];
   const perkiraan = tahap?.sel.filter((s) => kerja(s) && s.status !== "sah") ?? [];
@@ -146,7 +148,7 @@ export function Kapasitas() {
               </ul>
             </Kartu>
           ))}
-          <p className="-mt-3 text-[13px] text-muted">{t.satuan} · {id.app.umum.demoTidakTersimpan}</p>
+          <p className="-mt-3 text-[13px] text-muted">{t.satuan}</p>
 
           <Kartu className="grid gap-3 lg:max-w-[520px]">
             {perkiraan.length === 0 ? (

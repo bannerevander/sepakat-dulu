@@ -34,7 +34,6 @@ export async function cariTerbatas(laju: PenyimpanLaju, ip: string, masukan: unk
 
 export async function mintaTerbatas(
   laju: PenyimpanLaju, ip: string, slug: unknown, masukan: unknown,
-  beriAksesDemo?: (id: string) => Promise<void>,
 ) {
   if (!await laju.ambil("minta/" + ip, 20, SEPULUH_MENIT)) return terlaluSering();
   const s = slugPublik.safeParse(slug);
@@ -45,6 +44,5 @@ export async function mintaTerbatas(
   if (!await laju.ambil("kontak/" + r.nilai.kontak, 5, SEHARI)) return terlaluSering();
   const baris = await simpanPermintaan(s.data, r.nilai);
   if (!baris) return { ok: false, galat: ["PRODUK"] } as const;
-  if (baris.demo) await beriAksesDemo?.(baris.id);
   return { ok: true } as const;
 }

@@ -9,7 +9,7 @@ import { Detak } from "./Detak";
 import { HalamanTunggal } from "./HalamanTunggal";
 import { cariBengkel } from "@/app/cari/aksi";
 import type { HasilCari, ProfilPublik } from "@/lib/cari/bengkel";
-import { HARI_CARI, HARI_PILIHAN, KOTA, PRODUK, teksDitepati, type Produk } from "@/lib/cari/umum";
+import { hariCari, HARI_PILIHAN, KOTA, PRODUK, teksDitepati, type Produk } from "@/lib/cari/umum";
 import { formatTanggal } from "@/lib/format";
 
 const t = id.app.cari;
@@ -18,7 +18,10 @@ function KartuBengkel({ b, kueri }: { b: ProfilPublik; kueri: string }) {
   return (
     <li className="grid gap-2 rounded-[var(--radius-lg)] border border-line bg-surface p-4 sm:grid-cols-[1fr_auto] sm:items-center">
       <div className="grid gap-1">
-        <p className="text-[16px] font-bold">{b.nama}</p>
+        <p className="flex flex-wrap items-center gap-2 text-[16px] font-bold">
+          {b.nama}
+          {b.contoh && <span className="rounded-full border border-jingga-200 bg-accent-tint px-2 py-0.5 text-[12px] font-semibold text-accent-fg">{t.contohLabel}</span>}
+        </p>
         <p className="flex flex-wrap items-center gap-x-2 text-[13px] text-muted">
           <MapPin className="size-3.5" aria-hidden />
           {b.kota} · {id.app.sektor[b.sektor]} · {b.produk.map((p) => id.app.produk[p]).join(", ")}
@@ -28,7 +31,7 @@ function KartuBengkel({ b, kueri }: { b: ProfilPublik; kueri: string }) {
         </p>
       </div>
       <Link href={`/bengkel/${b.slug}?${kueri}`} className={`${tombolUtama} h-11 text-[15px]`}>
-        {t.minta}
+        {b.contoh ? t.lihatContoh : t.minta}
         <ArrowRight className="size-4" aria-hidden />
       </Link>
     </li>
@@ -82,7 +85,7 @@ export function CariBengkel() {
   };
 
   return (
-    <HalamanTunggal judul={id.meta.nama} sub={id.umum.dataSimulasi} lebar>
+    <HalamanTunggal judul={id.meta.nama} lebar>
       <h1 className="font-display text-[clamp(1.7rem,4vw,2.4rem)] leading-[1.05] tracking-[-0.03em] text-navy">{t.judul}</h1>
       <p className="text-[15px] text-muted">{t.sub}</p>
 
@@ -110,7 +113,7 @@ export function CariBengkel() {
         </Bidang>
         <Bidang label={t.tanggal} htmlFor="c-hari" bantu={t.tanggalBantu}>
           <select id="c-hari" value={hari} onChange={(e) => setHari(Number(e.target.value))} className={isian} aria-describedby="c-hari-bantu">
-            {HARI_PILIHAN.map((i) => <option key={i} value={i}>{formatTanggal(HARI_CARI[i])}</option>)}
+            {HARI_PILIHAN.map((i) => <option key={i} value={i}>{formatTanggal(hariCari()[i])}</option>)}
           </select>
         </Bidang>
         {galat.length > 0 && (
@@ -141,7 +144,7 @@ export function CariBengkel() {
         )}
       </div>
 
-      <Link href="/beranda" className="mt-2 inline-flex min-h-11 w-fit items-center gap-1.5 text-[14px] font-semibold text-primary hover:underline">
+      <Link href="/daftar" className="mt-2 inline-flex min-h-11 w-fit items-center gap-1.5 text-[14px] font-semibold text-primary hover:underline">
         {t.untukBengkel}
         <ArrowRight className="size-4" aria-hidden />
       </Link>

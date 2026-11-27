@@ -37,8 +37,8 @@ describe("Proyeksi publik dan validasi formulir", () => {
       expect(h.diuji).toBe(cocok.length);
       for (const p of [...h.sanggup, ...h.penyesuaian]) {
         const sumber = cocok.find((b) => b.slug === p.slug)!;
-        const { slug, nama, kota, sektor, produk, minimum, deskripsi, ditepati } = sumber;
-        expect(p).toStrictEqual({ slug, nama, kota, sektor, produk, minimum, deskripsi,
+        const { slug, nama, kota, sektor, produk, minimum, deskripsi, contoh, ditepati } = sumber;
+        expect(p).toStrictEqual({ slug, nama, kota, sektor, produk, minimum, deskripsi, contoh,
           ditepati: ditepati && ditepati[1] >= 5 ? ditepati : null });
       }
     }), { numRuns: 200 });

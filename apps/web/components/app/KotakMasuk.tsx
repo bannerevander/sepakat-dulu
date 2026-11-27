@@ -9,8 +9,8 @@ import { Detak } from "./Detak";
 import { apiPemasok } from "@/lib/api";
 import { useDemo } from "@/lib/demo/state";
 import { formatAngka, formatJumlah, formatTanggal } from "@/lib/format";
-import { HARI_CARI, type Produk } from "@/lib/cari/umum";
-import type { KotakMasukDemo } from "@/server/data/kontrak-kotak-masuk";
+import type { Produk } from "@/lib/cari/umum";
+import type { DataKotakMasuk } from "@/server/data/kontrak-kotak-masuk";
 import type { HasilDasbor } from "@/server/kontrak-pemasok";
 
 const t = id.app.kotak;
@@ -31,7 +31,7 @@ const PETA: Record<string, [KunciStatus, Menunggu]> = {
 const satuanDari = (p: string) => (id.app.satuan as Record<string, string>)[p] ?? "";
 const wajib = (tgl: string | null) => (tgl ? t.wajibAda.replace("{t}", formatTanggal(tgl, true)) : "");
 
-function barisPesanan(p: KotakMasukDemo["pesanan"][number]): Baris {
+function barisPesanan(p: DataKotakMasuk["pesanan"][number]): Baris {
   const s = p.statusPenawaran ?? "draf";
   const [status, menunggu] = PETA[s] ?? PETA.draf;
   return {
@@ -41,9 +41,9 @@ function barisPesanan(p: KotakMasukDemo["pesanan"][number]): Baris {
 }
 
 // Permintaan dari Cari bengkel (FR-CARI-03): "Catat dan uji" membuka S-03 yang sudah terisi.
-function barisPermintaan(p: KotakMasukDemo["permintaan"][number]): Baris {
+function barisPermintaan(p: DataKotakMasuk["permintaan"][number]): Baris {
   const produk = p.produk as Produk;
-  const kueri = new URLSearchParams({ label: p.label, jumlah: String(p.jumlah), hari: String(HARI_CARI.indexOf(p.tanggalWajib)) });
+  const kueri = new URLSearchParams({ label: p.label, jumlah: String(p.jumlah), tanggal: p.tanggalWajib });
   return {
     id: `permintaan-${p.id}`, pembeli: p.label, jumlah: p.jumlah, satuan: satuanDari(produk),
     ringkas: `${(id.app.produk as Record<string, string>)[produk] ?? ""} · ${wajib(p.tanggalWajib)}`,
@@ -54,12 +54,12 @@ function barisPermintaan(p: KotakMasukDemo["permintaan"][number]): Baris {
 export function KotakMasuk() {
   const demo = useDemo();
   const [seg, setSeg] = useState<"perlu" | "menunggu">("perlu");
-  const [data, setData] = useState<KotakMasukDemo | null>(null);
+  const [data, setData] = useState<DataKotakMasuk | null>(null);
   const [dasbor, setDasbor] = useState<HasilDasbor | null>(null);
   const [gagal, setGagal] = useState(false);
 
   useEffect(() => {
-    apiPemasok<KotakMasukDemo>("/api/kotak-masuk?workspace=demo").then(setData).catch(() => setGagal(true));
+    apiPemasok<DataKotakMasuk>("/api/kotak-masuk").then(setData).catch(() => setGagal(true));
     apiPemasok<HasilDasbor>("/api/dasbor?rentang=7").then(setDasbor).catch(() => {});
   }, []);
 
