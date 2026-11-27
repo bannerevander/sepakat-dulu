@@ -11,7 +11,7 @@ import { bacaAkun, COOKIE_AKUN, nilaiCookieAkun } from "./sesi";
 import { bacaUsaha, buatWorkspace } from "./usaha";
 
 const laju = new LajuDb();
-const skema = z.object({
+const skema = z.strictObject({
   email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
   sandi: z.string().min(6).max(128),
 });
@@ -51,6 +51,8 @@ export function masuk(req: NextRequest) {
   return jalankan(req, async () => {
     const { email, sandi } = skema.parse(await masukan(req));
     await ambilLaju(req);
+    // Per email juga (lintas IP), karena kata sandi minimal 6 (D-19): 20 percobaan per 15 menit.
+    if (!(await laju.ambil("masuk/" + email, 20, 15 * 60_000))) throw new Galat("TERLALU_SERING", 429);
     const [a] = await db()<{ id: string; sandi_hash: string }[]>`select id, sandi_hash from public.akun where email = ${email}`;
     const cocok = await cocokSandi(sandi, a?.sandi_hash ?? HASH_TIRUAN);
     if (!a || !cocok) throw new Galat("MASUK_GAGAL", 401);

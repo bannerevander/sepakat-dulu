@@ -17,5 +17,7 @@ export interface DataKotakMasuk {
     jumlah: number;
     tanggalWajib: string;
     catatan: string | null;
+    /** Nomor WA pembeli (format 62…), hanya untuk bengkel penerima permintaan. */
+    kontak: string | null;
   }[];
 }

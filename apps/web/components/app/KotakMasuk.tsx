@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, BadgeCheck, ChevronRight, Compass, PackagePlus } from "lucide-react";
 import id from "@/i18n/id.json";
 import { Lencana, type KunciStatus } from "@/components/ui/Lencana";
+import { IkonWhatsApp } from "@/components/ui/IkonWhatsApp";
 import { Detak } from "./Detak";
 import { apiPemasok } from "@/lib/api";
 import { useDemo } from "@/lib/demo/state";
@@ -15,7 +16,7 @@ import type { HasilDasbor } from "@/server/kontrak-pemasok";
 
 const t = id.app.kotak;
 type Menunggu = "anda" | "kepala" | "pembeli" | null;
-interface Baris { id: string; pembeli: string; jumlah: number; satuan: string; ringkas: string; status: KunciStatus; menunggu: Menunggu; aksi: string; href: string }
+interface Baris { id: string; pembeli: string; jumlah: number; satuan: string; ringkas: string; status: KunciStatus; menunggu: Menunggu; aksi: string; href: string; wa?: string | null }
 
 // design.md §10.2: siapa yang ditunggu untuk tiap status penawaran.
 const PETA: Record<string, [KunciStatus, Menunggu]> = {
@@ -47,7 +48,7 @@ function barisPermintaan(p: DataKotakMasuk["permintaan"][number]): Baris {
   return {
     id: `permintaan-${p.id}`, pembeli: p.label, jumlah: p.jumlah, satuan: satuanDari(produk),
     ringkas: `${(id.app.produk as Record<string, string>)[produk] ?? ""} · ${wajib(p.tanggalWajib)}`,
-    status: "permintaan", menunggu: "anda", aksi: t.catatUji, href: `/pesanan/baru?${kueri}`,
+    status: "permintaan", menunggu: "anda", aksi: t.catatUji, href: `/pesanan/baru?${kueri}`, wa: p.kontak,
   };
 }
 
@@ -132,6 +133,12 @@ export function KotakMasuk() {
                 </span>
               )}
             </Link>
+            {p.wa && (
+              <a href={`https://wa.me/${p.wa}`} target="_blank" rel="noopener noreferrer" className="mx-4 mb-4 inline-flex h-10 items-center gap-2 rounded-xl border border-line-strong px-3 text-[14px] font-semibold hover:bg-background sm:mx-5">
+                <IkonWhatsApp className="size-4" />
+                {t.hubungiWa}
+              </a>
+            )}
           </li>
         ))}
       </ul>

@@ -33,8 +33,12 @@ export function SetujuLembur({ token }: { token: string }) {
     setSibuk(true);
     const r = await fetch(`/api/setuju/${token}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ setuju: k === "ya" }) }).catch(() => null);
     setSibuk(false);
-    if (r?.ok) setD({ ...d, jawaban: k });
-    else setGalat("gagal");
+    // Tautan dibuat ulang / rencana lembur berubah / sudah dikunci → tautan tidak berlaku lagi (R03-13).
+    const kode = r && !r.ok ? ((await r.json().catch(() => null)) as { kode?: string } | null)?.kode : null;
+    if (r?.ok) {
+      setGalat("");
+      setD({ ...d, jawaban: k });
+    } else setGalat(kode === "TAUTAN_TIDAK_BERLAKU" ? "tidak" : "gagal");
   };
 
   if (galat === "tidak") return <TautanTidakBerlaku />;
@@ -65,7 +69,7 @@ export function SetujuLembur({ token }: { token: string }) {
             {t.anonim}
           </p>
           {galat === "gagal" && <p role="alert" className="text-[14px] font-semibold text-kurang">{t.gagal}</p>}
-          {d.jawaban ? (
+          {d.jawaban && d.lembur.length > 0 ? (
             <div role="status" className="anim-ganti grid gap-3 rounded-[var(--radius-lg)] border border-aman-line bg-aman-bg p-5 text-aman">
               <p className="flex items-center gap-2 text-[17px] font-bold">
                 <CircleCheck className="size-6 text-aman-icon" aria-hidden />
