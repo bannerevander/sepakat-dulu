@@ -22,7 +22,7 @@ const DAFTAR = [
 
 export default function HalamanLainnya() {
   return (
-    <div className="mx-auto grid max-w-[720px] gap-6">
+    <div className="grid max-w-[880px] gap-6">
       <KepalaHalaman judul={t.lainnya.judul} sub={t.lainnya.sub} kembali={false} />
       <ul className="overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface">
         {DAFTAR.map(([href, judul, ket, Ikon]) => (

@@ -64,7 +64,7 @@ export function LaporHarian() {
   if (tersimpan) {
     const kurang = tersimpan.selisih < 0;
     return (
-      <div className="mx-auto grid max-w-[560px] gap-6">
+      <div className="grid max-w-[720px] gap-6">
         <KepalaHalaman judul={t.judul} />
         <Kartu className="anim-ganti grid gap-3">
           <h2 ref={judulHasil} tabIndex={-1} className="flex items-center gap-2 text-[19px] font-bold text-aman outline-none">
@@ -87,7 +87,7 @@ export function LaporHarian() {
   }
 
   return (
-    <div className="mx-auto grid max-w-[560px] gap-6">
+    <div className="grid max-w-[720px] gap-6">
       <KepalaHalaman judul={t.judul} sub={t.sub} />
       {!daftar || !tahap ? (
         <p role="status" className="flex items-center gap-2 text-[15px] text-muted"><Detak ukuran={20} berputar />{id.app.pesanan.memuat}</p>

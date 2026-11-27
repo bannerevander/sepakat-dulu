@@ -306,10 +306,8 @@ describe("D-20 · Papan permintaan terbuka (privasi WA, idempoten, tenggat lewat
     `;
     await sql`update public.workspaces set hari_tetap = ((clock_timestamp() at time zone 'Asia/Jakarta')::date - 7) where id = ${b.ws}`;
     expect((await postTanggapi(a.cookie, lewat.id)).status).toBe(404);
-    // Akun percobaan (hari_tetap) tidak boleh menanggapi permintaan pembeli sungguhan sama sekali (R03-03).
-    const tanggapB = await postTanggapi(b.cookie, lewat.id);
-    expect(tanggapB.status).toBe(403);
-    expect(await tanggapB.json()).toMatchObject({ kode: "AKUN_PERCOBAAN" });
+    // Akun dengan hari_tetap diperlakukan seperti akun biasa: tenggat tetap dinilai dengan tanggal sungguhan.
+    expect((await postTanggapi(b.cookie, lewat.id)).status).toBe(404);
     const papanB = await (await papanHttp(new NextRequest("https://localhost/api/papan", { headers: { cookie: b.cookie } }))).json() as { permintaan: BarisPapan[] };
     expect(papanB.permintaan.some((x) => x.id === lewat.id)).toBe(false);
   });

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, BadgeCheck, ChevronRight, Compass, MessageCircle, PackagePlus } from "lucide-react";
+import { BadgeCheck, ChevronRight, MessageCircle, PackagePlus } from "lucide-react";
 import id from "@/i18n/id.json";
 import { Lencana, type KunciStatus } from "@/components/ui/Lencana";
 import { IkonWhatsApp } from "@/components/ui/IkonWhatsApp";
@@ -72,8 +72,6 @@ export function KotakMasuk() {
   const lain = semua.filter((p) => !milikSaya(p));
   const daftar = seg === "perlu" ? perlu : lain;
   const labelTunggu = (m: Menunggu) => (m === "anda" ? t.anda : m === "kepala" ? t.kepala : t.pembeli);
-  const kdemo = data?.pesanan.find((p) => p.kode === "k-demo");
-  const terkunciKDemo = kdemo?.statusPenawaran === "disepakati";
 
   const lemburJam = dasbor?.lembur ? Math.round((dasbor.lembur.menitPengecualian + dasbor.lembur.menitRealisasi) / 60) : null;
   const ubin: [string, string, string][] = [
@@ -83,23 +81,12 @@ export function KotakMasuk() {
   ];
 
   return (
-    <div className="mx-auto max-w-[880px]">
+    <div>
       <h1 className="font-display text-[clamp(1.9rem,4vw,2.6rem)] leading-none tracking-[-0.03em] text-navy">{t.judul}</h1>
 
-      {kdemo?.idPenawaran && !terkunciKDemo && (
-        <div className="mt-5 flex flex-wrap items-center gap-3 rounded-[var(--radius-lg)] border border-jingga-200 bg-accent-tint p-4">
-          <Compass className="size-5 shrink-0 text-accent-fg" aria-hidden />
-          <div className="min-w-0 flex-1">
-            <p className="text-[15px] font-bold text-foreground">{t.panduanJudul}</p>
-            <p className="text-[14px] text-muted">{t.panduanIsi}</p>
-          </div>
-          <Link href={`/pesanan/${kdemo.idPenawaran}`} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-[14px] font-semibold text-primary-fg hover:bg-primary-hover">
-            {t.panduanTombol}
-            <ArrowRight className="size-4" aria-hidden />
-          </Link>
-        </div>
-      )}
-
+      {/* Desktop lebar: daftar di kiri, ringkasan kerja layak di kolom kanan. */}
+      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start xl:gap-8">
+      <div className="min-w-0">
       <div role="tablist" aria-label={t.judul} className="mt-6 grid grid-cols-2 rounded-xl bg-sunken p-1 text-[14px] font-semibold sm:inline-grid">
         {([["perlu", `${t.segPerlu} · ${perlu.length}`], ["menunggu", `${t.segMenunggu} · ${lain.length}`]] as const).map(([k, label]) => (
           <button
@@ -157,16 +144,17 @@ export function KotakMasuk() {
           {demo.peran === "kepala" ? t.periksaData : id.app.nav.catat}
         </Link>
       </div>
+      </div>
 
-      <section aria-labelledby="judul-kerja" className="mt-10">
-        <div className="flex items-center justify-between">
+      <section aria-labelledby="judul-kerja" className="mt-10 xl:sticky xl:top-20 xl:mt-6 xl:rounded-[var(--radius-lg)] xl:border xl:border-line xl:bg-surface xl:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="judul-kerja" className="text-[17px] font-bold">
             {t.kerjaLayak}
-            <Link href="/dasbor" className="ml-3 text-[14px] font-semibold text-primary hover:underline">{t.lihatDasbor}</Link>
+            <Link href="/dasbor" className="ml-3 text-[14px] font-semibold text-primary hover:underline xl:ml-0 xl:mt-1 xl:block xl:w-fit">{t.lihatDasbor}</Link>
           </h2>
           <span className="rounded-md border border-jingga-200 bg-accent-tint px-2 text-[12px] font-semibold leading-5 text-accent-fg">{t.proksi}</span>
         </div>
-        <div className="num mt-3 grid grid-cols-3 gap-3">
+        <div className="num mt-3 grid grid-cols-3 gap-3 xl:grid-cols-1">
           {ubin.map(([a, b, c]) => (
             <div key={c} className="rounded-[var(--radius-md)] border border-line bg-surface p-3 sm:p-4">
               <p className="font-display text-[28px] leading-none tracking-[-0.02em] text-navy">
@@ -178,6 +166,7 @@ export function KotakMasuk() {
           ))}
         </div>
       </section>
+      </div>
     </div>
   );
 }
