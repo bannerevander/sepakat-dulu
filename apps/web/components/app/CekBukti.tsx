@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { ChevronDown, CircleCheck, CircleDashed, Hourglass, Info, OctagonX, ShieldCheck } from "lucide-react";
 import id from "@/i18n/id.json";
+import { TombolKembali } from "./TombolKembali";
 import { formatAngka, formatTanggal } from "@/lib/format";
 import type { GalatPenawaran, HasilVerifikasiBukti, SlotTenggat } from "@/server/kontrak";
 
@@ -47,6 +48,7 @@ export function CekBukti({ hash }: { hash: string }) {
         </div>
       </header>
       <main id="isi" className="mx-auto grid max-w-[520px] gap-4 px-4 py-6">
+        <TombolKembali cadangan="/" className="-mb-2" />
         {galat ? (
           <p role="alert" className="flex gap-2 rounded-[var(--radius-lg)] border border-line bg-sunken p-5 text-[15px]">
             <CircleDashed className="mt-0.5 size-5 shrink-0 text-muted" aria-hidden />

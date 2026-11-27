@@ -7,6 +7,7 @@ import id from "@/i18n/id.json";
 import { Merek } from "@/components/landing/Merek";
 import { Bidang, isian, tombolUtama } from "@/components/ui/dasar";
 import { tujuanAman } from "@/lib/ke";
+import { TombolKembali } from "./TombolKembali";
 
 // true hanya setelah hidrasi; sebelum itu tombol nonaktif agar formulir tidak terkirim tanpa JavaScript.
 const langganKosong = () => () => {};
@@ -52,13 +53,14 @@ export function FormAkun({ mode }: { mode: "masuk" | "daftar" }) {
   return (
     <main className="grid min-h-dvh place-items-center bg-background px-4 py-10">
       <div className="grid w-full max-w-[440px] gap-6">
+        <TombolKembali cadangan="/" className="-mb-4" />
         <Link href="/" aria-label={id.app.strip.keBeranda} className="justify-self-center rounded-lg">
           <Merek />
         </Link>
         {/* method="post": bila terkirim sebelum JavaScript siap, kredensial tidak pernah masuk URL. */}
         <form method="post" onSubmit={kirim} noValidate className="grid gap-5 rounded-[var(--radius-lg)] border border-line bg-surface p-5 sm:p-6">
           <div>
-            <h1 className="text-[22px] font-bold">{daftar ? t.daftarJudul : t.masukJudul}</h1>
+            <h1 className="text-[22px] font-bold">{daftar ? t.daftarJudul : jenis === "pembeli" ? t.masukPembeliJudul : t.masukJudul}</h1>
             <p className="mt-1 text-[14px] text-muted">{daftar ? t.daftarSub : t.masukSub}</p>
           </div>
           {daftar && (

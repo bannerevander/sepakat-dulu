@@ -3,9 +3,10 @@ import type { ReactNode } from "react";
 import { CirclePause } from "lucide-react";
 import id from "@/i18n/id.json";
 import { TautanAkun } from "./TautanAkun";
+import { TombolKembali } from "./TombolKembali";
 
 /** Kerangka halaman tanpa akun (pembeli, pekerja, galat): satu kolom 480 px di tengah (design.md §6.1). */
-export function HalamanTunggal({ judul, sub, children, lebar = false, akun = false }: { judul: string; sub?: string; children: ReactNode; lebar?: boolean | "penuh"; akun?: boolean }) {
+export function HalamanTunggal({ judul, sub, children, lebar = false, akun = false, kembali }: { judul: string; sub?: string; children: ReactNode; lebar?: boolean | "penuh"; akun?: boolean; kembali?: string }) {
   // "penuh": halaman bergaya marketplace (Cari bengkel, D-20).
   const maks = lebar === "penuh" ? "max-w-[1080px]" : lebar ? "max-w-[720px]" : "max-w-[480px]";
   return (
@@ -22,6 +23,8 @@ export function HalamanTunggal({ judul, sub, children, lebar = false, akun = fal
         </div>
       </header>
       <main id="isi" className={`mx-auto grid ${maks} gap-4 px-4 py-6`}>
+        {/* kembali = tujuan cadangan bila halaman dibuka langsung (bukan dari halaman situs ini). */}
+        {kembali && <TombolKembali cadangan={kembali} className="-mb-2" />}
         {children}
       </main>
     </div>
