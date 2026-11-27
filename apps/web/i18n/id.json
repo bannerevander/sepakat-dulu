@@ -1039,6 +1039,46 @@
       "kirim": "Pasang permintaan",
       "terkirimJudul": "Permintaan terpasang",
       "terkirimIsi": "Bengkel yang sanggup akan menghubungi Anda lewat WhatsApp. Permintaan tampil sampai tanggal wajib ada."
+    },
+    "panduan": {
+      "tombol": "Panduan",
+      "judul": "Panduan akun percobaan",
+      "progres": "{n} dari {m} langkah",
+      "tutup": "Tutup panduan",
+      "tandai": "Tandai langkah {n} selesai",
+      "ket": "Akun ini berisi data contoh [Data simulasi] dengan tanggal dibekukan Jumat, 27 Nov 2026. Ganti peran di bilah atas bila diminta.",
+      "langkah": [
+        {
+          "teks": "Di Kotak Masuk, buka pesanan 500 tas lalu tekan Uji Hari Apes: lihat kenapa janjinya rawan.",
+          "href": "/beranda",
+          "tautan": "Buka Kotak Masuk"
+        },
+        {
+          "teks": "Pilih salah satu Jalan Aman, tekan Bagikan ke pembeli, lalu buka tautannya sebagai pembeli.",
+          "href": null,
+          "tautan": ""
+        },
+        {
+          "teks": "Sebagai pembeli, isi minimum yang wajib ada lalu pilih jadwal. Coba pilihan yang memakai lembur.",
+          "href": null,
+          "tautan": ""
+        },
+        {
+          "teks": "Kembali sebagai Kepala produksi: minta persetujuan pekerja lewat tautan, lalu Kunci janji.",
+          "href": null,
+          "tautan": ""
+        },
+        {
+          "teks": "Buka Bukti Sepakat dan periksa keasliannya; pembeli juga melihat janji terkunci.",
+          "href": null,
+          "tautan": ""
+        },
+        {
+          "teks": "Lihat Dasbor Kerja Layak, lalu Cari bengkel dan Papan permintaan dari sisi pembeli.",
+          "href": "/dasbor",
+          "tautan": "Buka Dasbor"
+        }
+      ]
     }
   }
 }
