@@ -265,7 +265,7 @@ it("PUT /api/usaha: ganti sektor percetakan, jaga kapasitas sah, tolak ganti sek
   expect(await terkunci.json()).toEqual({ kode: "SEKTOR_TERKUNCI" });
 });
 
-it("pengesahan kapasitas per peran, perubahan kembali perkiraan, dan reservasi tetap", async () => {
+it("pengesahan kapasitas oleh UMKM (D-24), perubahan kembali perkiraan, dan reservasi tetap", async () => {
   const { cookie } = await akunBaru("contoh");
   const baca = () => kapasitas(req("kapasitas?dari=2026-12-02&hari=1", "GET", cookie)).then(hasil<HasilKapasitas>);
   const jalur = (h: HasilKapasitas) => h.tahap.find(({ kunci }) => kunci === "jahit")!;
@@ -275,8 +275,8 @@ it("pengesahan kapasitas per peran, perubahan kembali perkiraan, dan reservasi t
   const payload = { peran: "pemilik", sel: [{ ...titik, kapasitasNormal: 250, cadangan: 5, jenisHari: "kerja" }] };
   await hasil(await ubahKapasitas(req("kapasitas", "PUT", cookie, payload)));
   expect(jalur(await baca()).sel[0]).toMatchObject({ status: "perkiraan", terpakai: 120, disahkanPada: null, cadangan: 5 });
-  expect((await sahkan(req("kapasitas/sahkan", "POST", cookie, { peran: "pemilik", sel: [titik] }))).status).toBe(403);
-  await hasil(await sahkan(req("kapasitas/sahkan", "POST", cookie, { peran: "kepala_produksi", sel: [titik] })));
+  // D-24: satu peran UMKM; klien baru tidak lagi mengirim `peran`.
+  await hasil(await sahkan(req("kapasitas/sahkan", "POST", cookie, { sel: [titik] })));
   expect(jalur(await baca()).sel[0]).toMatchObject({ status: "sah", kapasitasNormal: 250, terpakai: 120 });
   await hasil(await ubahKapasitas(req("kapasitas", "PUT", cookie, payload)));
   expect(jalur(await baca()).sel[0].status).toBe("sah");
@@ -311,18 +311,19 @@ it("menolak kebijakan di atas 4/18 di API dan DB serta memblokir pembagian sebel
     `).rejects.toMatchObject({ code: "23514" });
   }
   const tahap = [{ idTahap, delta: 50, lembur }];
-  await hasil(await ubahPengaturan(req("pengaturan-produksi", "PUT", cookie, { peran: "pemilik", tahap })));
-  expect(jahit(await baca())).toMatchObject({ delta: 50, deltaDisahkanPada: null, lembur: { disahkanPada: null } });
+  // Gerbang: pengaturan yang belum sah menahan penawaran.
+  await sql`update public.pengaturan_gangguan set disahkan_pada = null where workspace_id = ${idWorkspace} and tahap_id = ${idTahap}`;
   const id = await idKDemo(cookie);
   const gagal = await terbitkan(req("penawaran/tautan", "POST", cookie), ctx(id));
   expect(await gagal.json()).toEqual({ kode: "DATA_BELUM_SAH" });
-  await hasil(await ubahPengaturan(req("pengaturan-produksi", "PUT", cookie, { peran: "kepala_produksi", tahap })));
+  // D-24: "Simpan dan sahkan" oleh UMKM langsung mengesahkan.
+  await hasil(await ubahPengaturan(req("pengaturan-produksi", "PUT", cookie, { tahap })));
   expect(jahit(await baca())).toMatchObject({
     deltaDisahkanPada: expect.any(String), lembur: { disahkanPada: expect.any(String), jamPerHari: 4, jamPerMinggu: 18 },
   });
 });
 
-it("menghitung dasbor dan saran Δ dari salinan contoh serta membatasi laporan ke kepala produksi", async () => {
+it("menghitung dasbor dan saran Δ dari salinan contoh serta laporan harian oleh UMKM", async () => {
   const { cookie } = await akunBaru("contoh");
   const d = await hasil<HasilDasbor>(await dasbor(req("dasbor?rentang=30", "GET", cookie)));
   expect(d).toMatchObject({
@@ -336,8 +337,7 @@ it("menghitung dasbor dan saran Δ dari salinan contoh serta membatasi laporan k
   expect(jahit).toMatchObject({ n: 12, dari: "2026-11-02", sampai: "2026-11-17", saran: 40, deltaSaatIni: 40 });
   expect(data.tahap.find((t) => t.kunci === "potong")).toMatchObject({ n: 0, saran: null });
   const laporan = { idTahap: jahit.idTahap, tanggal: "2026-11-27", keluargaProduk: "tas", rencana: 100, aktualLolosQc: 80, menitLembur: 30 };
-  expect((await lapor(req("lapor-harian", "POST", cookie, { ...laporan, peran: "pemilik" }))).status).toBe(403);
-  await hasil(await lapor(req("lapor-harian", "POST", cookie, { ...laporan, peran: "kepala_produksi" })));
+  await hasil(await lapor(req("lapor-harian", "POST", cookie, laporan)));
   const baru = await hasil<HasilDasbor>(await dasbor(req("dasbor", "GET", cookie)));
   expect(baru.lembur?.menitRealisasi).toBe(30);
   expect(baru.akurasi.find((t) => t.kunci === "jahit")?.nilai).toBeCloseTo(0.8);

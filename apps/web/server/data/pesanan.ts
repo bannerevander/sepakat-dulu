@@ -40,7 +40,7 @@ export async function simpanPesanan(tx: Tx, workspace: string, r: z.output<typeo
   const hasil = cariJalanAman(keadaan.input);
   if (keadaan.inputSah && (hasil.statusAsli === "rapuh" || hasil.status === "ditahan")) {
     await tx`insert into public.log_audit (workspace_id, aktor, aksi, data)
-      values (${workspace}, ${r.peran + "_demo"}, 'janji_ditahan', ${tx.json({ idPenawaran: n.id, idPesanan: p.id })})`;
+      values (${workspace}, 'umkm', 'janji_ditahan', ${tx.json({ idPenawaran: n.id, idPesanan: p.id })})`;
   }
   return { idPesanan: p.id, idPenawaran: n.id };
 }

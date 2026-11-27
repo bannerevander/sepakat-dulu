@@ -9,8 +9,8 @@ import type { HasilUndangan } from "@/server/pembeli/lembur";
 
 const t = id.app.setuju;
 
-/** FR-GATE-03 (P1): kepala produksi membagikan tautan persetujuan ke HP pekerja, lalu memakai jumlah yang setuju. */
-export function UndanganLembur({ idPenawaran, kepala, pakai }: { idPenawaran: string; kepala: boolean; pakai: (n: number) => void }) {
+/** FR-GATE-03 (P1): UMKM membagikan tautan persetujuan ke HP pekerja, lalu memakai jumlah yang setuju. */
+export function UndanganLembur({ idPenawaran, pakai }: { idPenawaran: string; pakai: (n: number) => void }) {
   const [u, setU] = useState<HasilUndangan | null>(null);
   const [tautan, setTautan] = useState("");
   const [kabar, setKabar] = useState("");
@@ -49,7 +49,7 @@ export function UndanganLembur({ idPenawaran, kepala, pakai }: { idPenawaran: st
           <button type="button" onClick={muat} className="inline-flex h-9 items-center gap-1 rounded-lg px-2 font-semibold text-primary hover:bg-tint">
             <RefreshCw className="size-3.5" aria-hidden />{t.perbarui}
           </button>
-          {kepala && u.setuju > 0 && (
+          {u.setuju > 0 && (
             <button type="button" onClick={() => pakai(u.setuju)} className="inline-flex h-9 items-center rounded-lg border border-line-strong px-2.5 font-semibold hover:bg-background">
               {t.pakai.replace("{n}", String(u.setuju))}
             </button>

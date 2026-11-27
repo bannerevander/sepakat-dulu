@@ -2,26 +2,25 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { BadgeCheck, ChevronRight, MessageCircle, PackagePlus } from "lucide-react";
+import { ChevronRight, MessageCircle, PackagePlus } from "lucide-react";
 import id from "@/i18n/id.json";
 import { Lencana, type KunciStatus } from "@/components/ui/Lencana";
 import { IkonWhatsApp } from "@/components/ui/IkonWhatsApp";
 import { Detak } from "./Detak";
 import { apiPemasok } from "@/lib/api";
-import { useDemo } from "@/lib/demo/state";
 import { formatAngka, formatJumlah, formatTanggal } from "@/lib/format";
 import type { Produk } from "@/lib/cari/umum";
 import type { DataKotakMasuk } from "@/server/data/kontrak-kotak-masuk";
 import type { HasilDasbor } from "@/server/kontrak-pemasok";
 
 const t = id.app.kotak;
-type Menunggu = "anda" | "kepala" | "pembeli" | null;
+type Menunggu = "anda" | "pembeli" | null;
 interface Baris { id: string; pembeli: string; jumlah: number; satuan: string; ringkas: string; status: KunciStatus; menunggu: Menunggu; aksi: string; href: string; wa?: string | null; pesanBaru?: number }
 
 // design.md §10.2: siapa yang ditunggu untuk tiap status penawaran.
 const PETA: Record<string, [KunciStatus, Menunggu]> = {
   draf: ["belumDiuji", "anda"],
-  menunggu_pengesahan: ["perkiraan", "kepala"],
+  menunggu_pengesahan: ["perkiraan", "anda"],
   dibagikan: ["menungguPembeli", "pembeli"],
   diusulkan_pembeli: ["diterima", "anda"],
   disepakati: ["terkunci", null],
@@ -54,7 +53,6 @@ function barisPermintaan(p: DataKotakMasuk["permintaan"][number]): Baris {
 }
 
 export function KotakMasuk() {
-  const demo = useDemo();
   const [seg, setSeg] = useState<"perlu" | "menunggu">("perlu");
   const [data, setData] = useState<DataKotakMasuk | null>(null);
   const [dasbor, setDasbor] = useState<HasilDasbor | null>(null);
@@ -67,11 +65,11 @@ export function KotakMasuk() {
 
   const semua = data ? [...data.permintaan.map(barisPermintaan), ...data.pesanan.map(barisPesanan)] : [];
   // Pesan pembeli yang belum dibaca juga menunggu tindakan Anda (D-22).
-  const milikSaya = (p: Baris) => p.menunggu === "anda" || !!p.pesanBaru || (demo.peran === "kepala" && p.menunggu === "kepala");
+  const milikSaya = (p: Baris) => p.menunggu === "anda" || !!p.pesanBaru;
   const perlu = semua.filter(milikSaya);
   const lain = semua.filter((p) => !milikSaya(p));
   const daftar = seg === "perlu" ? perlu : lain;
-  const labelTunggu = (m: Menunggu) => (m === "anda" ? t.anda : m === "kepala" ? t.kepala : t.pembeli);
+  const labelTunggu = (m: Menunggu) => (m === "anda" ? t.anda : t.pembeli);
 
   const lemburJam = dasbor?.lembur ? Math.round((dasbor.lembur.menitPengecualian + dasbor.lembur.menitRealisasi) / 60) : null;
   const ubin: [string, string, string][] = [
@@ -139,9 +137,9 @@ export function KotakMasuk() {
       </ul>
 
       <div className="mt-4 flex flex-wrap gap-2">
-        <Link href={demo.peran === "kepala" ? "/kapasitas" : "/pesanan/baru"} className="inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-5 font-semibold text-primary-fg hover:bg-primary-hover">
-          {demo.peran === "kepala" ? <BadgeCheck className="size-5" aria-hidden /> : <PackagePlus className="size-5" aria-hidden />}
-          {demo.peran === "kepala" ? t.periksaData : id.app.nav.catat}
+        <Link href="/pesanan/baru" className="inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-5 font-semibold text-primary-fg hover:bg-primary-hover">
+          <PackagePlus className="size-5" aria-hidden />
+          {id.app.nav.catat}
         </Link>
       </div>
       </div>

@@ -42,8 +42,3 @@ export function kueriPemasok(req: NextRequest) {
   }
   return Object.fromEntries(parameter);
 }
-
-export function periksaPeran(peran: string, perlu: "kepala_produksi" | "pemilik") {
-  // shortcut: peran dipilih pemilik akun di bilah atas (satu akun = satu orang), ganti dengan keanggotaan per pengguna bila tim > 1 akun.
-  if (peran !== perlu) throw new Galat("AKSES_DITOLAK", 403);
-}

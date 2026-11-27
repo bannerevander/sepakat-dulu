@@ -144,16 +144,16 @@
     "item": {
       "lembur": {
         "nama": "Pagar lembur",
-        "isi": "Batas 4 jam per hari dan 18 jam per minggu (PP 35/2021) tidak bisa dinaikkan. Lembur hanya muncul sebagai pilihan tercatat yang disetujui kepala produksi.",
+        "isi": "Batas 4 jam per hari dan 18 jam per minggu (PP 35/2021) tidak bisa dinaikkan. Lembur hanya muncul sebagai pilihan tercatat yang disetujui bengkel dan pekerjanya.",
         "meter": "Lembur tercatat minggu ini",
         "batas": "dari batas bengkel 10 jam"
       },
       "gerbang": {
-        "nama": "Gerbang kepala produksi",
-        "isi": "Penawaran baru bisa dibagikan setelah kapasitasnya disahkan orang yang paling tahu lantai produksi.",
-        "alasan": "Kapasitas Jahit Kamis belum disahkan kepala produksi.",
+        "nama": "Gerbang pengesahan",
+        "isi": "Penawaran baru bisa dibagikan setelah angka kapasitasnya diperiksa dan disahkan bengkel.",
+        "alasan": "Kapasitas Jahit Kamis belum disahkan.",
         "tombol": "Bagikan ke pembeli",
-        "sah": "Disahkan kepala produksi"
+        "sah": "Kapasitas sudah disahkan"
       },
       "pembeli": {
         "nama": "Simulasi di HP pembeli",
@@ -206,20 +206,12 @@
     "peranJudul": "Setiap pihak melihat yang ia butuhkan",
     "peran": [
       {
-        "nama": "Pemilik",
-        "isi": "Menjawab permintaan dengan cepat dan benar."
-      },
-      {
-        "nama": "Kepala produksi",
-        "isi": "Mengesahkan kapasitas dan menyetujui lembur."
+        "nama": "UMKM",
+        "isi": "Menjawab permintaan, mengesahkan kapasitas, dan menyetujui lembur bersama pekerja."
       },
       {
         "nama": "Pembeli",
         "isi": "Tahu yang pasti siap, kapan, dengan syarat apa. Tanpa akun."
-      },
-      {
-        "nama": "Pemeriksa",
-        "isi": "Memindai QR untuk memastikan kesepakatan utuh."
       }
     ]
   },
@@ -229,7 +221,7 @@
     "item": [
       {
         "nama": "Hitungan pasti, bukan tebakan",
-        "isi": "Janji diuji dengan rumus yang sama setiap kali, memakai kapasitas yang disahkan kepala produksi. Setiap angka bisa diperiksa satu per satu."
+        "isi": "Janji diuji dengan rumus yang sama setiap kali, memakai kapasitas yang sudah disahkan bengkel. Setiap angka bisa diperiksa satu per satu."
       },
       {
         "nama": "Lembur tidak dilarang",
@@ -254,10 +246,8 @@
   },
   "app": {
     "strip": {
-      "peran": "Peran",
-      "pemilik": "Pemilik",
-      "kepala": "Kepala produksi",
-      "keBeranda": "Halaman depan"
+      "keBeranda": "Halaman depan",
+      "umkm": "UMKM"
     },
     "nav": {
       "label": "Navigasi aplikasi",
@@ -266,7 +256,6 @@
       "kapasitas": "Kapasitas",
       "lainnya": "Lainnya",
       "lapor": "Lapor harian",
-      "laporPendek": "Lapor",
       "dasbor": "Dasbor kerja layak",
       "mitra": "Mitra",
       "pengaturan": "Pengaturan produksi",
@@ -282,7 +271,6 @@
       "segMenunggu": "Menunggu orang lain",
       "menunggu": "Menunggu",
       "anda": "Anda",
-      "kepala": "Kepala produksi",
       "pembeli": "Pembeli",
       "kosong": "Tidak ada yang menunggu Anda. Semua pesanan sedang ditangani pihak lain.",
       "kerjaLayak": "Kerja layak minggu ini",
@@ -290,7 +278,6 @@
       "ubinDitahan": "janji rawan yang ditahan",
       "ubinLembur": "lembur tercatat vs batas",
       "ubinLain": "pesanan lain tetap aman",
-      "periksaData": "Periksa data produksi",
       "lihatDasbor": "Lihat dasbor lengkap",
       "catatUji": "catat dan uji",
       "wajibAda": "wajib ada {t}",
@@ -358,9 +345,9 @@
       "yangBertindak": "Yang bertindak",
       "biaya": "Biaya tambahan",
       "berubah": "Yang berubah",
-      "lemburLabel": "Lembur tercatat — butuh persetujuan kepala produksi",
+      "lemburLabel": "Lembur tercatat — butuh persetujuan bengkel dan pekerja",
       "bagikan": "Bagikan ke pembeli",
-      "gerbangSah": "Kapasitas, hari apes, dan batas lembur sudah disahkan kepala produksi.",
+      "gerbangSah": "Kapasitas, hari apes, dan batas lembur sudah disahkan.",
       "bukaPembeli": "Buka sebagai pembeli di perangkat ini",
       "pilihanMasuk": "Pilihan pembeli masuk",
       "pilihanMasukIsi": "Pembeli memilih {o}. Periksa lalu kunci janji.",
@@ -379,7 +366,6 @@
         "Upah lembur akan dibayar sesuai ketentuan."
       ],
       "atestasiCatatan": "Ini pernyataan Anda, bukan pemeriksaan oleh sistem. Batas: 4 jam/hari, 18 jam/minggu (PP 35/2021).",
-      "gantiPeran": "Ganti peran ke Kepala produksi di bilah atas.",
       "buktiTerbit": "Bukti Sepakat terbit",
       "usulanSendiri": "usulan sendiri",
       "kamis": "Kamis, 3 Des · 16.00",
@@ -395,7 +381,7 @@
       "hariApesIsi": "Hari apes terburuk: {t}, tahap {tahap}",
       "cadanganIsi": "Ditahan untuk jaga-jaga hari apes: {n} {s}",
       "semuaSiapIsi": "Semua siap paling lambat {t} (dengan 1 hari apes).",
-      "gerbangBelum": "Kapasitas, hari apes, atau batas lembur belum disahkan kepala produksi.",
+      "gerbangBelum": "Kapasitas, hari apes, atau batas lembur belum disahkan.",
       "keKapasitas": "Periksa data produksi",
       "pesanIsi": "Halo, ini pilihan jadwal untuk pesanan *{n} {s}* dari {usaha}.\nSilakan isi kebutuhan minimum Anda dulu, lalu pilih jadwalnya:\n{url}\nBerlaku sampai {t}.",
       "berlakuIsi": "Berlaku sampai {t} · Penawaran ini belum menahan kapasitas.",
@@ -408,8 +394,8 @@
       "memuat": "Memuat pesanan…",
       "dataBerubah": "Ada pesanan lain yang baru dikunci. Opsi sudah diperbarui; minta pembeli memilih ulang di tautan yang sama. Janji lama tetap berlaku.",
       "gagal": "Belum bisa tersambung ke server. Coba lagi.",
-      "atestasiKurang": "Lengkapi pernyataan lembur sebagai kepala produksi dulu.",
-      "belumSahGalat": "Data produksi belum disahkan. Minta kepala produksi mengesahkan kapasitas dan pengaturan.",
+      "atestasiKurang": "Lengkapi pernyataan lembur dulu.",
+      "belumSahGalat": "Data produksi belum disahkan. Sahkan dulu kapasitas dan pengaturan produksi.",
       "tidakDitemukan": "Pesanan ini tidak ada di usaha Anda. Kembali ke Kotak Masuk.",
       "saksiIsi": "Bukti Sepakat — {usaha}\n{jadwal}\nSidik jari: {h}\nCek keaslian: {url}",
       "kirimSaksi": "Kirim bukti ke pembeli lewat WhatsApp",
@@ -442,9 +428,9 @@
         "kamis": 400,
         "jumat": 100,
         "biaya": 150000,
-        "pelaku": "Kepala produksi",
+        "pelaku": "Bengkel",
         "berubah": "Lembur 2 jam di tahap Jahit, Selasa",
-        "syarat": "Butuh persetujuan kepala produksi"
+        "syarat": "Butuh persetujuan bengkel dan pekerja"
       }
     ],
     "bagikan": {
@@ -534,13 +520,13 @@
       "tolakKet": "Penolakan tidak mengubah janji yang sudah berlaku.",
       "prasyarat": "Syarat mulai",
       "prasyaratIsi": "Desain disetujui paling lambat {t}",
-      "lemburIsi": "Lembur tercatat — butuh persetujuan kepala produksi",
+      "lemburIsi": "Lembur tercatat — butuh persetujuan bengkel dan pekerja",
       "pilihanAnda": "Pilihan Anda",
       "menungguKunci": "Bengkel sedang memeriksa lalu mengunci jadwal. Halaman ini diperbarui sendiri.",
       "pagi": "pagi 08.00",
       "sore": "sore 16.00",
       "pelakuPembeli": "Anda (pembeli)",
-      "pelakuKepala": "Kepala produksi",
+      "pelakuKepala": "Bengkel",
       "pelakuPemasok": "Bengkel",
       "pelakuMitra": "Bengkel mitra",
       "lihatBukti": "Lihat Bukti Sepakat"
@@ -576,7 +562,6 @@
       "simpan": "Simpan",
       "batal": "Batal",
       "opsional": "(opsional)",
-      "hanyaKepala": "Hanya kepala produksi yang bisa mengesahkan. Ganti peran di bilah atas.",
       "pagi": "pagi",
       "sore": "sore",
       "jamPagi": "08.00",
@@ -586,7 +571,7 @@
     },
     "lainnya": {
       "judul": "Lainnya",
-      "sub": "Semua halaman pemasok dan kepala produksi.",
+      "sub": "Semua halaman UMKM.",
       "item": {
         "kapasitas": "Isi dan sahkan kapasitas per tahap per hari.",
         "pengaturan": "Hari apes dan batas lembur per tahap.",
@@ -654,8 +639,8 @@
       },
       "pelaku": {
         "pembeli": "Pembeli",
-        "kepala_produksi": "Kepala produksi",
-        "pemasok": "Pemilik",
+        "kepala_produksi": "Anda",
+        "pemasok": "Anda",
         "mitra": "Bengkel mitra"
       },
       "sidik": "Sidik jari input",
@@ -686,7 +671,7 @@
       "sahkan": "Sahkan {n} angka yang tampil",
       "semuaSah": "Semua angka tahap ini sudah disahkan",
       "konfirmJudul": "Sahkan kapasitas {t}?",
-      "konfirmIsi": "Anda mengesahkan sebagai kepala produksi. {n} angka perkiraan menjadi sah dan bisa dipakai untuk penawaran.",
+      "konfirmIsi": "Anda mengesahkan {n} angka perkiraan. Angka ini menjadi sah dan bisa dipakai untuk penawaran.",
       "konfirmTombol": "Sahkan {n} angka",
       "disahkan": "{n} angka disahkan",
       "minggu": "Minggu {a} – {b}",
@@ -700,7 +685,7 @@
       "apesAcuan": "Acuan audit 30 pesanan belum ada.",
       "saranJudul": "Saran dari Lapor Harian",
       "saranIsi": "Saran: {n} {s} untuk {t}, dari {d} hari data, {r}.",
-      "saranKet": "Persentil ke-80 kekurangan harian. Berlaku hanya setelah disetujui kepala produksi.",
+      "saranKet": "Persentil ke-80 kekurangan harian. Berlaku hanya setelah Anda setujui.",
       "saranRentang": "2–17 Nov",
       "pakaiSaran": "Pakai saran ini",
       "abaikan": "Abaikan",
@@ -717,12 +702,10 @@
       "batasHukum": "Batas hukum: 4 jam/hari, 18 jam/minggu (PP 35/2021). Batas ini tidak bisa dinaikkan.",
       "lemburMati": "Lembur dimatikan. Mesin tidak akan menawarkan cara dengan lembur.",
       "istirahat": "Tidak ada lembur di hari istirahat mingguan dan hari libur.",
-      "usulkan": "Usulkan ke kepala produksi",
       "sahkan": "Sahkan pengaturan",
-      "diusulkan": "Usulan terkirim ke kepala produksi.",
       "disahkan": "Pengaturan disahkan. Uji berikutnya memakai angka ini.",
       "statusSah": "Sah",
-      "statusUsul": "Diusulkan pemilik"
+      "statusUsul": "Belum disahkan"
     },
     "dasbor": {
       "judul": "Dasbor kerja layak",
@@ -777,7 +760,7 @@
       "belumDipakai": "belum dipakai",
       "kabari": "Kabari mitra",
       "pesan": "Halo {nama}, kami catat tawaran Anda: {n} tas siap {siap}, {harga}/tas, berlaku sampai {berlaku}. Kami kabari lagi kalau jadi dipakai. — Konveksi Medan-A",
-      "label": "Dikerjakan bengkel mitra — kesanggupan dicatat oleh pemilik; mutu tetap tanggung jawab Konveksi Medan-A.",
+      "label": "Dikerjakan bengkel mitra — kesanggupan dicatat oleh bengkel; mutu tetap tanggung jawab Konveksi Medan-A.",
       "sekaliPakai": "Tawaran berkurang saat dipakai di janji yang dikunci, jadi tidak bisa dipakai dua kali."
     },
     "lapor": {
@@ -811,7 +794,7 @@
       "tidak": "Saya tidak setuju",
       "terimaKasih": "Jawaban Anda tercatat",
       "jawabYa": "Anda setuju lembur total {n} jam di atas.",
-      "jawabTidak": "Anda tidak setuju. Kepala produksi akan mencari cara lain.",
+      "jawabTidak": "Anda tidak setuju. Bengkel akan mencari cara lain.",
       "ubah": "Ubah jawaban",
       "kosong": "Pilihan pembeli saat ini tidak memakai lembur. Tidak ada yang perlu disetujui.",
       "gagal": "Belum bisa tersambung. Coba lagi sebentar lagi.",
@@ -842,13 +825,13 @@
       "percetakan": "Percetakan / kemasan",
       "percetakanKet": "Cetak → Jilid. Wajib lengkap, jilid sehari setelah cetak.",
       "l3": "Kapasitas biasa per hari",
-      "l3Ket": "Perkiraan dulu. Kepala produksi mengesahkan nanti di halaman Kapasitas.",
+      "l3Ket": "Perkiraan dulu. Sahkan nanti di halaman Kapasitas.",
       "hariKerja": "Hari kerja",
       "lanjut": "Lanjut",
       "kembali": "Kembali",
       "selesai": "Simpan dan mulai",
       "siapJudul": "{nama} siap dipakai",
-      "siapIsi": "Kapasitas 4 minggu ke depan tersimpan sebagai perkiraan. Langkah berikutnya: kepala produksi mengesahkannya di halaman Kapasitas, lalu catat pesanan pertama.",
+      "siapIsi": "Kapasitas 4 minggu ke depan tersimpan sebagai perkiraan. Langkah berikutnya: sahkan di halaman Kapasitas, lalu catat pesanan pertama.",
       "galatNama": "Isi nama usaha.",
       "tahapKonveksi": [
         "Potong",
@@ -969,7 +952,7 @@
       "produk": "Produk yang Anda buat",
       "deskripsi": "Satu kalimat tentang usaha Anda",
       "minimum": "Minimum pesanan",
-      "privasi": "Pembeli hanya melihat sanggup atau tidak. Angka kapasitas tidak pernah ditampilkan. Hanya kapasitas yang sudah disahkan kepala produksi yang dipakai.",
+      "privasi": "Pembeli hanya melihat sanggup atau tidak. Angka kapasitas tidak pernah ditampilkan. Hanya kapasitas yang sudah disahkan bengkel yang dipakai.",
       "lihat": "Lihat profil publik",
       "simpan": "Simpan profil",
       "tersimpan": "Profil disimpan.",
