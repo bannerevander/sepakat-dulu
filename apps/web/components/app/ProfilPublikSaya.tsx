@@ -6,6 +6,7 @@ import { ExternalLink, ImagePlus, ShieldCheck, Trash2 } from "lucide-react";
 import id from "@/i18n/id.json";
 import { Bidang, IsianAngka, Kabar, Kartu, KepalaHalaman, isian, tombolGaris, tombolUtama } from "@/components/ui/dasar";
 import { GambarUsaha } from "./GambarUsaha";
+import { TabPengaturan } from "./TabPengaturan";
 import { KOTA, PRODUK, type Produk } from "@/lib/cari/umum";
 import { apiPemasok } from "@/lib/api";
 import { useAkun } from "@/lib/akun";
@@ -112,7 +113,8 @@ export function ProfilPublikSaya() {
 
   return (
     <div className="grid max-w-[880px] gap-6">
-      <KepalaHalaman judul={t.judul} sub={t.sub} />
+      <KepalaHalaman judul={id.app.nav.pengaturan} sub={t.sub} />
+      <TabPengaturan aktif="profil" />
       <Kartu className="grid gap-4">
         <div className="grid gap-1">
           <p className="text-[15px] font-semibold">{t.foto}</p>

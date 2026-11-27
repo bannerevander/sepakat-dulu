@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Megaphone, BarChart3, CalendarDays, ChevronRight, ClipboardList, Handshake, PackagePlus, Rocket, Search, SlidersHorizontal, Store } from "lucide-react";
+import { Megaphone, BarChart3, CalendarDays, ChevronRight, ClipboardList, Handshake, PackagePlus, Rocket, Search, SlidersHorizontal } from "lucide-react";
 import id from "@/i18n/id.json";
 import { KepalaHalaman } from "@/components/ui/dasar";
 
@@ -11,11 +11,10 @@ const DAFTAR = [
   ["/pesanan/baru", t.nav.catat, t.lainnya.item.catat, PackagePlus],
   ["/papan", t.nav.papan, t.papan.lainnya, Megaphone],
   ["/kapasitas", t.nav.kapasitas, t.lainnya.item.kapasitas, CalendarDays],
-  ["/pengaturan/produksi", t.nav.pengaturan, t.lainnya.item.pengaturan, SlidersHorizontal],
+  ["/pengaturan", t.nav.pengaturan, t.lainnya.item.pengaturan, SlidersHorizontal],
   ["/lapor", t.nav.lapor, t.lainnya.item.lapor, ClipboardList],
   ["/dasbor", t.nav.dasbor, t.lainnya.item.dasbor, BarChart3],
   ["/mitra", t.nav.mitra, t.lainnya.item.mitra, Handshake],
-  ["/pengaturan/profil", t.nav.profil, t.lainnya.item.profil, Store],
   ["/cari", t.nav.cari, t.cari.sub, Search],
   ["/mulai", t.nav.mulai, t.lainnya.item.mulai, Rocket],
 ] as const;

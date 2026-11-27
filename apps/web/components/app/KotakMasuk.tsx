@@ -155,7 +155,7 @@ export function KotakMasuk() {
         <div className="num mt-3 grid grid-cols-3 gap-3 xl:grid-cols-1">
           {ubin.map(([a, b, c]) => (
             <div key={c} className="rounded-[var(--radius-md)] border border-line bg-surface p-3 sm:p-4">
-              <p className="font-display text-[28px] leading-none tracking-[-0.02em] text-navy">
+              <p className={`font-display leading-none tracking-[-0.02em] text-navy ${a === t.belumAdaUbin ? "text-[20px]" : "text-[28px]"}`}>
                 {a}
                 {b && <span className="font-sans text-[13px] font-medium tracking-normal text-muted">{b}</span>}
               </p>

@@ -5,6 +5,7 @@ import { BadgeCheck, Lightbulb, Scale } from "lucide-react";
 import { PROFIL_YURISDIKSI_ID } from "@sepakat/engine";
 import id from "@/i18n/id.json";
 import { Bidang, IsianAngka, Kabar, Kartu, KepalaHalaman, tombolGaris, tombolUtama } from "@/components/ui/dasar";
+import { TabPengaturan } from "./TabPengaturan";
 import { Detak } from "./Detak";
 import { apiPemasok, GalatApi } from "@/lib/api";
 import { formatTanggal } from "@/lib/format";
@@ -66,7 +67,7 @@ export function PengaturanProduksi() {
   return (
     <div className="grid max-w-[880px] gap-6">
       <KepalaHalaman
-        judul={t.judul}
+        judul={id.app.nav.pengaturan}
         sub={t.sub}
         kanan={
           tahap && !diubah ? (
@@ -81,6 +82,7 @@ export function PengaturanProduksi() {
           ) : null
         }
       />
+      <TabPengaturan aktif="produksi" />
 
       {!tahap ? (
         <p role="status" className="flex items-center gap-2 text-[15px] text-muted"><Detak ukuran={20} berputar />{id.app.pesanan.memuat}</p>
