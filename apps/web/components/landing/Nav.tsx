@@ -30,29 +30,31 @@ export function Nav() {
         tergulir ? "border-b border-line bg-surface/90 shadow-[0_1px_0_rgb(26_30_41/0.02)] backdrop-blur-md" : "border-b border-transparent"
       }`}
     >
-      <nav aria-label={t.label} className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-6 px-4 md:px-6 lg:px-8">
-        <Link href="/" aria-label={t.beranda} className="rounded-lg">
-          <Merek />
+      <nav aria-label={t.label} className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-3 px-4 sm:gap-6 md:px-6 lg:px-8">
+        <Link href="/" aria-label={t.beranda} className="shrink-0 rounded-lg">
+          <Merek ringkasHp />
         </Link>
-        <ul className="hidden items-center gap-1 md:flex">
+        <ul className="hidden items-center gap-1 lg:flex">
           {TAUTAN.map((l) => (
             <li key={l.href}>
-              <a href={l.href} className="rounded-lg px-3 py-2 text-[15px] font-medium text-muted transition-colors hover:text-foreground">
+              <a href={l.href} className="whitespace-nowrap rounded-lg px-3 py-2 text-[15px] font-medium text-muted transition-colors hover:text-foreground">
                 {l.label}
               </a>
             </li>
           ))}
         </ul>
-        <div className="flex items-center gap-2">
-        <a href="/masuk" className="rounded-lg px-3 py-2 text-[15px] font-semibold text-muted transition-colors hover:text-foreground">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+        <a href="/masuk" className="whitespace-nowrap rounded-lg px-2.5 py-2 sm:px-3 text-[15px] font-semibold text-muted transition-colors hover:text-foreground">
           {t.masuk}
         </a>
         <a
           href="/daftar"
-          className="group inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-[15px] font-semibold text-primary-fg transition-colors hover:bg-primary-hover"
+          className="group inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-xl bg-primary px-3.5 text-[15px] sm:px-4 font-semibold text-primary-fg transition-colors hover:bg-primary-hover"
         >
-          {t.cta}
-          <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
+          {/* HP: label pendek agar tombol tidak terlipat dua baris. */}
+          <span className="sm:hidden">{t.ctaPendek}</span>
+          <span className="hidden sm:inline">{t.cta}</span>
+          <ArrowRight className="hidden size-4 transition-transform sm:block duration-200 group-hover:translate-x-0.5" aria-hidden />
         </a>
         </div>
       </nav>

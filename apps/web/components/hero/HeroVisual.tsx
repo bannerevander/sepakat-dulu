@@ -167,9 +167,12 @@ export function HeroVisual() {
       ref={wadah}
       onPointerMove={gerak}
       onPointerLeave={keluar}
-      className="hero-visual relative mx-auto aspect-square w-full max-w-[620px]"
+      className="hero-visual relative mx-auto w-full max-w-[620px] sm:aspect-square"
     >
       <p className="sr-only">{t.deskripsiVisual}</p>
+
+      {/* HP: adegan dibatasi dan kartu cerita diletakkan di bawahnya (tidak menumpuk). sm+: kartu melayang di atas adegan. */}
+      <div className="relative mx-auto aspect-square w-full max-w-[340px] sm:absolute sm:inset-0 sm:max-w-none">
 
       {/* lantai lembut di bawah objek */}
       {!mode3d && (
@@ -194,8 +197,21 @@ export function HeroVisual() {
         />
       )}
 
+      {!rm && (
+        <button
+          type="button"
+          onClick={() => setJeda((j) => !j)}
+          aria-pressed={jeda}
+          aria-label={jeda ? t.putar : t.jeda}
+          className="absolute right-0 top-[4%] grid size-11 place-items-center rounded-full border border-line bg-surface/90 text-muted shadow-sm transition-colors hover:text-foreground sm:right-[2%] sm:top-[22%]"
+        >
+          {jeda ? <Play className="size-4" aria-hidden /> : <Pause className="size-4" aria-hidden />}
+        </button>
+      )}
+      </div>
+
       {/* Kartu cerita: mengikuti fase adegan, bergeser sedikit mengikuti kursor */}
-      <div aria-hidden className={`kartu-parallax pointer-events-none absolute w-[min(270px,64%)] sm:w-[min(270px,48%)] [--dx:16px] [--dy:12px] left-0 top-[2%] ${mode3d ? "sm:left-[-3%] sm:top-[4%]" : "sm:left-[-2%] sm:top-[60%]"}`}>
+      <div aria-hidden className={`kartu-parallax pointer-events-none relative mx-auto mt-1 w-full max-w-[340px] sm:absolute sm:mx-0 sm:mt-0 sm:w-[min(270px,48%)] [--dx:16px] [--dy:12px] sm:left-0 sm:top-[2%] ${mode3d ? "sm:left-[-3%] sm:top-[4%]" : "sm:left-[-2%] sm:top-[60%]"}`}>
         <div className="anim-naik rounded-[18px] border border-line bg-surface/95 p-3.5 shadow-[var(--shadow-float)] [animation-delay:450ms]">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-foreground">
@@ -217,7 +233,7 @@ export function HeroVisual() {
         </div>
       </div>
 
-      <div aria-hidden className="kartu-parallax pointer-events-none absolute right-[0%] top-[9%] [--dx:-22px] [--dy:-14px]">
+      <div aria-hidden className="kartu-parallax pointer-events-none absolute right-[0%] top-[9%] hidden sm:block [--dx:-22px] [--dy:-14px]">
         <div className="anim-naik flex items-center gap-2 rounded-full border border-line bg-surface/95 py-1.5 pl-2 pr-3 text-[12px] font-semibold shadow-[var(--shadow-float)] [animation-delay:650ms]">
           <ShieldCheck className="size-4 text-aman-icon" aria-hidden />
           <span className="text-muted">{t.kartuLain}</span>
@@ -227,7 +243,7 @@ export function HeroVisual() {
 
       <div
         aria-hidden
-        className={`kartu-parallax pointer-events-none absolute w-[min(240px,50%)] sm:w-[min(240px,42%)] transition-[opacity,translate] bottom-[-7%] right-[4%] ${mode3d ? "" : "sm:bottom-[4%] sm:right-[-2%]"} duration-500 ease-[var(--ease-emphasized)] [--dx:-12px] [--dy:10px] ${
+        className={`kartu-parallax pointer-events-none absolute hidden w-[min(240px,42%)] sm:block transition-[opacity,translate] bottom-[-7%] right-[4%] ${mode3d ? "" : "sm:bottom-[4%] sm:right-[-2%]"} duration-500 ease-[var(--ease-emphasized)] [--dx:-12px] [--dy:10px] ${
           sudahKunci ? "opacity-100" : "translate-y-3 opacity-0"
         }`}
       >
@@ -249,17 +265,6 @@ export function HeroVisual() {
         </div>
       </div>
 
-      {!rm && (
-        <button
-          type="button"
-          onClick={() => setJeda((j) => !j)}
-          aria-pressed={jeda}
-          aria-label={jeda ? t.putar : t.jeda}
-          className="absolute right-[2%] top-[22%] grid size-11 place-items-center rounded-full border border-line bg-surface/90 text-muted shadow-sm transition-colors hover:text-foreground"
-        >
-          {jeda ? <Play className="size-4" aria-hidden /> : <Pause className="size-4" aria-hidden />}
-        </button>
-      )}
     </div>
   );
 }
