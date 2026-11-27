@@ -13,7 +13,7 @@ import { bacaUsaha, buatWorkspace } from "./usaha";
 const laju = new LajuDb();
 const skema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
-  sandi: z.string().min(8).max(128),
+  sandi: z.string().min(6).max(128),
 });
 
 async function ambilLaju(req: NextRequest) {

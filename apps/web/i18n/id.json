@@ -978,7 +978,7 @@
       "daftarSub": "Gratis. Cukup email dan kata sandi.",
       "email": "Email",
       "sandi": "Kata sandi",
-      "sandiBantu": "Minimal 8 karakter.",
+      "sandiBantu": "Minimal 6 karakter.",
       "masuk": "Masuk",
       "daftar": "Daftar",
       "memproses": "Sebentar…",
@@ -989,7 +989,7 @@
       "keluar": "Keluar",
       "masukSebagai": "Akun",
       "galat": {
-        "INPUT_TIDAK_VALID": "Periksa lagi: email harus benar dan kata sandi minimal 8 karakter.",
+        "INPUT_TIDAK_VALID": "Periksa lagi: email harus benar dan kata sandi minimal 6 karakter.",
         "EMAIL_TERPAKAI": "Email ini sudah terdaftar. Silakan masuk.",
         "MASUK_GAGAL": "Email atau kata sandi salah.",
         "TERLALU_SERING": "Terlalu banyak percobaan. Tunggu 1 menit lalu coba lagi.",
