@@ -53,6 +53,7 @@ export async function fotoPublik(slug: string) {
   const [f] = await db()<{ mime: string; data: Buffer; versi: number }[]>`
     select f.mime, f.data, f.versi from public.foto_usaha f
     join public.profil_publik p on p.workspace_id = f.workspace_id
-    where p.slug = ${slug} and p.tampil`;
+    join public.workspaces w on w.id = f.workspace_id
+    where p.slug = ${slug} and p.tampil and w.sesi_demo_id is null`;
   return f ?? null;
 }

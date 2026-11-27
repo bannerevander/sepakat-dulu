@@ -7,14 +7,16 @@ import { cariTerbatas, mintaTerbatas, pasangTerbatas } from "./layanan";
 import { identitasIp, LajuMemori } from "./batas-laju";
 import { BENGKEL_UJI } from "./fixture-bengkel";
 
-const simpanTerbuka = vi.fn(async () => {});
+const simpanTerbuka = vi.fn(async (...args: unknown[]) => void args);
 vi.mock("server-only", () => ({}));
 vi.mock("@/server/data/pencarian-bengkel", () => ({ bacaBengkel: async () => BENGKEL_UJI }));
 vi.mock("@/server/data/profil-publik", () => ({
   profil: async (slug: string) => {
     if (slug === "bengkel-akun-uji") return { ...BENGKEL_UJI[0], slug, contoh: false };
     if (slug === "bengkel-akun-b") return { ...BENGKEL_UJI[1], slug, contoh: false };
-    return BENGKEL_UJI.find((b) => b.slug === slug) ?? null;
+    // Fixture bengkel biasa; "konveksi-medan-a" diperlakukan sebagai bengkel contoh (seed) untuk uji D-18.
+    const b = BENGKEL_UJI.find((x) => x.slug === slug);
+    return b ? { ...b, contoh: slug === "konveksi-medan-a" } : null;
   },
 }));
 vi.mock("@/server/data/permintaan-masuk", () => ({
