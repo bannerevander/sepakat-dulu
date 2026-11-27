@@ -4,9 +4,11 @@ import { daftar } from "./akun";
 test("akun percobaan juri: uji → bagikan tautan bertoken → pembeli memilih → kunci → Bukti Sepakat", async ({ page }) => {
   await daftar(page, { contoh: true });
   await page.goto("/beranda");
-  await expect(page.getByRole("button", { name: /Panduan/ })).toBeVisible();
+  // Akun percobaan tampil seperti akun biasa: tanpa label atau panduan khusus.
+  await expect(page.getByRole("button", { name: /Panduan/ })).toHaveCount(0);
+  await expect(page.getByText("Akun percobaan")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Kotak Masuk" })).toBeVisible();
-  await page.getByRole("link", { name: "Buka pesanan 500 tas" }).click();
+  await page.getByRole("link", { name: /Panitia Pameran UMKM/ }).first().click();
   await page.getByRole("button", { name: "Uji Hari Apes" }).click();
   await expect(page.getByText("Tepat kalau lancar, meleset kalau ada 1 hari apes.")).toBeVisible();
   await expect(page.getByText("Geser 40 tas ke tenggat 2")).toBeVisible();
@@ -70,7 +72,7 @@ test("halaman depan: judul, CTA daftar tanpa demo, dan simulasi", async ({ page 
 test("chat pembeli ↔ UMKM dengan penanda pesan baru di Kotak Masuk dan tautan pembeli (D-22)", async ({ page, browser }, info) => {
   await daftar(page, { contoh: true });
   await page.goto("/beranda");
-  await page.getByRole("link", { name: "Buka pesanan 500 tas" }).click();
+  await page.getByRole("link", { name: /Panitia Pameran UMKM/ }).first().click();
   await page.getByRole("button", { name: "Uji Hari Apes" }).click();
   await page.getByRole("button", { name: "Bagikan ke pembeli" }).click();
   const tautan = await page.getByRole("dialog").getByRole("link", { name: /Buka sebagai pembeli/ }).getAttribute("href");

@@ -111,14 +111,14 @@ export function ProfilPublikSaya() {
   };
 
   return (
-    <div className="mx-auto grid max-w-[640px] gap-6">
+    <div className="grid max-w-[880px] gap-6">
       <KepalaHalaman judul={t.judul} sub={t.sub} />
       <Kartu className="grid gap-4">
         <div className="grid gap-1">
           <p className="text-[15px] font-semibold">{t.foto}</p>
           <p id="p-foto-bantu" className="text-[13px] text-muted">{t.fotoBantu}</p>
         </div>
-        <div className="overflow-hidden rounded-[var(--radius-md)] border border-line">
+        <div className="max-w-[480px] overflow-hidden rounded-[var(--radius-md)] border border-line">
           {pratinjau ? (
             // eslint-disable-next-line @next/next/no-img-element -- pratinjau lokal (blob:) sebelum muat ulang.
             <img src={pratinjau} alt={t.fotoAlt.replace("{nama}", nama)} className="aspect-[4/3] w-full object-cover" />
