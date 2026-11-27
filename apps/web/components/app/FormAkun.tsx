@@ -56,7 +56,7 @@ export function FormAkun({ mode }: { mode: "masuk" | "daftar" }) {
               name="sandi"
               type="password"
               autoComplete={daftar ? "new-password" : "current-password"}
-              minLength={8}
+              minLength={6}
               maxLength={128}
               required
               className={isian}
