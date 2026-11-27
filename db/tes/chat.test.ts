@@ -8,6 +8,7 @@ import { salinContoh } from "../../apps/web/server/akun/contoh";
 import { COOKIE_AKUN, nilaiCookieAkun } from "../../apps/web/server/akun/sesi";
 import { bacaKotakMasuk } from "../../apps/web/server/data/kotak-masuk";
 import { cabut, terbitkan } from "../../apps/web/server/pembeli/layanan";
+import { akunPembeli } from "./pembeli-uji";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/server/db", () => ({ db: () => sql }));
@@ -19,7 +20,9 @@ beforeAll(async () => {
   if (!["127.0.0.1", "[::1]", "localhost"].includes(url.hostname)) throw new Error("TEST_DATABASE_URL harus lokal");
   vi.stubEnv("RATE_LIMIT_SECRET", randomBytes(32).toString("hex"));
   sql = postgres(url.href, { prepare: false, max: 6 });
+  cookiePembeli = (await akunPembeli(sql)).cookie;
 });
+let cookiePembeli = "";
 
 afterAll(async () => {
   if (!sql) return;
@@ -53,9 +56,10 @@ async function hasil(r: Response) {
   return { status: r.status, isi: (await r.json()) as { pesan?: { dari: string; isi: string }[]; belumDibaca?: number; kode?: string } };
 }
 const pembeliGet = (token: string, tandai = false) =>
-  chatPembeliGet(new NextRequest(`https://localhost/api/b/${token}/chat${tandai ? "?tandai=1" : ""}`), ctxToken(token)).then(hasil);
+  chatPembeliGet(new NextRequest(`https://localhost/api/b/${token}/chat${tandai ? "?tandai=1" : ""}`, { headers: { cookie: cookiePembeli } }), ctxToken(token)).then(hasil);
+// D-26: mengirim chat wajib akun pembeli (satu akun pembeli untuk semua penawaran di berkas ini).
 const pembeliKirim = (token: string, isi: unknown) =>
-  chatPembeliPost(new NextRequest(`https://localhost/api/b/${token}/chat`, json(isi)), ctxToken(token)).then(hasil);
+  chatPembeliPost(new NextRequest(`https://localhost/api/b/${token}/chat`, { ...json(isi), headers: { "content-type": "application/json", cookie: cookiePembeli } }), ctxToken(token)).then(hasil);
 const pemasokGet = (id: string, cookie: string | null, tandai = false) =>
   chatPemasokGet(new NextRequest(`https://localhost/api/penawaran/${id}/chat${tandai ? "?tandai=1" : ""}`, { headers: cookie ? { cookie } : {} }), ctxId(id)).then(hasil);
 const pemasokKirim = (id: string, cookie: string | null, isi: unknown) =>

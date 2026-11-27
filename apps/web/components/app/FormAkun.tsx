@@ -2,21 +2,29 @@
 
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
-
-// true hanya setelah hidrasi; sebelum itu tombol nonaktif agar formulir tidak terkirim tanpa JavaScript.
-const langganKosong = () => () => {};
+import { Eye, EyeOff, ShoppingBag, Store } from "lucide-react";
 import id from "@/i18n/id.json";
 import { Merek } from "@/components/landing/Merek";
 import { Bidang, isian, tombolUtama } from "@/components/ui/dasar";
+import { tujuanAman } from "@/lib/ke";
 
+// true hanya setelah hidrasi; sebelum itu tombol nonaktif agar formulir tidak terkirim tanpa JavaScript.
+const langganKosong = () => () => {};
 const t = id.app.akun;
+type Jenis = "umkm" | "pembeli";
 
-/** Masuk / Daftar dengan email + kata sandi (D-16). */
+/** Masuk / Daftar dengan email + kata sandi (D-16); daftar memilih jenis akun UMKM atau pembeli (D-26). */
 export function FormAkun({ mode }: { mode: "masuk" | "daftar" }) {
   const [galat, setGalat] = useState("");
   const [sibuk, setSibuk] = useState(false);
+  const [lihat, setLihat] = useState(false);
   const siap = useSyncExternalStore(langganKosong, () => true, () => false);
+  const q = useSyncExternalStore(langganKosong, () => window.location.search, () => "");
+  const params = new URLSearchParams(q);
+  const [jenisPilih, setJenis] = useState<Jenis | null>(null);
+  const jenis: Jenis = jenisPilih ?? (params.get("sebagai") === "pembeli" ? "pembeli" : "umkm");
   const daftar = mode === "daftar";
+  const tautanLain = (dasar: string) => (q ? `${dasar}${q}` : dasar);
 
   async function kirim(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -26,20 +34,13 @@ export function FormAkun({ mode }: { mode: "masuk" | "daftar" }) {
     const r = await fetch(`/api/akun/${mode}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: f.get("email"), sandi: f.get("sandi") }),
+      body: JSON.stringify({ email: f.get("email"), sandi: f.get("sandi"), ...(daftar ? { jenis } : {}) }),
     }).catch(() => null);
     if (r?.ok) {
-      // ?ke= hanya jalur internal. Tolak karakter kontrol dan "\" (peramban membuang tab/newline sehingga "/\t/x"
-      // menjadi "//x"), lalu pastikan hasil urai tetap di origin sendiri.
-      const ke = new URLSearchParams(window.location.search).get("ke") ?? "";
-      let tujuan = daftar ? "/mulai" : "/beranda";
-      // "//x" (protocol-relative) ditolak; URL cacat tidak boleh membuat tombol macet (R04-10).
-      if (!daftar && ke.startsWith("/") && !ke.startsWith("//") && !/[\u0000-\u001f\u007f\\]/.test(ke)) {
-        try {
-          const u = new URL(ke, window.location.origin);
-          if (u.origin === window.location.origin) tujuan = u.pathname + u.search + u.hash;
-        } catch {}
-      }
+      const j = ((await r.json().catch(() => null)) as { jenis?: Jenis; siap?: boolean } | null) ?? {};
+      const ke = tujuanAman(params.get("ke") ?? "", window.location.origin);
+      // UMKM baru menyiapkan usaha dulu; pembeli kembali ke halaman asal (mis. profil bengkel) atau Pesanan saya.
+      const tujuan = j.jenis === "pembeli" ? (ke ?? "/saya") : daftar && !j.siap ? "/mulai" : (ke ?? "/beranda");
       // Muat ulang penuh agar data akun sebelumnya di memori browser hilang.
       return window.location.assign(tujuan);
     }
@@ -50,7 +51,7 @@ export function FormAkun({ mode }: { mode: "masuk" | "daftar" }) {
 
   return (
     <main className="grid min-h-dvh place-items-center bg-background px-4 py-10">
-      <div className="grid w-full max-w-[420px] gap-6">
+      <div className="grid w-full max-w-[440px] gap-6">
         <Link href="/" aria-label={id.app.strip.keBeranda} className="justify-self-center rounded-lg">
           <Merek />
         </Link>
@@ -60,22 +61,56 @@ export function FormAkun({ mode }: { mode: "masuk" | "daftar" }) {
             <h1 className="text-[22px] font-bold">{daftar ? t.daftarJudul : t.masukJudul}</h1>
             <p className="mt-1 text-[14px] text-muted">{daftar ? t.daftarSub : t.masukSub}</p>
           </div>
+          {daftar && (
+            <fieldset className="grid gap-2">
+              <legend className="mb-2 text-[15px] font-semibold">{t.jenisLabel}</legend>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {([["umkm", Store, t.jenisUmkm, t.jenisUmkmKet], ["pembeli", ShoppingBag, t.jenisPembeli, t.jenisPembeliKet]] as const).map(([k, Ikon, judul, ket]) => (
+                  <label
+                    key={k}
+                    className={`flex cursor-pointer gap-3 rounded-xl border p-3 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary ${jenis === k ? "border-primary bg-tint ring-1 ring-primary" : "border-line-strong bg-surface hover:bg-background"}`}
+                  >
+                    <input type="radio" name="jenis" value={k} checked={jenis === k} onChange={() => setJenis(k)} className="sr-only" />
+                    <Ikon className={`mt-0.5 size-5 shrink-0 ${jenis === k ? "text-primary" : "text-muted"}`} aria-hidden />
+                    <span>
+                      <span className="block text-[15px] font-bold">{judul}</span>
+                      <span className="block text-[13px] text-muted">{ket}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
           <Bidang label={t.email} htmlFor="a-email">
             <input id="a-email" name="email" type="email" autoComplete="email" required className={isian} aria-invalid={!!galat} aria-describedby={galat ? "a-galat" : undefined} />
           </Bidang>
           <Bidang label={t.sandi} htmlFor="a-sandi" bantu={daftar ? t.sandiBantu : undefined}>
-            <input
-              id="a-sandi"
-              name="sandi"
-              type="password"
-              autoComplete={daftar ? "new-password" : "current-password"}
-              minLength={6}
-              maxLength={128}
-              required
-              className={isian}
-              aria-invalid={!!galat}
-              aria-describedby={[daftar && "a-sandi-bantu", galat && "a-galat"].filter(Boolean).join(" ") || undefined}
-            />
+            <div className="relative">
+              <input
+                id="a-sandi"
+                name="sandi"
+                type={lihat ? "text" : "password"}
+                autoComplete={daftar ? "new-password" : "current-password"}
+                minLength={6}
+                maxLength={128}
+                required
+                spellCheck={false}
+                autoCapitalize="none"
+                className={`${isian} pr-12`}
+                aria-invalid={!!galat}
+                aria-describedby={[daftar && "a-sandi-bantu", galat && "a-galat"].filter(Boolean).join(" ") || undefined}
+              />
+              <button
+                type="button"
+                onClick={() => setLihat((v) => !v)}
+                aria-pressed={lihat}
+                aria-label={t.lihatSandi}
+                aria-controls="a-sandi"
+                className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-[var(--radius-md)] text-muted hover:text-foreground"
+              >
+                {lihat ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
+              </button>
+            </div>
           </Bidang>
           <p id="a-galat" role="alert" className="text-[14px] font-semibold text-kurang empty:hidden">{galat}</p>
           <button type="submit" disabled={sibuk || !siap} className={tombolUtama}>
@@ -83,7 +118,7 @@ export function FormAkun({ mode }: { mode: "masuk" | "daftar" }) {
           </button>
           <p className="text-center text-[14px] text-muted">
             {daftar ? t.sudahPunya : t.belumPunya}{" "}
-            <Link href={daftar ? "/masuk" : "/daftar"} className="font-semibold text-primary underline-offset-2 hover:underline">
+            <Link href={tautanLain(daftar ? "/masuk" : "/daftar")} className="font-semibold text-primary underline-offset-2 hover:underline">
               {daftar ? t.keMasuk : t.keDaftar}
             </Link>
           </p>

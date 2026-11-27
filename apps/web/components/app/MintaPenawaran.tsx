@@ -8,6 +8,8 @@ import id from "@/i18n/id.json";
 import { Bidang, isian, tombolGaris, tombolUtama } from "@/components/ui/dasar";
 import { Detak } from "./Detak";
 import { kirimPermintaan, pasangPermintaan } from "@/app/cari/aksi";
+import { useAkun } from "@/lib/akun";
+import { PerluMasukPembeli } from "./PerluMasukPembeli";
 import { hariCari, HARI_PILIHAN, KOTA, type Produk } from "@/lib/cari/umum";
 import { formatTanggal } from "@/lib/format";
 
@@ -36,13 +38,18 @@ export function MintaPenawaran({ slug, nama, produk: daftarProduk, papan = false
   const [terkirim, setTerkirim] = useState(false);
   const [jalan, mulai] = useTransition();
   const judul = useRef<HTMLHeadingElement>(null);
+  const akun = useAkun();
 
   const kirim = () =>
     mulai(async () => {
       try {
         const isi = { produk, jumlah: Number(jumlah), hari, label, kontak, catatan, situs };
         const r = papan ? await pasangPermintaan({ ...isi, kota }) : await kirimPermintaan(slug, isi);
-        if (!r.ok) return setGalat("kode" in r ? [t.galat.TERLALU_SERING] : r.galat.map((g) => t.galat[g]));
+        if (!r.ok) {
+          if ("kode" in r && r.kode === "KHUSUS_PEMBELI") return setGalat([id.app.perluMasuk.umkm]);
+          if ("kode" in r && r.kode !== "TERLALU_SERING") return setGalat([id.app.perluMasuk.masukDulu]);
+          return setGalat("kode" in r ? [t.galat.TERLALU_SERING] : r.galat.map((g) => t.galat[g]));
+        }
         setGalat([]);
         setTerkirim(true);
         requestAnimationFrame(() => judul.current?.focus());
@@ -60,6 +67,7 @@ export function MintaPenawaran({ slug, nama, produk: daftarProduk, papan = false
         </h2>
         <p className="text-[15px]">{papan ? tp.terkirimIsi : t.terkirimIsi.replace("{b}", nama)}</p>
         <div className="flex flex-wrap gap-2">
+          <Link href="/saya" className={`${tombolUtama} h-11 text-[15px]`}>{id.app.saya.lihat}</Link>
           <Link href="/cari" className={`${tombolGaris} h-11 text-[15px]`}>
             <ArrowLeft className="size-4" aria-hidden />
             {t.cariLagi}
@@ -68,6 +76,9 @@ export function MintaPenawaran({ slug, nama, produk: daftarProduk, papan = false
       </div>
     );
   }
+
+  // D-26: berinteraksi dengan UMKM wajib akun pembeli.
+  if (akun.status !== "pembeli") return <PerluMasukPembeli akun={akun} />;
 
   return (
     <form

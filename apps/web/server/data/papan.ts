@@ -14,10 +14,10 @@ const MAKS_TANGGAPAN_HARIAN = 20;
 type PermintaanSah = Extract<ReturnType<typeof periksaPermintaan>, { jenis: "sah" }>["nilai"];
 
 // D-20: papan permintaan terbuka. Pembeli tanpa akun; nomor WA tidak pernah dikirim ke daftar papan.
-export async function simpanPermintaanTerbuka(r: PermintaanSah) {
+export async function simpanPermintaanTerbuka(r: PermintaanSah, akunPembeli: string | null = null) {
   await db()`
-    insert into public.permintaan_terbuka (keluarga_produk, jumlah, kota, tanggal_wajib, label_pembeli, kontak_whatsapp, catatan)
-    values (${r.produk}, ${r.jumlah}, ${r.kota}, ${hariCari()[r.hari]}::date, ${r.label}, ${r.kontak}, ${r.catatan})`;
+    insert into public.permintaan_terbuka (keluarga_produk, jumlah, kota, tanggal_wajib, label_pembeli, kontak_whatsapp, catatan, akun_pembeli_id)
+    values (${r.produk}, ${r.jumlah}, ${r.kota}, ${hariCari()[r.hari]}::date, ${r.label}, ${r.kontak}, ${r.catatan}, ${akunPembeli})`;
 }
 
 export interface BarisPapan {
@@ -30,6 +30,7 @@ export interface BarisPapan {
   catatan: string;
   dibuatPada: string;
   ditanggapi: boolean;
+  idPermintaanMasuk: string | null;
 }
 
 // Papan bersifat global dan nyata: tenggat dibandingkan dengan tanggal sungguhan di zona workspace,
@@ -38,7 +39,8 @@ export async function bacaPapan(tx: Tx, workspace: string): Promise<{ permintaan
   const permintaan = await tx<BarisPapan[]>`
     select r.id, r.keluarga_produk as produk, r.jumlah, r.kota, to_char(r.tanggal_wajib, 'YYYY-MM-DD') as "tanggalWajib",
       r.label_pembeli as label, r.catatan, r.dibuat_pada as "dibuatPada",
-      exists (select 1 from public.tanggapan_terbuka t where t.permintaan_id = r.id and t.workspace_id = w.id) as ditanggapi
+      exists (select 1 from public.tanggapan_terbuka t where t.permintaan_id = r.id and t.workspace_id = w.id) as ditanggapi,
+      (select t.permintaan_masuk_id from public.tanggapan_terbuka t where t.permintaan_id = r.id and t.workspace_id = w.id) as "idPermintaanMasuk"
     from public.permintaan_terbuka r
     cross join public.workspaces w
     where w.id = ${workspace}
@@ -63,8 +65,8 @@ export async function tanggapi(tx: Tx, workspace: string, { idPermintaan }: z.in
   if (r.n >= MAKS_PENANGGAP) throw new Galat("PERMINTAAN_PENUH", 409);
   if (!(await laju.ambil("tanggapi/" + workspace, MAKS_TANGGAPAN_HARIAN, 24 * 3600_000))) throw new Galat("TERLALU_SERING", 429);
   const [baru] = await tx<{ id: string }[]>`
-    insert into public.permintaan_masuk (workspace_id, keluarga_produk, jumlah, tanggal_wajib, label_pembeli, kontak_whatsapp, catatan)
-    select w.id, r.keluarga_produk, r.jumlah, r.tanggal_wajib, r.label_pembeli, r.kontak_whatsapp, nullif(r.catatan, '')
+    insert into public.permintaan_masuk (workspace_id, keluarga_produk, jumlah, tanggal_wajib, label_pembeli, kontak_whatsapp, catatan, akun_pembeli_id)
+    select w.id, r.keluarga_produk, r.jumlah, r.tanggal_wajib, r.label_pembeli, r.kontak_whatsapp, nullif(r.catatan, ''), r.akun_pembeli_id
     from public.permintaan_terbuka r cross join public.workspaces w
     where r.id = ${idPermintaan} and w.id = ${workspace}
       and r.tanggal_wajib >= (clock_timestamp() at time zone w.zona_waktu)::date

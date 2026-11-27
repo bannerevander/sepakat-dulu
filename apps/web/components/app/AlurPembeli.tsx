@@ -10,6 +10,8 @@ import { IsianAngka, tombolGaris, tombolUtama } from "@/components/ui/dasar";
 import { Detak } from "./Detak";
 import { TautanTidakBerlaku } from "./HalamanTunggal";
 import { ChatPenawaran } from "./ChatPenawaran";
+import { PerluMasukPembeli } from "./PerluMasukPembeli";
+import { useAkun } from "@/lib/akun";
 import type { GalatPenawaran, OpsiPembeli, RingkasanPembeli, SlotTenggat, TabelPembeli } from "@/server/kontrak";
 import { formatAngka, formatRupiah, formatTanggal } from "@/lib/format";
 
@@ -80,6 +82,7 @@ function KartuOpsi({ o, satuan, dipilih, pilih, huruf }: { o: OpsiPembeli; satua
 
 export function AlurPembeli({ token }: { token: string }) {
   const dasar = `/api/b/${token}`;
+  const akun = useAkun();
   const [ringkas, setRingkas] = useState<RingkasanPembeli | null>(null);
   const [tidakBerlaku, setTidakBerlaku] = useState(false);
   const [tabel, setTabel] = useState<TabelPembeli | null>(null);
@@ -145,6 +148,10 @@ export function AlurPembeli({ token }: { token: string }) {
 
   const galatKe = (e: unknown) => {
     if (e instanceof GalatApi && e.kode === "TAUTAN_TIDAK_BERLAKU") return setTidakBerlaku(true);
+    // D-26: menjawab penawaran wajib akun pembeli; pesanan milik akun lain ditolak.
+    if (e instanceof GalatApi && e.kode === "MASUK_DIPERLUKAN") return setPesan(id.app.perluMasuk.masukDulu);
+    if (e instanceof GalatApi && e.kode === "KHUSUS_PEMBELI") return setPesan(id.app.perluMasuk.umkm);
+    if (e instanceof GalatApi && e.kode === "TAUTAN_MILIK_AKUN_LAIN") return setPesan(id.app.perluMasuk.milikLain);
     setPesan(e instanceof GalatApi && e.kode === "TERLALU_SERING" ? t.terlaluSering : t.gagal);
   };
 
@@ -232,8 +239,14 @@ export function AlurPembeli({ token }: { token: string }) {
           </p>
         )}
 
+        {ringkas && !["terkunci", "ditolak"].includes(ringkas.status) && (
+          <div className="mb-4">
+            <PerluMasukPembeli akun={akun} />
+          </div>
+        )}
+
         {/* D-22: tanya langsung ke bengkel; penanda pesan baru terlihat di atas. */}
-        {ringkas && (
+        {ringkas && akun.status === "pembeli" && (
           <div className="mb-4">
             <ChatPenawaran url={`${dasar}/chat`} sisi="pembeli" lawan={ringkas.namaUsaha} judul="div" />
           </div>
@@ -402,7 +415,7 @@ export function AlurPembeli({ token }: { token: string }) {
         <div className="fixed inset-x-0 bottom-0 border-t border-line bg-surface/95 backdrop-blur" style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}>
           <div className="mx-auto grid max-w-[520px] gap-1.5 px-4 pt-3">
             {langkah === 1 && (
-              <button type="button" onClick={kirimMinimum} aria-disabled={sibuk} className={tombolUtama}>
+              <button type="button" onClick={kirimMinimum} disabled={akun.status !== "pembeli"} aria-disabled={sibuk} className={tombolUtama}>
                 {sibuk && <Detak ukuran={20} berputar />}
                 {sibuk ? t.mengirim : t.lihat}
               </button>

@@ -17,18 +17,23 @@ import { pasangTerbatas } from "@/server/cari/layanan";
 import { MAKS_FOTO } from "@/server/data/foto";
 import type { DataKotakMasuk } from "@/server/data/kontrak-kotak-masuk";
 import type { BarisPapan } from "@/server/data/papan";
+import { idAkunPembeli } from "./pembeli-uji";
 
 let sql: postgres.Sql;
 const ipHeader = new Headers();
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/server/db", () => ({ db: () => sql }));
+let idPembeli = "";
 vi.mock("next/headers", () => ({
   headers: async () => ipHeader,
+  // D-26: server action minta/pasang wajib akun pembeli; cookie dihitung dengan RATE_LIMIT_SECRET saat itu.
+  cookies: async () => ({ get: () => (idPembeli ? { value: nilaiCookieAkun(idPembeli).nilai } : undefined) }),
 }));
 
-beforeAll(() => {
+beforeAll(async () => {
   sql = postgres(process.env.TEST_DATABASE_URL!, { prepare: false, connect_timeout: 5 });
+  idPembeli = await idAkunPembeli(sql);
 });
 afterEach(() => {
   vi.unstubAllEnvs();
