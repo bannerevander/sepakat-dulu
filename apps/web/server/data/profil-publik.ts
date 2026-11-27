@@ -16,7 +16,8 @@ export interface BarisProfil extends Omit<ProfilPublik, "ditepati" | "sektor" | 
 
 export const kolomProfil = (sql: postgres.Sql) => sql`
   p.slug, p.nama_tampil as nama, p.kota, p.sektor, p.keluarga_produk as produk,
-  p.minimum_pesanan as minimum, p.deskripsi, w.demo as contoh, statistik.tepat, statistik.tempo
+  p.minimum_pesanan as minimum, p.deskripsi, w.demo as contoh,
+  (select f.versi from public.foto_usaha f where f.workspace_id = w.id) as foto, statistik.tepat, statistik.tempo
 `;
 
 // Tenggat pagi berakhir saat hari dimulai. Tenggat sore berakhir sebelum hari berikutnya.
@@ -52,11 +53,11 @@ export const statistikProfil = (
 `;
 
 export function proyeksiProfil(b: BarisProfil): ProfilPublik | null {
-  const { slug, nama, kota, sektor, minimum, deskripsi, contoh, tepat, tempo } = b;
+  const { slug, nama, kota, sektor, minimum, deskripsi, contoh, foto, tepat, tempo } = b;
   if (sektor !== "konveksi" && sektor !== "percetakan") return null;
   const produk = b.produk.filter((p): p is Produk => PRODUK.some((d) => d === p));
   if (!produk.length) return null;
-  return { slug, nama, kota, sektor, produk, minimum, deskripsi, contoh, ditepati: tempo >= 5 ? [tepat, tempo] : null };
+  return { slug, nama, kota, sektor, produk, minimum, deskripsi, contoh, foto, ditepati: tempo >= 5 ? [tepat, tempo] : null };
 }
 
 export async function profil(slug: string): Promise<ProfilPublik | null> {
@@ -84,8 +85,8 @@ export const ubahProfilSaya = z.strictObject({
 export type UbahProfilSaya = z.infer<typeof ubahProfilSaya>;
 
 export async function bacaProfilSaya(tx: Tx, workspace: string) {
-  const [p] = await tx<(UbahProfilSaya & { slug: string })[]>`
-    select p.slug, p.tampil, p.nama_tampil as nama, p.kota, p.keluarga_produk as produk,
+  const [p] = await tx<(UbahProfilSaya & { slug: string; foto: number | null })[]>`
+    select p.slug, p.tampil, (select f.versi from public.foto_usaha f where f.workspace_id = p.workspace_id) as foto, p.nama_tampil as nama, p.kota, p.keluarga_produk as produk,
       p.minimum_pesanan as minimum, p.deskripsi
     from public.profil_publik p where p.workspace_id = ${workspace}`;
   return p ?? null;

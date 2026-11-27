@@ -7,13 +7,15 @@ import { ArrowLeft, CircleCheck, Send } from "lucide-react";
 import id from "@/i18n/id.json";
 import { Bidang, isian, tombolGaris, tombolUtama } from "@/components/ui/dasar";
 import { Detak } from "./Detak";
-import { kirimPermintaan } from "@/app/cari/aksi";
-import { hariCari, HARI_PILIHAN, type Produk } from "@/lib/cari/umum";
+import { kirimPermintaan, pasangPermintaan } from "@/app/cari/aksi";
+import { hariCari, HARI_PILIHAN, KOTA, type Produk } from "@/lib/cari/umum";
 import { formatTanggal } from "@/lib/format";
 
 const t = id.app.bengkel;
+const tp = id.app.papan;
 
-export function MintaPenawaran({ slug, nama, produk: daftarProduk }: { slug: string; nama: string; produk: Produk[] }) {
+/** Minta penawaran ke satu bengkel, atau (papan) pasang permintaan terbuka untuk semua bengkel (D-20). */
+export function MintaPenawaran({ slug, nama, produk: daftarProduk, papan = false }: { slug: string; nama: string; produk: Produk[]; papan?: boolean }) {
   // Terisi dari pencarian (S-21) bila datang dari sana.
   const q = useSearchParams();
   const awalProduk = daftarProduk.find((p) => p === q.get("produk")) ?? daftarProduk[0];
@@ -22,6 +24,7 @@ export function MintaPenawaran({ slug, nama, produk: daftarProduk }: { slug: str
   const [jumlah, setJumlah] = useState(q.get("jumlah") ?? "");
   const [hari, setHari] = useState(awalHari);
   const [label, setLabel] = useState("");
+  const [kota, setKota] = useState(q.get("kota") ?? "");
   const [kontak, setKontak] = useState("");
   const [catatan, setCatatan] = useState("");
   const [situs, setSitus] = useState("");
@@ -33,7 +36,8 @@ export function MintaPenawaran({ slug, nama, produk: daftarProduk }: { slug: str
   const kirim = () =>
     mulai(async () => {
       try {
-        const r = await kirimPermintaan(slug, { produk, jumlah: Number(jumlah), hari, label, kontak, catatan, situs });
+        const isi = { produk, jumlah: Number(jumlah), hari, label, kontak, catatan, situs };
+        const r = papan ? await pasangPermintaan({ ...isi, kota }) : await kirimPermintaan(slug, isi);
         if (!r.ok) return setGalat("kode" in r ? [t.galat.TERLALU_SERING] : r.galat.map((g) => t.galat[g]));
         setGalat([]);
         setTerkirim(true);
@@ -48,9 +52,9 @@ export function MintaPenawaran({ slug, nama, produk: daftarProduk }: { slug: str
       <div role="status" className="anim-ganti grid gap-3 rounded-[var(--radius-lg)] border border-aman-line bg-aman-bg p-5">
         <h2 ref={judul} tabIndex={-1} className="flex items-center gap-2 text-[18px] font-bold text-aman outline-none">
           <CircleCheck className="size-6 text-aman-icon" aria-hidden />
-          {t.terkirimJudul}
+          {papan ? tp.terkirimJudul : t.terkirimJudul}
         </h2>
-        <p className="text-[15px]">{t.terkirimIsi.replace("{b}", nama)}</p>
+        <p className="text-[15px]">{papan ? tp.terkirimIsi : t.terkirimIsi.replace("{b}", nama)}</p>
         <div className="flex flex-wrap gap-2">
           <Link href="/cari" className={`${tombolGaris} h-11 text-[15px]`}>
             <ArrowLeft className="size-4" aria-hidden />
@@ -72,8 +76,8 @@ export function MintaPenawaran({ slug, nama, produk: daftarProduk }: { slug: str
       aria-labelledby="judul-minta"
     >
       <div>
-        <h2 id="judul-minta" className="text-[18px] font-bold">{t.mintaJudul}</h2>
-        <p className="text-[14px] text-muted">{t.mintaSub}</p>
+        <h2 id="judul-minta" className="text-[18px] font-bold">{papan ? tp.pasangJudul : t.mintaJudul}</h2>
+        <p className="text-[14px] text-muted">{papan ? tp.pasangSub : t.mintaSub}</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <Bidang label={id.app.cari.produk} htmlFor="m-produk">
@@ -89,6 +93,14 @@ export function MintaPenawaran({ slug, nama, produk: daftarProduk }: { slug: str
             {HARI_PILIHAN.map((i) => <option key={i} value={i}>{formatTanggal(hariCari()[i])}</option>)}
           </select>
         </Bidang>
+        {papan && (
+          <Bidang label={tp.kota} htmlFor="m-kota">
+            <select id="m-kota" value={kota} onChange={(e) => setKota(e.target.value)} className={isian}>
+              <option value="">{id.app.cari.semuaKota}</option>
+              {KOTA.map((k) => <option key={k} value={k}>{k}</option>)}
+            </select>
+          </Bidang>
+        )}
         <Bidang label={t.label} htmlFor="m-label">
           <input id="m-label" value={label} maxLength={60} onChange={(e) => setLabel(e.target.value)} placeholder={t.labelContoh} className={isian} />
         </Bidang>
@@ -108,7 +120,7 @@ export function MintaPenawaran({ slug, nama, produk: daftarProduk }: { slug: str
       )}
       <button type="submit" aria-disabled={jalan} className={tombolUtama}>
         {jalan ? <Detak ukuran={20} berputar /> : <Send className="size-5" aria-hidden />}
-        {jalan ? t.mengirim : t.kirim}
+        {jalan ? t.mengirim : papan ? tp.kirim : t.kirim}
       </button>
     </form>
   );

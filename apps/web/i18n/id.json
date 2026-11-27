@@ -275,7 +275,8 @@
       "mulai": "Siapkan usaha baru",
       "catat": "Catat pesanan",
       "cari": "Cari bengkel",
-      "profil": "Profil publik"
+      "profil": "Profil publik",
+      "papan": "Papan permintaan"
     },
     "kotak": {
       "judul": "Kotak Masuk",
@@ -905,7 +906,8 @@
       },
       "contohLabel": "Contoh",
       "lihatContoh": "Lihat profil",
-      "contohTidakMenerima": "Ini bengkel contoh [Data simulasi] untuk memperlihatkan cara kerja pencarian. Bengkel contoh tidak menerima permintaan penawaran."
+      "contohTidakMenerima": "Ini bengkel contoh [Data simulasi] untuk memperlihatkan cara kerja pencarian. Bengkel contoh tidak menerima permintaan penawaran.",
+      "ilustrasi": "Ilustrasi sektor {s}"
     },
     "produk": {
       "tas": "Tas kanvas",
@@ -969,7 +971,17 @@
       "simpan": "Simpan profil",
       "tersimpan": "Profil disimpan.",
       "galatSimpan": "Profil belum tersimpan. Periksa isian lalu coba lagi.",
-      "belumSimpan": "Simpan profil dulu untuk mendapat alamat profil publik."
+      "belumSimpan": "Simpan profil dulu untuk mendapat alamat profil publik.",
+      "foto": "Foto usaha",
+      "fotoBantu": "Tampil di kartu Cari bengkel. Foto tempat produksi atau contoh hasil kerja. Diperkecil otomatis sebelum diunggah.",
+      "pilihFoto": "Pilih foto",
+      "gantiFoto": "Ganti foto",
+      "hapusFoto": "Hapus foto",
+      "fotoTersimpan": "Foto disimpan.",
+      "fotoTerhapus": "Foto dihapus.",
+      "fotoGagal": "Foto belum tersimpan. Pakai JPG, PNG, atau WebP lalu coba lagi.",
+      "fotoAlt": "Foto usaha {nama}",
+      "fotoKosong": "Belum ada foto. Kartu memakai ilustrasi sektor."
     },
     "akun": {
       "masukJudul": "Masuk ke usaha Anda",
@@ -998,6 +1010,30 @@
       "keCari": "Anda pembeli? Cari bengkel yang sanggup",
       "contoh": "Akun percobaan · data contoh",
       "memuat": "Memuat…"
+    },
+    "papan": {
+      "nav": "Papan permintaan",
+      "judul": "Papan permintaan",
+      "sub": "Kebutuhan yang dipasang pembeli. Tanggapi yang sanggup Anda kerjakan; permintaan lalu masuk ke Kotak Masuk beserta nomor WhatsApp pembeli.",
+      "kosong": "Belum ada permintaan terbuka yang tenggatnya masih berlaku.",
+      "semuaProduk": "Semua produk",
+      "wajib": "Wajib ada {t}",
+      "tanggapi": "Tanggapi",
+      "ditanggapi": "Sudah ditanggapi",
+      "catatUji": "Catat dan uji",
+      "privasi": "Nomor WhatsApp pembeli hanya terlihat oleh bengkel yang menanggapi.",
+      "gagal": "Belum bisa memuat papan. Coba lagi.",
+      "tanggapGagal": "Tanggapan belum tersimpan. Coba lagi.",
+      "lainnya": "Kebutuhan terbuka dari pembeli; tanggapi yang sanggup Anda kerjakan.",
+      "ajakJudul": "Belum menemukan yang cocok?",
+      "ajakIsi": "Pasang kebutuhan Anda di papan permintaan. Bengkel yang sanggup akan menghubungi Anda lewat WhatsApp.",
+      "ajakTombol": "Pasang permintaan",
+      "pasangJudul": "Pasang permintaan terbuka",
+      "pasangSub": "Terlihat oleh bengkel terdaftar tanpa nomor WhatsApp Anda. Nomor hanya dibagikan ke bengkel yang menanggapi.",
+      "kota": "Kota pengiriman",
+      "kirim": "Pasang permintaan",
+      "terkirimJudul": "Permintaan terpasang",
+      "terkirimIsi": "Bengkel yang sanggup akan menghubungi Anda lewat WhatsApp. Permintaan tampil sampai tanggal wajib ada."
     }
   }
 }

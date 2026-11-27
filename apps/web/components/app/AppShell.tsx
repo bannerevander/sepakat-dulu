@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
-import { BarChart3, CalendarDays, ClipboardList, Ellipsis, FlaskConical, Handshake, House, LogOut, Package, PackagePlus, Settings } from "lucide-react";
+import { BarChart3, CalendarDays, ClipboardList, Ellipsis, FlaskConical, Handshake, House, LogOut, Megaphone, Package, PackagePlus, Settings } from "lucide-react";
 import id from "@/i18n/id.json";
 import { Merek } from "@/components/landing/Merek";
 import { ubahDemo, useDemo } from "@/lib/demo/state";
@@ -65,16 +65,17 @@ const SEMUA = {
   kapasitas: { href: "/kapasitas", label: t.nav.kapasitas, ikon: CalendarDays },
   lapor: { href: "/lapor", label: t.nav.lapor, ikon: ClipboardList },
   dasbor: { href: "/dasbor", label: t.nav.dasbor, ikon: BarChart3 },
+  papan: { href: "/papan", label: t.nav.papan, ikon: Megaphone },
   mitra: { href: "/mitra", label: t.nav.mitra, ikon: Handshake },
   pengaturan: { href: "/pengaturan/produksi", label: t.nav.pengaturan, ikon: Settings },
   lainnya: { href: "/lainnya", label: t.nav.lainnya, ikon: Ellipsis },
 };
-const SIDEBAR = [SEMUA.beranda, SEMUA.pesanan, SEMUA.kapasitas, SEMUA.lapor, SEMUA.dasbor, SEMUA.mitra, SEMUA.pengaturan];
+const SIDEBAR = [SEMUA.beranda, SEMUA.pesanan, SEMUA.papan, SEMUA.kapasitas, SEMUA.lapor, SEMUA.dasbor, SEMUA.mitra, SEMUA.pengaturan];
 const TAB = {
   pemilik: [SEMUA.beranda, SEMUA.pesanan, SEMUA.kapasitas, SEMUA.lainnya],
   kepala: [SEMUA.beranda, SEMUA.kapasitas, { ...SEMUA.lapor, label: t.nav.laporPendek }, SEMUA.lainnya],
 };
-const LAINNYA = ["/lainnya", "/dasbor", "/mitra", "/pengaturan", "/mulai"];
+const LAINNYA = ["/lainnya", "/dasbor", "/mitra", "/pengaturan", "/mulai", "/papan"];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const path = usePathname();

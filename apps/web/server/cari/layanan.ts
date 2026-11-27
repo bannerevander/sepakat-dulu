@@ -2,6 +2,8 @@ import "server-only";
 import { setTimeout as tunda } from "node:timers/promises";
 import { cari } from "@/lib/cari/bengkel";
 import { bacaBengkel } from "@/server/data/pencarian-bengkel";
+import { PRODUK } from "@/lib/cari/umum";
+import { simpanPermintaanTerbuka } from "@/server/data/papan";
 import { simpanPermintaan } from "@/server/data/permintaan-masuk";
 import { profil } from "@/server/data/profil-publik";
 import type { PenyimpanLaju } from "./batas-laju";
@@ -44,5 +46,16 @@ export async function mintaTerbatas(
   if (!await laju.ambil("kontak/" + r.nilai.kontak, 5, SEHARI)) return terlaluSering();
   const baris = await simpanPermintaan(s.data, r.nilai);
   if (!baris) return { ok: false, galat: ["PRODUK"] } as const;
+  return { ok: true } as const;
+}
+
+// D-20: papan permintaan terbuka. Batas laju per IP dan per nomor WA sama dengan Minta penawaran.
+export async function pasangTerbatas(laju: PenyimpanLaju, ip: string, masukan: unknown) {
+  if (!await laju.ambil("papan/" + ip, 10, SEPULUH_MENIT)) return terlaluSering();
+  const r = periksaPermintaan(masukan, { produk: [...PRODUK], minimum: 0 });
+  if (r.jenis === "galat") return { ok: false, galat: r.galat } as const;
+  if (r.jenis === "jebakan") return { ok: true } as const;
+  if (!await laju.ambil("kontak/" + r.nilai.kontak, 5, SEHARI)) return terlaluSering();
+  await simpanPermintaanTerbuka(r.nilai);
   return { ok: true } as const;
 }
