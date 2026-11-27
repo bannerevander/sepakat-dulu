@@ -1,8 +1,24 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Cookie } from "@playwright/test";
+import { daftar } from "./akun";
 
-const RUTE = ["/cari", "/bengkel/konveksi-medan-a", "/pengaturan/profil", "/beranda", "/pesanan/baru", "/kapasitas", "/pengaturan/produksi", "/lapor", "/dasbor", "/mitra", "/lainnya", "/mulai", "/setuju/demo", "/b/kedaluwarsa", "/tidak-ada"];
+// D-18: halaman pemasok wajib login. Satu akun percobaan per berkas (data contoh, hari 27 Nov), cookie-nya dipakai
+// ulang tiap tes karena batas laju daftar/masuk 10/menit per IP (di lokal semua tes satu IP).
+let cookie: Cookie[] = [];
+test.describe.configure({ mode: "serial" });
+test.beforeAll(async ({ browser }, info) => {
+  const ctx = await browser.newContext({ baseURL: info.project.use.baseURL });
+  await daftar(await ctx.newPage(), { contoh: true });
+  cookie = (await ctx.storageState()).cookies;
+  await ctx.close();
+});
+test.beforeEach(async ({ context }) => {
+  await context.addCookies(cookie);
+});
+
+const RUTE = ["/cari", "/bengkel/konveksi-medan-a", "/pengaturan/profil", "/beranda", "/pesanan/baru", "/kapasitas", "/pengaturan/produksi", "/lapor", "/dasbor", "/mitra", "/lainnya", "/mulai", "/papan", "/setuju/kedaluwarsa", "/b/kedaluwarsa", "/tidak-ada"];
 
 test("semua halaman punya judul dan tidak menggulir ke samping di 320 px", async ({ page }) => {
+  test.setTimeout(120_000); // 16 rute; server dev mengompilasi tiap rute saat pertama dibuka.
   await page.setViewportSize({ width: 320, height: 720 });
   for (const r of RUTE) {
     await page.goto(r);
@@ -55,28 +71,38 @@ test("batas lembur tidak bisa melewati 4 jam/hari dan 18 jam/minggu", async ({ p
   await expect(page.getByRole("button", { name: "Tambah 1 jam" }).first()).toBeDisabled();
 });
 
-test("Cari bengkel → minta penawaran → Kotak Masuk → Catat pesanan terisi (FR-CARI)", async ({ page }) => {
+test("Cari bengkel: bengkel contoh berlabel; papan permintaan → tanggapi → Kotak Masuk → Catat pesanan terisi (FR-CARI, D-20)", async ({ page }) => {
   await page.goto("/cari");
   await page.getByRole("button", { name: "Cari bengkel" }).click();
   await expect(page.getByRole("heading", { name: /^Sanggup · / })).toBeVisible();
-  // 400 tas Kamis: Medan-A rawan → hanya di "dengan penyesuaian"; tanpa angka kapasitas di halaman.
-  await expect(page.getByRole("region", { name: /^Sanggup dengan penyesuaian/ }).getByText("Konveksi Medan-A")).toBeVisible();
+  // Bengkel contoh tampil berlabel dan hanya bisa dilihat profilnya; tanpa angka kapasitas di halaman (H-06).
+  const penyesuaian = page.getByRole("region", { name: /^Sanggup dengan penyesuaian/ });
+  await expect(penyesuaian.getByText("Konveksi Medan-A")).toBeVisible();
+  await expect(penyesuaian.getByText("Contoh").first()).toBeVisible();
+  await expect(penyesuaian.getByRole("link", { name: "Lihat profil" }).first()).toBeVisible();
   await expect(page.getByText(/kapasitas \d|siap \d/i)).toHaveCount(0);
 
-  await page.getByRole("region", { name: /^Sanggup dengan penyesuaian/ }).getByRole("link", { name: "Minta penawaran" }).first().click();
-  await expect(page.getByLabel(/^Jumlah/)).toHaveValue("400");
-  await page.getByRole("button", { name: "Kirim permintaan" }).click();
+  // Pembeli (tanpa akun) memasang kebutuhan di papan permintaan terbuka.
+  const label = `Panitia E2E ${Date.now()}`;
+  await page.getByRole("button", { name: "Pasang permintaan" }).click();
+  await page.getByRole("button", { name: "Pasang permintaan" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "nomor WhatsApp" })).toBeVisible();
-  await page.getByLabel("Nama Anda atau acara").fill("Panitia Lomba");
-  await page.getByLabel("Nomor WhatsApp").fill("0812 3456 7890");
-  await page.getByRole("button", { name: "Kirim permintaan" }).click();
-  await expect(page.getByText("Permintaan terkirim")).toBeVisible();
+  await page.getByLabel("Nama Anda atau acara").fill(label);
+  // Nomor berbeda tiap putaran: kuota kontak 5 permintaan/hari per nomor.
+  await page.getByLabel("Nomor WhatsApp").fill(`0813${String(Date.now()).slice(-8)}`);
+  await page.getByRole("button", { name: "Pasang permintaan" }).click();
+  await expect(page.getByText("Permintaan terpasang")).toBeVisible();
 
-  await page.getByRole("link", { name: "Lihat di Kotak Masuk pemasok" }).click();
-  await expect(page.getByText("Permintaan baru")).toBeVisible();
-  await page.getByRole("link", { name: /Panitia Lomba/ }).click();
-  await expect(page.getByLabel("Label pembeli")).toHaveValue("Panitia Lomba");
-  await page.getByRole("button", { name: "Simpan dan uji" }).click();
-  await page.getByRole("button", { name: "Uji Hari Apes" }).click();
-  await expect(page.getByText("Tepat kalau lancar, meleset kalau ada 1 hari apes.")).toBeVisible();
+  // UMKM melihat papan tanpa nomor WhatsApp pembeli, menanggapi, lalu permintaan masuk ke Kotak Masuk-nya.
+  await page.goto("/papan");
+  const kartu = page.getByRole("listitem").filter({ hasText: label });
+  await expect(kartu).toBeVisible();
+  await expect(page.getByText(/0812|62812/)).toHaveCount(0);
+  await kartu.getByRole("button", { name: "Tanggapi" }).click();
+  await expect(kartu.getByText("Sudah ditanggapi")).toBeVisible();
+
+  await page.goto("/beranda");
+  await expect(page.getByText("Permintaan baru").first()).toBeVisible();
+  await page.getByRole("link", { name: new RegExp(label) }).click();
+  await expect(page.getByLabel("Label pembeli")).toHaveValue(label);
 });

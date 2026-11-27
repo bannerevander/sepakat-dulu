@@ -151,7 +151,7 @@ export function CariBengkel() {
 
       {/* D-20: kebutuhan yang belum terjawab bisa dipasang di papan permintaan terbuka. */}
       {pasang ? (
-        <MintaPenawaran slug="" nama="" produk={[...PRODUK]} papan />
+        <MintaPenawaran slug="" nama="" produk={[...PRODUK]} papan awal={{ produk, jumlah, kota, hari }} />
       ) : (
         <section className="grid gap-3 rounded-[var(--radius-lg)] border border-dashed border-line-strong bg-surface p-5 sm:grid-cols-[1fr_auto] sm:items-center">
           <div>
