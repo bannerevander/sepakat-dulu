@@ -228,8 +228,8 @@
     "judul": "Jujur soal apa yang dilakukan sistem.",
     "item": [
       {
-        "nama": "Tanpa AI untuk keputusan janji",
-        "isi": "Mesin menguji skenario hari apes yang disahkan kepala produksi. Hasilnya bisa diperiksa baris demi baris."
+        "nama": "Hitungan pasti, bukan tebakan",
+        "isi": "Janji diuji dengan rumus yang sama setiap kali, memakai kapasitas yang disahkan kepala produksi. Setiap angka bisa diperiksa satu per satu."
       },
       {
         "nama": "Lembur tidak dilarang",
