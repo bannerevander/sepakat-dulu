@@ -19,7 +19,8 @@
     "cta": "Coba demo",
     "bukaMenu": "Buka menu",
     "tutupMenu": "Tutup menu",
-    "cari": "Cari bengkel"
+    "cari": "Cari bengkel",
+    "masuk": "Masuk"
   },
   "hero": {
     "eyebrow": "Untuk UMKM produksi berbasis pesanan",
@@ -983,6 +984,32 @@
       "lihat": "Lihat profil publik",
       "simpan": "Simpan profil",
       "tersimpan": "Profil disimpan."
+    },
+    "akun": {
+      "masukJudul": "Masuk ke usaha Anda",
+      "masukSub": "Pakai email dan kata sandi yang Anda daftarkan.",
+      "daftarJudul": "Daftarkan usaha Anda",
+      "daftarSub": "Gratis. Data Anda terpisah dari mode demo.",
+      "email": "Email",
+      "sandi": "Kata sandi",
+      "sandiBantu": "Minimal 8 karakter.",
+      "masuk": "Masuk",
+      "daftar": "Daftar",
+      "memproses": "Sebentar…",
+      "belumPunya": "Belum punya akun?",
+      "keDaftar": "Daftar di sini",
+      "sudahPunya": "Sudah punya akun?",
+      "keMasuk": "Masuk di sini",
+      "cobaDemo": "Atau coba demo dulu tanpa akun",
+      "keluar": "Keluar",
+      "masukSebagai": "Akun",
+      "galat": {
+        "INPUT_TIDAK_VALID": "Periksa lagi: email harus benar dan kata sandi minimal 8 karakter.",
+        "EMAIL_TERPAKAI": "Email ini sudah terdaftar. Silakan masuk.",
+        "MASUK_GAGAL": "Email atau kata sandi salah.",
+        "TERLALU_SERING": "Terlalu banyak percobaan. Tunggu 1 menit lalu coba lagi.",
+        "LAYANAN_TIDAK_TERSEDIA": "Layanan sedang sibuk. Coba lagi sebentar lagi."
+      }
     }
   }
 }

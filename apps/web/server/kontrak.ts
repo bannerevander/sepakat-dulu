@@ -96,6 +96,8 @@ export type KodeGalatPenawaran =
   | "KUNCI_BERBEDA_ISI"
   | "TERLALU_SERING"
   | "BUKTI_TIDAK_DITEMUKAN"
+  | "EMAIL_TERPAKAI"
+  | "MASUK_GAGAL"
   | "LAYANAN_TIDAK_TERSEDIA";
 export type GalatPenawaran = { kode: KodeGalatPenawaran; opsi?: OpsiPembeli[]; mesin?: KodeGalatMesin[] };
 export type RingkasanPembeli = {
