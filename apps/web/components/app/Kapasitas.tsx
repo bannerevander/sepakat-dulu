@@ -7,7 +7,6 @@ import { Lencana } from "@/components/ui/Lencana";
 import { Kabar, Kartu, KepalaHalaman, Segmen, tombolGaris, tombolUtama } from "@/components/ui/dasar";
 import { Detak } from "./Detak";
 import { apiPemasok } from "@/lib/api";
-import { useDemo } from "@/lib/demo/state";
 import { useAkun } from "@/lib/akun";
 import { formatTanggal } from "@/lib/format";
 import type { HasilKapasitas } from "@/server/kontrak-pemasok";
@@ -19,12 +18,9 @@ type Sel = Tahap["sel"][number];
 const kerja = (s: Sel) => s.jenisHari === "kerja";
 
 export function Kapasitas() {
-  const demo = useDemo();
   // 14 hari mulai "hari ini" workspace (sama dengan mesin dan transaksi).
   const akun = useAkun();
   const dari = akun.status === "ada" ? akun.usaha.hariIni : null;
-  const kepala = demo.peran === "kepala";
-  const peran = kepala ? "kepala_produksi" : "pemilik";
   const [data, setData] = useState<HasilKapasitas | null>(null);
   const [kunciTahap, setKunciTahap] = useState("jahit");
   const [ketik, setKetik] = useState<Record<string, string>>({});
@@ -47,7 +43,7 @@ export function Kapasitas() {
     try {
       await apiPemasok("/api/kapasitas", {
         method: "PUT",
-        json: { peran, sel: sel.map((s) => ({ idTahap: tahap.idTahap, tanggal: s.tanggal, jenisHari: "kerja", kapasitasNormal: nilai(s), cadangan: Math.min(s.cadangan ?? 0, nilai(s)) })) },
+        json: { sel: sel.map((s) => ({ idTahap: tahap.idTahap, tanggal: s.tanggal, jenisHari: "kerja", kapasitasNormal: nilai(s), cadangan: Math.min(s.cadangan ?? 0, nilai(s)) })) },
       });
       setUlang((u) => new Set([...u, ...sel.filter((s) => s.status === "sah").map((s) => s.tanggal)]));
       await muat();
@@ -76,7 +72,7 @@ export function Kapasitas() {
     if (!tahap) return;
     setSibuk(true);
     try {
-      await apiPemasok("/api/kapasitas/sahkan", { method: "POST", json: { peran: "kepala_produksi", sel: perkiraan.map((s) => ({ idTahap: tahap.idTahap, tanggal: s.tanggal })) } });
+      await apiPemasok("/api/kapasitas/sahkan", { method: "POST", json: { sel: perkiraan.map((s) => ({ idTahap: tahap.idTahap, tanggal: s.tanggal })) } });
       setKabar(t.disahkan.replace("{n}", String(perkiraan.length)));
       setUlang(new Set());
       setKonfirmasi(false);
@@ -170,11 +166,10 @@ export function Kapasitas() {
               </div>
             ) : (
               <>
-                <button type="button" disabled={!kepala} onClick={() => setKonfirmasi(true)} className={tombolUtama}>
+                <button type="button" onClick={() => setKonfirmasi(true)} className={tombolUtama}>
                   <BadgeCheck className="size-5" aria-hidden />
                   {t.sahkan.replace("{n}", String(perkiraan.length))}
                 </button>
-                {!kepala && <p className="text-[13px] text-muted">{id.app.umum.hanyaKepala}</p>}
               </>
             )}
           </Kartu>

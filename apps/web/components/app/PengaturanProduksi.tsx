@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BadgeCheck, Lightbulb, Scale, Send } from "lucide-react";
+import { BadgeCheck, Lightbulb, Scale } from "lucide-react";
 import { PROFIL_YURISDIKSI_ID } from "@sepakat/engine";
 import id from "@/i18n/id.json";
 import { Bidang, IsianAngka, Kabar, Kartu, KepalaHalaman, tombolGaris, tombolUtama } from "@/components/ui/dasar";
 import { Detak } from "./Detak";
 import { apiPemasok, GalatApi } from "@/lib/api";
-import { useDemo } from "@/lib/demo/state";
 import { formatTanggal } from "@/lib/format";
 import type { HasilPengaturanProduksi, HasilSaran } from "@/server/kontrak-pemasok";
 
@@ -19,8 +18,6 @@ type Tahap = HasilPengaturanProduksi["tahap"][number];
 const sah = (x: Tahap) => !!x.deltaDisahkanPada && (!x.lembur.aktif || !!x.lembur.disahkanPada);
 
 export function PengaturanProduksi() {
-  const demo = useDemo();
-  const kepala = demo.peran === "kepala";
   const [tahap, setTahap] = useState<Tahap[] | null>(null);
   const [saran, setSaran] = useState<HasilSaran["tahap"]>([]);
   const [abaikan, setAbaikan] = useState<Set<string>>(new Set());
@@ -46,7 +43,6 @@ export function PengaturanProduksi() {
       await apiPemasok("/api/pengaturan-produksi", {
         method: "PUT",
         json: {
-          peran: kepala ? "kepala_produksi" : "pemilik",
           tahap: tahap.map((x) => ({
             idTahap: x.idTahap,
             delta: x.delta,
@@ -57,7 +53,7 @@ export function PengaturanProduksi() {
       const r = await apiPemasok<HasilPengaturanProduksi>("/api/pengaturan-produksi");
       setTahap(r.tahap);
       setDiubah(false);
-      setKabar(kepala ? t.disahkan : t.diusulkan);
+      setKabar(t.disahkan);
     } catch (e) {
       setKabar(e instanceof GalatApi && e.kode === "INPUT_TIDAK_VALID" ? t.batasHukum : id.app.pesanan.gagal);
     } finally {
@@ -158,8 +154,8 @@ export function PengaturanProduksi() {
 
           <div className="grid gap-2 sm:justify-items-start">
             <button type="button" onClick={kirim} disabled={!diubah && semuaSah} aria-disabled={sibuk} className={`${tombolUtama} w-full sm:w-auto`}>
-              {sibuk ? <Detak ukuran={20} berputar /> : kepala ? <BadgeCheck className="size-5" aria-hidden /> : <Send className="size-5" aria-hidden />}
-              {kepala ? t.sahkan : t.usulkan}
+              {sibuk ? <Detak ukuran={20} berputar /> : <BadgeCheck className="size-5" aria-hidden />}
+              {t.sahkan}
             </button>
           </div>
         </>

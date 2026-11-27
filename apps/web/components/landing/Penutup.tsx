@@ -27,7 +27,7 @@ export function UntukSiapa() {
         </ul>
       </Reveal>
       <h3 className="mt-14 text-[13px] font-bold tracking-[0.08em] text-muted uppercase">{t.peranJudul}</h3>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
         {t.peran.map((p, i) => (
           <Reveal key={p.nama} delay={i * 70} className="h-full">
             <div className="h-full rounded-[var(--radius-lg)] border border-line bg-background p-5">

@@ -1,7 +1,6 @@
 import "server-only";
 import { Galat, type Tx } from "@/server/konfirmasi/workspace";
 import type { HasilKapasitas, SahkanKapasitas, UbahKapasitas } from "@/server/kontrak-pemasok";
-import { periksaPeran } from "./http-pemasok";
 
 export async function bacaKapasitas(tx: Tx, workspace: string, dari: string, hari: number): Promise<HasilKapasitas> {
   const tahap = await tx<HasilKapasitas["tahap"]>`
@@ -64,8 +63,7 @@ export async function tulisKapasitas(tx: Tx, workspace: string, { sel }: UbahKap
   return { tersimpan: true as const };
 }
 
-export async function sahkanSel(tx: Tx, workspace: string, { peran, sel }: SahkanKapasitas) {
-  periksaPeran(peran, "kepala_produksi");
+export async function sahkanSel(tx: Tx, workspace: string, { sel }: SahkanKapasitas) {
   const hasil = await tx`
     update public.kapasitas_harian c
     set disahkan_pada = coalesce(c.disahkan_pada, statement_timestamp())
@@ -75,6 +73,6 @@ export async function sahkanSel(tx: Tx, workspace: string, { peran, sel }: Sahka
   `;
   if (hasil.length !== sel.length) throw new Galat("INPUT_TIDAK_VALID", 422);
   await tx`insert into public.log_audit(workspace_id, aktor, aksi, data)
-    values (${workspace}, 'kepala_produksi_demo', 'sahkan_kapasitas', ${tx.json({ sel })})`;
+    values (${workspace}, 'umkm', 'sahkan_kapasitas', ${tx.json({ sel })})`;
   return { tersimpan: true as const };
 }
