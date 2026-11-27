@@ -1,19 +1,19 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
 import { Galat, type Tx } from "@/server/konfirmasi/workspace";
-import { WORKSPACE_DEMO } from "./sesi";
+import { HARI_DEMO, WORKSPACE_DEMO } from "@/server/demo/konstanta";
 
-export async function salinDemo(tx: Tx) {
-  const sesi = randomUUID();
-  const [w] = await tx<{ id: string; sampai: Date }[]>`
+// Akun percobaan juri (D-18): workspace nyata milik akun berisi salinan data contoh K-DEMO [Data simulasi],
+// dengan "hari ini" dibekukan 27 Nov 2026 agar pesanan contoh tetap bisa diuji selama penilaian.
+export async function salinContoh(tx: Tx, akun: string) {
+  const [w] = await tx<{ id: string }[]>`
     insert into public.workspaces (
       nama, zona_waktu, mata_uang, profil_yurisdiksi_kode, pola_hari_kerja, template_id,
-      versi_template, demo, sesi_demo_id
+      versi_template, akun_id, hari_tetap
     )
     select nama, zona_waktu, mata_uang, profil_yurisdiksi_kode, pola_hari_kerja, template_id,
-      versi_template, true, ${sesi}
+      versi_template, ${akun}, ${HARI_DEMO}
     from public.workspaces where id = ${WORKSPACE_DEMO} and demo and sesi_demo_id is null
-    returning id, dibuat_pada + interval '24 hours' as sampai
+    returning id
   `;
   if (!w) throw new Galat("LAYANAN_TIDAK_TERSEDIA", 503);
   const { id } = w;
@@ -86,5 +86,5 @@ export async function salinDemo(tx: Tx) {
     )
     select ${id}, k.id, d.urutan_tenggat, d.jumlah_aktual, d.siap_pada, d.diambil_pada, d.tiba_pada, d.alasan_selisih
     from public.realisasi_tenggat d ${kesepakatan} where d.workspace_id = ${WORKSPACE_DEMO}`;
-  return { ...w, sesi };
+  return id;
 }

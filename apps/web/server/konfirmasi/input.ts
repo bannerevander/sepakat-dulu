@@ -11,7 +11,6 @@ import {
   type JenisHari,
 } from "@sepakat/engine";
 import { Galat, type Tx } from "./workspace";
-import { HARI_DEMO } from "../demo/sesi";
 
 const permintaan = z.object({
   aturanSerah: z.enum(["bertahap", "wajib_lengkap"]),
@@ -41,8 +40,8 @@ export async function bacaInput(tx: Tx, id: string, perkiraan = false) {
   const [p] =
     await tx`select p.*, o.jumlah_total-o.jumlah_terserah as sisa, o.stok_jadi,
     w.versi_template as versi_aktif, w.template_id,w.profil_yurisdiksi_kode,w.pola_hari_kerja,
-    -- Jam demo tetap (sama dengan UI dan pencarian), agar seed 30 Nov–11 Des tetap bisa dikunci saat penilaian 1–10 Des.
-    case when w.demo then ${HARI_DEMO} else (clock_timestamp() at time zone w.zona_waktu)::date::text end as hari_ini,
+    -- hari_tetap: akun percobaan juri dibekukan 27 Nov agar data contoh tetap bisa dikunci saat penilaian (D-18).
+    coalesce(w.hari_tetap, (clock_timestamp() at time zone w.zona_waktu)::date)::text as hari_ini,
     (p.prasyarat_pada at time zone w.zona_waktu)::date::text as prasyarat,
     l.jawaban_minimum,l.jawaban_bertahap,
     (select k.id from kesepakatan k where k.pesanan_id=p.pesanan_id and k.status='aktif') as lama

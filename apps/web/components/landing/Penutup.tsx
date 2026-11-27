@@ -101,7 +101,7 @@ export function CtaAkhir() {
             </h2>
             <p className="mt-4 text-[17px] text-indigo-200">{t.sub}</p>
             <a
-              href="/beranda"
+              href="/daftar"
               className="group mt-8 inline-flex h-12 items-center gap-2 rounded-xl bg-white px-6 text-base font-semibold text-navy transition-colors hover:bg-indigo-50"
             >
               {t.tombol}

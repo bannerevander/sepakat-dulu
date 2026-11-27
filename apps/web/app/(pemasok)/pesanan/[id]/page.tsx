@@ -5,7 +5,7 @@ import { DetailPesanan } from "@/components/app/DetailPesanan";
 
 export const metadata: Metadata = { title: id.app.nav.pesanan, robots: { index: false } };
 
-// ID penawaran milik sesi demo diketahui saat diminta (Cache Components): baca params di dalam Suspense.
+// ID penawaran milik akun diketahui saat diminta (Cache Components): baca params di dalam Suspense.
 async function Isi({ params }: { params: Promise<{ id: string }> }) {
   const { id: pid } = await params;
   return <DetailPesanan id={pid} />;

@@ -6,9 +6,21 @@ export type Produk = (typeof PRODUK)[number];
 export const KOTA = ["Medan", "Binjai", "Deli Serdang"] as const;
 export type Kota = (typeof KOTA)[number];
 
-// 10 hari kerja mulai Senin 30 Nov 2026 [Data simulasi]. Pencari memilih indeks 2..9 (Rabu 2 Des s.d. Jumat 11 Des).
-export const HARI_CARI = ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"];
-export const HARI_PILIHAN = HARI_CARI.map((_, i) => i).slice(2);
+/** Tanggal hari ini di WIB (YYYY-MM-DD). Pencarian dan halaman pemasok memakai jam sungguhan (D-18). */
+export const hariIniWib = (sekarang = new Date()) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(sekarang);
+
+/** 10 hari kerja (Senin–Jumat) mulai hari kerja setelah `hariIni`. Pencari memilih indeks 2..9. */
+export function hariCari(hariIni = hariIniWib()): string[] {
+  const hasil: string[] = [];
+  const d = new Date(hariIni + "T00:00:00Z");
+  while (hasil.length < 10) {
+    d.setUTCDate(d.getUTCDate() + 1);
+    if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6) hasil.push(d.toISOString().slice(0, 10));
+  }
+  return hasil;
+}
+export const HARI_PILIHAN = [2, 3, 4, 5, 6, 7, 8, 9];
 
 /** [ditepati, jatuh tempo] → "92% dari 12 tenggat"; null bila data < 5 tenggat (FR-CARI-01). */
 export const teksDitepati = (d: [number, number] | null) =>

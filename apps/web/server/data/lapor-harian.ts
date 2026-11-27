@@ -1,6 +1,5 @@
 import "server-only";
 import { sarankanDelta, type CatatanLaporHarian } from "@sepakat/engine";
-import { HARI_DEMO } from "@/server/demo/sesi";
 import { Galat, type Tx } from "@/server/konfirmasi/workspace";
 import type { HasilSaran, InfoTahap, SimpanLaporHarian } from "@/server/kontrak-pemasok";
 import { periksaPeran } from "./http-pemasok";
@@ -34,7 +33,7 @@ export async function bacaSaran(tx: Tx, workspace: string, keluargaProduk: strin
       ) order by r.tanggal), '[]'::jsonb) as laporan
       from public.lapor_harian r
       left join public.kapasitas_harian c on (c.workspace_id, c.tahap_id, c.tanggal) = (r.workspace_id, r.tahap_id, r.tanggal)
-      where r.workspace_id = w.id and r.tahap_id = t.id and r.keluarga_produk = ${keluargaProduk} and r.tanggal <= ${HARI_DEMO}
+      where r.workspace_id = w.id and r.tahap_id = t.id and r.keluarga_produk = ${keluargaProduk} and r.tanggal <= coalesce(w.hari_tetap, (clock_timestamp() at time zone w.zona_waktu)::date)
     ) data
     where w.id = ${workspace} order by t.urutan
   `;

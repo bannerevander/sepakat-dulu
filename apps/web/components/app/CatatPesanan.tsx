@@ -7,7 +7,9 @@ import id from "@/i18n/id.json";
 import { Bidang, IsianAngka, Kartu, KepalaHalaman, isian, tombolUtama } from "@/components/ui/dasar";
 import { Detak } from "./Detak";
 import { apiPemasok, GalatApi } from "@/lib/api";
-import { BATCH_KDEMO, HARI_KDEMO } from "@/lib/demo/mesin";
+import { BATCH_KDEMO } from "@/lib/demo/mesin";
+import { useAkun } from "@/lib/akun";
+import { hariCari, hariIniWib } from "@/lib/cari/umum";
 import { useDemo } from "@/lib/demo/state";
 import { formatAngka, formatTanggal } from "@/lib/format";
 import type { HasilCatatPesanan } from "@/server/kontrak-pemasok";
@@ -19,12 +21,11 @@ interface Tenggat { hari: number; slot: Slot }
 
 // AT-08: tenggat pagi = sebelum produksi hari itu (dihitung sampai sore sebelumnya).
 const batas = (s: Slot) => (s === "pagi" ? "sebelum_produksi" : "setelah_produksi");
-const labelHari = (i: number) => formatTanggal(HARI_KDEMO[i]);
-function PilihHari({ id: idPilih, nilai, ubah, sampai = HARI_KDEMO.length }: { id: string; nilai: number; ubah: (n: number) => void; sampai?: number }) {
+function PilihHari({ id: idPilih, hari, nilai, ubah, sampai = hari.length }: { id: string; hari: string[]; nilai: number; ubah: (n: number) => void; sampai?: number }) {
   return (
     <select id={idPilih} value={nilai} onChange={(e) => ubah(Number(e.target.value))} className={isian}>
-      {HARI_KDEMO.slice(0, sampai).map((_, i) => (
-        <option key={i} value={i}>{labelHari(i)}</option>
+      {hari.slice(0, sampai).map((h, i) => (
+        <option key={h} value={i}>{formatTanggal(h)}</option>
       ))}
     </select>
   );
@@ -47,15 +48,18 @@ function PilihSlot({ nilai, ubah, label }: { nilai: Slot; ubah: (s: Slot) => voi
 export function CatatPesanan() {
   // Terisi dari "Catat dan uji" pada Permintaan baru (FR-CARI-03): satu tenggat, hari dari pencarian bila masih dalam horizon.
   const q = useSearchParams();
+  // 10 hari kerja mulai hari kerja setelah "hari ini" workspace.
+  const akun = useAkun();
+  const hari = hariCari(akun.status === "ada" ? akun.usaha.hariIni : hariIniWib());
   const dariPermintaan = q.has("jumlah");
-  const hariMinta = Number(q.get("hari"));
+  const hariMinta = hari.indexOf(q.get("tanggal") ?? "");
   const [label, setLabel] = useState(q.get("label") ?? "");
   const [jumlah, setJumlah] = useState(() => (Number(q.get("jumlah")) > 0 ? Number(q.get("jumlah")) : 500));
   const [terserah, setTerserah] = useState(0);
   const [stok, setStok] = useState(0);
   const [mulai, setMulai] = useState(1);
   const [dua, setDua] = useState(!dariPermintaan);
-  const [t1, setT1] = useState<Tenggat>({ hari: dariPermintaan && hariMinta >= 0 && hariMinta < HARI_KDEMO.length ? hariMinta : 3, slot: "sore" });
+  const [t1, setT1] = useState<Tenggat>({ hari: dariPermintaan && hariMinta >= 0 ? hariMinta : 3, slot: "sore" });
   const [j1, setJ1] = useState(400);
   const [t2, setT2] = useState<Tenggat>({ hari: 4, slot: "sore" });
   const [geser, setGeser] = useState(false);
@@ -81,7 +85,7 @@ export function CatatPesanan() {
     if (!label.trim()) daftar.push(t.galat.labelKosong);
     if (!(jumlah > 0)) daftar.push(t.galat.jumlahKosong);
     if (daftar.length) return tampilGalat(daftar);
-    const tenggat = (h: Tenggat, n: number, digeser: boolean) => ({ tanggal: HARI_KDEMO[h.hari], batas: batas(h.slot), jumlah: n, bolehDigeser: digeser });
+    const tenggat = (h: Tenggat, n: number, digeser: boolean) => ({ tanggal: hari[h.hari], batas: batas(h.slot), jumlah: n, bolehDigeser: digeser });
     setSibuk(true);
     try {
       const r = await apiPemasok<HasilCatatPesanan>("/api/pesanan", {
@@ -93,7 +97,7 @@ export function CatatPesanan() {
           jumlahTotal: jumlah,
           jumlahTerserah: terserah,
           stokJadi: stok,
-          prasyarat: HARI_KDEMO[mulai],
+          prasyarat: hari[mulai],
           aturanSerah: aturan,
           minimumWajib: minimum === "" ? null : Number(minimum),
           prasyaratBisaDimajukan: true,
@@ -163,7 +167,7 @@ export function CatatPesanan() {
               </div>
             </details>
             <Bidang label={t.syarat} htmlFor="c-mulai" bantu={t.syaratBantu}>
-              <PilihHari id="c-mulai" nilai={mulai} ubah={setMulai} sampai={3} />
+              <PilihHari id="c-mulai" hari={hari} nilai={mulai} ubah={setMulai} sampai={3} />
             </Bidang>
           </Kartu>
 
@@ -181,7 +185,7 @@ export function CatatPesanan() {
             <h2 className="pt-1 text-[17px] font-bold">{t.tenggat1}</h2>
             <div className="grid gap-3 sm:grid-cols-2">
               <Bidang label={t.hari} htmlFor="c-t1">
-                <PilihHari id="c-t1" nilai={t1.hari} ubah={(hari) => setT1({ ...t1, hari })} />
+                <PilihHari id="c-t1" hari={hari} nilai={t1.hari} ubah={(hari) => setT1({ ...t1, hari })} />
               </Bidang>
               <Bidang label={t.waktu}>
                 <PilihSlot nilai={t1.slot} ubah={(slot) => setT1({ ...t1, slot })} label={`${t.tenggat1} · ${t.waktu}`} />
@@ -209,7 +213,7 @@ export function CatatPesanan() {
                 <h2 className="text-[17px] font-bold">{t.tenggat2}</h2>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Bidang label={t.hari} htmlFor="c-t2">
-                    <PilihHari id="c-t2" nilai={t2.hari} ubah={(hari) => setT2({ ...t2, hari })} />
+                    <PilihHari id="c-t2" hari={hari} nilai={t2.hari} ubah={(hari) => setT2({ ...t2, hari })} />
                   </Bidang>
                   <Bidang label={t.waktu}>
                     <PilihSlot nilai={t2.slot} ubah={(slot) => setT2({ ...t2, slot })} label={`${t.tenggat2} · ${t.waktu}`} />
@@ -228,7 +232,6 @@ export function CatatPesanan() {
             {sibuk ? <Detak ukuran={20} berputar /> : <CloudLightning className="size-5" aria-hidden />}
             {t.uji}
           </button>
-          <p className="text-[13px] text-muted">{tu.demoTidakTersimpan}</p>
         </form>
 
       </div>

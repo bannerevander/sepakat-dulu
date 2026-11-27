@@ -5,7 +5,7 @@ import { db } from "../db";
 import { identitasIp, LajuDb } from "../cari/batas-laju";
 import { Galat } from "../konfirmasi/workspace";
 import { idPenawaran, tokenPembeli, type GalatPenawaran } from "../kontrak";
-import { wajibSesiDemo } from "../demo/sesi";
+import { wajibAkun } from "../akun/sesi";
 
 const laju = new LajuDb();
 const headers = {
@@ -88,12 +88,11 @@ export async function pemasok(
   kerja: (
     sql: ReturnType<typeof db>,
     id: string,
-    sesi: string,
+    akun: string,
   ) => Promise<unknown>,
 ) {
   return jalankan(req, async () => {
     const id = idPenawaran.parse((await ctx.params).id);
-    const sesi = wajibSesiDemo(req);
-    return kerja(db(), id, sesi);
+    return kerja(db(), id, wajibAkun(req));
   });
 }

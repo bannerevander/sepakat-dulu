@@ -24,9 +24,13 @@ export function FormAkun({ mode }: { mode: "masuk" | "daftar" }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email: f.get("email"), sandi: f.get("sandi") }),
     }).catch(() => null);
-    // Muat ulang penuh: status demo di memori browser harus hilang setelah masuk.
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    if (r?.ok) return window.location.assign("/beranda");
+    if (r?.ok) {
+      // Hanya jalur internal (bukan "//host") agar ?ke= tidak bisa dipakai mengalihkan ke situs lain.
+      const ke = new URLSearchParams(window.location.search).get("ke") ?? "";
+      const tujuan = daftar ? "/mulai" : /^\/(?![/\\])/.test(ke) ? ke : "/beranda";
+      // Muat ulang penuh agar data akun sebelumnya di memori browser hilang.
+      return window.location.assign(tujuan);
+    }
     const kode = ((await r?.json().catch(() => null)) as { kode?: string } | null)?.kode;
     setGalat(t.galat[kode as keyof typeof t.galat] ?? t.galat.LAYANAN_TIDAK_TERSEDIA);
     setSibuk(false);
@@ -71,8 +75,8 @@ export function FormAkun({ mode }: { mode: "masuk" | "daftar" }) {
             </Link>
           </p>
         </form>
-        <Link href="/beranda" className="justify-self-center text-[14px] font-semibold text-muted underline-offset-2 hover:text-foreground hover:underline">
-          {t.cobaDemo}
+        <Link href="/cari" className="justify-self-center text-[14px] font-semibold text-muted underline-offset-2 hover:text-foreground hover:underline">
+          {t.keCari}
         </Link>
       </div>
     </main>

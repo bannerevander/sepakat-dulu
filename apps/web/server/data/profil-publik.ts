@@ -1,9 +1,11 @@
 import "server-only";
 import type postgres from "postgres";
 import type { ProfilPublik } from "@/lib/cari/bengkel";
-import { PRODUK, type Produk } from "@/lib/cari/umum";
+import { KOTA, PRODUK, type Produk } from "@/lib/cari/umum";
 import { slugPublik } from "@/server/cari/validasi";
 import { db } from "@/server/db";
+import type { Tx } from "@/server/konfirmasi/workspace";
+import { z } from "zod";
 
 export interface BarisProfil extends Omit<ProfilPublik, "ditepati" | "sektor" | "produk"> {
   sektor: string;
@@ -14,7 +16,7 @@ export interface BarisProfil extends Omit<ProfilPublik, "ditepati" | "sektor" | 
 
 export const kolomProfil = (sql: postgres.Sql) => sql`
   p.slug, p.nama_tampil as nama, p.kota, p.sektor, p.keluarga_produk as produk,
-  p.minimum_pesanan as minimum, p.deskripsi, statistik.tepat, statistik.tempo
+  p.minimum_pesanan as minimum, p.deskripsi, w.demo as contoh, statistik.tepat, statistik.tempo
 `;
 
 // Tenggat pagi berakhir saat hari dimulai. Tenggat sore berakhir sebelum hari berikutnya.
@@ -50,11 +52,11 @@ export const statistikProfil = (
 `;
 
 export function proyeksiProfil(b: BarisProfil): ProfilPublik | null {
-  const { slug, nama, kota, sektor, minimum, deskripsi, tepat, tempo } = b;
+  const { slug, nama, kota, sektor, minimum, deskripsi, contoh, tepat, tempo } = b;
   if (sektor !== "konveksi" && sektor !== "percetakan") return null;
   const produk = b.produk.filter((p): p is Produk => PRODUK.some((d) => d === p));
   if (!produk.length) return null;
-  return { slug, nama, kota, sektor, produk, minimum, deskripsi, ditepati: tempo >= 5 ? [tepat, tempo] : null };
+  return { slug, nama, kota, sektor, produk, minimum, deskripsi, contoh, ditepati: tempo >= 5 ? [tepat, tempo] : null };
 }
 
 export async function profil(slug: string): Promise<ProfilPublik | null> {
@@ -68,4 +70,45 @@ export async function profil(slug: string): Promise<ProfilPublik | null> {
     where p.slug = ${slug} and p.tampil and w.sesi_demo_id is null
   `;
   return baris ? proyeksiProfil(baris) : null;
+}
+
+// S-23 (FR-CARI-01): profil publik milik workspace akun sendiri. Sektor mengikuti template workspace.
+export const ubahProfilSaya = z.strictObject({
+  tampil: z.boolean(),
+  nama: z.string().trim().min(1).max(60),
+  kota: z.enum(KOTA),
+  produk: z.array(z.enum(PRODUK)).min(1).max(PRODUK.length).refine((p) => new Set(p).size === p.length),
+  minimum: z.number().int().min(0).max(10_000),
+  deskripsi: z.string().trim().max(120),
+});
+export type UbahProfilSaya = z.infer<typeof ubahProfilSaya>;
+
+export async function bacaProfilSaya(tx: Tx, workspace: string) {
+  const [p] = await tx<(UbahProfilSaya & { slug: string })[]>`
+    select p.slug, p.tampil, p.nama_tampil as nama, p.kota, p.keluarga_produk as produk,
+      p.minimum_pesanan as minimum, p.deskripsi
+    from public.profil_publik p where p.workspace_id = ${workspace}`;
+  return p ?? null;
+}
+
+const slugDari = (nama: string) =>
+  nama.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "bengkel";
+
+export async function simpanProfilSaya(tx: Tx, workspace: string, p: UbahProfilSaya) {
+  const [lama] = await tx<{ slug: string }[]>`select slug from public.profil_publik where workspace_id = ${workspace}`;
+  // Slug tetap setelah dibuat agar tautan yang sudah dibagikan tidak putus; akhiran acak bila nama sudah dipakai.
+  let slug = lama?.slug ?? slugDari(p.nama);
+  if (!lama && (await tx`select 1 from public.profil_publik where slug = ${slug}`).length) {
+    slug = `${slug}-${workspace.slice(0, 6)}`;
+  }
+  await tx`
+    insert into public.profil_publik (workspace_id, slug, nama_tampil, kota, sektor, keluarga_produk, minimum_pesanan, deskripsi, tampil)
+    select w.id, ${slug}, ${p.nama}, ${p.kota},
+      case when s.kode like 'percetakan%' then 'percetakan' else 'konveksi' end,
+      ${p.produk}::text[], ${p.minimum}, ${p.deskripsi}, ${p.tampil}
+    from public.workspaces w join public.template_sektor s on s.id = w.template_id where w.id = ${workspace}
+    on conflict (workspace_id) do update set nama_tampil = excluded.nama_tampil, kota = excluded.kota,
+      sektor = excluded.sektor, keluarga_produk = excluded.keluarga_produk, minimum_pesanan = excluded.minimum_pesanan,
+      deskripsi = excluded.deskripsi, tampil = excluded.tampil`;
+  return { tersimpan: true as const, slug };
 }
