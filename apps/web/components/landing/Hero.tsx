@@ -11,7 +11,7 @@ export function Hero() {
       <div aria-hidden className="titik-hero absolute inset-0 -z-10" />
       <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-24 bg-gradient-to-b from-transparent to-background" />
 
-      <div className="mx-auto grid max-w-[1200px] items-center gap-10 px-4 pb-16 pt-10 md:px-6 md:pt-14 lg:grid-cols-[1.02fr_1fr] lg:gap-6 lg:px-8 lg:pb-24 lg:pt-16">
+      <div className="mx-auto grid max-w-[1200px] items-center gap-5 px-4 pb-16 pt-4 sm:gap-10 sm:pt-10 md:px-6 md:pt-14 lg:grid-cols-[1.02fr_1fr] lg:gap-6 lg:px-8 lg:pb-24 lg:pt-16">
         <div className="max-w-[600px]">
           <p className="anim-naik inline-flex items-center gap-2 rounded-full border border-line bg-surface/80 py-1.5 pl-2.5 pr-3.5 text-[13px] font-semibold text-muted shadow-sm">
             <span className="relative grid size-2.5 place-items-center">
