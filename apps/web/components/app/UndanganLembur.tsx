@@ -14,13 +14,17 @@ export function UndanganLembur({ idPenawaran, kepala, pakai }: { idPenawaran: st
   const [u, setU] = useState<HasilUndangan | null>(null);
   const [tautan, setTautan] = useState("");
   const [kabar, setKabar] = useState("");
+  const [sibuk, setSibuk] = useState(false);
 
   const muat = useCallback(() => apiPemasok<HasilUndangan>(`/api/penawaran/${idPenawaran}/undangan-lembur`).then(setU).catch(() => setKabar(t.gagal)), [idPenawaran]);
   useEffect(() => {
     muat();
   }, [muat]);
 
+  // Satu permintaan pada satu waktu: klik ganda tidak boleh menampilkan token yang sudah ditimpa (R03-13).
   const terbitkan = async () => {
+    if (sibuk) return;
+    setSibuk(true);
     try {
       const r = await apiPemasok<{ token: string }>(`/api/penawaran/${idPenawaran}/undangan-lembur`, { method: "POST" });
       setTautan(`${window.location.origin}/setuju/${r.token}`);
@@ -28,6 +32,8 @@ export function UndanganLembur({ idPenawaran, kepala, pakai }: { idPenawaran: st
       muat();
     } catch {
       setKabar(t.gagal);
+    } finally {
+      setSibuk(false);
     }
   };
 
@@ -55,7 +61,7 @@ export function UndanganLembur({ idPenawaran, kepala, pakai }: { idPenawaran: st
           <IkonWhatsApp className="size-5" />{t.kirimWa}
         </a>
       ) : (
-        <button type="button" onClick={terbitkan} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-line-strong font-semibold hover:bg-background">
+        <button type="button" onClick={terbitkan} aria-disabled={sibuk} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-line-strong font-semibold hover:bg-background">
           {u?.ada ? t.terbitUlang : t.terbit}
         </button>
       )}

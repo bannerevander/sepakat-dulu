@@ -25,9 +25,14 @@ export function FormAkun({ mode }: { mode: "masuk" | "daftar" }) {
       body: JSON.stringify({ email: f.get("email"), sandi: f.get("sandi") }),
     }).catch(() => null);
     if (r?.ok) {
-      // Hanya jalur internal (bukan "//host") agar ?ke= tidak bisa dipakai mengalihkan ke situs lain.
+      // ?ke= hanya jalur internal. Tolak karakter kontrol dan "\" (peramban membuang tab/newline sehingga "/\t/x"
+      // menjadi "//x"), lalu pastikan hasil urai tetap di origin sendiri (temuan review Neon R03-01).
       const ke = new URLSearchParams(window.location.search).get("ke") ?? "";
-      const tujuan = daftar ? "/mulai" : /^\/(?![/\\])/.test(ke) ? ke : "/beranda";
+      let tujuan = daftar ? "/mulai" : "/beranda";
+      if (!daftar && ke.startsWith("/") && !/[\u0000-\u001f\u007f\\]/.test(ke)) {
+        const u = new URL(ke, window.location.origin);
+        if (u.origin === window.location.origin) tujuan = u.pathname + u.search + u.hash;
+      }
       // Muat ulang penuh agar data akun sebelumnya di memori browser hilang.
       return window.location.assign(tujuan);
     }

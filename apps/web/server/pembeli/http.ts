@@ -11,6 +11,7 @@ const laju = new LajuDb();
 const headers = {
   "Cache-Control": "private, no-store",
   "Referrer-Policy": "no-referrer",
+  "X-Content-Type-Options": "nosniff",
 };
 export async function jalankan(req: NextRequest, aksi: () => Promise<unknown>) {
   try {
@@ -18,7 +19,8 @@ export async function jalankan(req: NextRequest, aksi: () => Promise<unknown>) {
       req.method !== "GET" &&
       ((req.headers.has("origin") &&
         req.headers.get("origin") !== req.nextUrl.origin) ||
-        req.headers.get("sec-fetch-site") === "cross-site")
+        // Permintaan sah dari aplikasi sendiri selalu same-origin; same-site (subdomain lain) juga ditolak (R03-06).
+        (req.headers.has("sec-fetch-site") && req.headers.get("sec-fetch-site") !== "same-origin"))
     )
       throw new Galat("AKSES_DITOLAK", 403);
     const hasil = await aksi();

@@ -46,12 +46,32 @@ export function PanduanJuri() {
   const panel = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!buka) return;
-    panel.current?.focus();
-    const tutup = (e: KeyboardEvent) => e.key === "Escape" && (setBuka(false), tombol.current?.focus());
-    window.addEventListener("keydown", tutup);
-    return () => window.removeEventListener("keydown", tutup);
+    if (buka) panel.current?.focus();
   }, [buka]);
+
+  const tutup = () => {
+    setBuka(false);
+    tombol.current?.focus();
+  };
+
+  // Escape hanya bila fokus di dalam panel (tidak mencuri Escape dialog lain); Tab berputar di dalam panel
+  // agar fokus tidak jatuh ke halaman yang tertutup lembar bawah (temuan Neon R03-11, WCAG 2.4.11).
+  const tombolPanel = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      return tutup();
+    }
+    if (e.key !== "Tab" || !panel.current) return;
+    const fokus = [...panel.current.querySelectorAll<HTMLElement>("a[href], button, input")];
+    const [awal, akhir] = [fokus[0], fokus.at(-1)];
+    if (e.shiftKey && (document.activeElement === awal || document.activeElement === panel.current)) {
+      e.preventDefault();
+      akhir?.focus();
+    } else if (!e.shiftKey && document.activeElement === akhir) {
+      e.preventDefault();
+      awal?.focus();
+    }
+  };
 
   return (
     <>
@@ -59,7 +79,7 @@ export function PanduanJuri() {
         ref={tombol}
         type="button"
         aria-expanded={buka}
-        aria-controls="panel-panduan"
+        aria-controls={buka ? "panel-panduan" : undefined}
         aria-label={`${t.tombol} ${selesai.size}/${t.langkah.length}`}
         onClick={() => setBuka(!buka)}
         className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-jingga-200 bg-accent-tint px-2.5 font-semibold text-accent-fg hover:bg-jingga-50"
@@ -69,20 +89,25 @@ export function PanduanJuri() {
         <span className="num">{selesai.size}/{t.langkah.length}</span>
       </button>
       {buka && (
+        <>
+        {/* Latar HP: ketuk di luar untuk menutup (design.md §9.9); tidak dapat difokus karena ada tombol Tutup. */}
+        <div aria-hidden onClick={tutup} className="fixed inset-0 z-[var(--z-guide)] bg-black/30 sm:hidden" />
         <div
           id="panel-panduan"
           ref={panel}
           tabIndex={-1}
-          role="region"
-          aria-label={t.judul}
-          className="fixed inset-x-0 bottom-0 z-[var(--z-guide)] max-h-[80dvh] overflow-y-auto rounded-t-[var(--radius-lg)] border border-line bg-surface p-5 shadow-[var(--shadow-cap)] outline-none sm:inset-x-auto sm:bottom-auto sm:right-4 sm:top-14 sm:w-[340px] sm:rounded-[var(--radius-lg)]"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="judul-panduan"
+          onKeyDown={tombolPanel}
+          className="fixed inset-x-0 bottom-0 z-[var(--z-guide)] max-h-[80dvh] overflow-y-auto rounded-t-[var(--radius-lg)] border border-line bg-surface p-5 shadow-[var(--shadow-cap)] focus-visible:outline-2 focus-visible:outline-[var(--ring)] sm:inset-x-auto sm:bottom-auto sm:right-4 sm:top-14 sm:w-[340px] sm:rounded-[var(--radius-lg)]"
         >
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-[17px] font-bold">{t.judul}</p>
+              <h2 id="judul-panduan" className="text-[17px] font-bold">{t.judul}</h2>
               <p className="num text-[13px] text-muted">{t.progres.replace("{n}", String(selesai.size)).replace("{m}", String(t.langkah.length))}</p>
             </div>
-            <button type="button" onClick={() => (setBuka(false), tombol.current?.focus())} aria-label={t.tutup} className="grid size-9 place-items-center rounded-lg hover:bg-sunken">
+            <button type="button" onClick={tutup} aria-label={t.tutup} className="grid size-11 place-items-center rounded-lg hover:bg-sunken">
               <X className="size-4" aria-hidden />
             </button>
           </div>
@@ -91,12 +116,15 @@ export function PanduanJuri() {
             {t.langkah.map((l, i) => {
               const ok = selesai.has(String(i));
               return (
-                <li key={l.teks} className="grid grid-cols-[auto_1fr] gap-3">
-                  <label className={`grid size-7 cursor-pointer place-items-center rounded-full border text-[13px] font-bold ${ok ? "border-jingga-400 bg-jingga-400 text-white" : "border-line-strong"}`}>
+                <li key={l.teks} className="grid grid-cols-[auto_1fr] gap-2">
+                  {/* Target 44 px; cincin fokus pada label karena kotak centang tersembunyi; selesai = cokelat aksen + putih (kontras 5,5:1). */}
+                  <label className="grid size-11 cursor-pointer place-items-center rounded-full has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--ring)]">
                     <input type="checkbox" className="sr-only" checked={ok} onChange={(e) => tandai(i, e.target.checked)} aria-label={t.tandai.replace("{n}", String(i + 1))} />
-                    {ok ? <Check className="size-4" aria-hidden /> : i + 1}
+                    <span className={`grid size-7 place-items-center rounded-full border text-[13px] font-bold ${ok ? "border-accent-fg bg-accent-fg text-white" : "border-line-strong"}`}>
+                      {ok ? <Check className="size-4" aria-hidden /> : i + 1}
+                    </span>
                   </label>
-                  <div className="grid gap-1">
+                  <div className="grid gap-1 pt-2.5">
                     <p className={`text-[14px] leading-5 ${ok ? "text-muted line-through" : ""}`}>{l.teks}</p>
                     {l.href && (
                       <Link href={l.href} onClick={() => setBuka(false)} className="w-fit text-[13px] font-semibold text-primary hover:underline">
@@ -109,6 +137,7 @@ export function PanduanJuri() {
             })}
           </ol>
         </div>
+        </>
       )}
     </>
   );
