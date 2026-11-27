@@ -7,6 +7,7 @@ import type { PemilikTindakan, RincianTuas } from "@sepakat/engine";
 import id from "@/i18n/id.json";
 import { Lencana } from "@/components/ui/Lencana";
 import { IkonWhatsApp } from "@/components/ui/IkonWhatsApp";
+import { UndanganLembur } from "./UndanganLembur";
 import { IsianAngka, Kartu, tombolUtama } from "@/components/ui/dasar";
 import { Detak } from "./Detak";
 import { apiPemasok, GalatApi } from "@/lib/api";
@@ -366,6 +367,7 @@ export function DetailPesanan({ id: idp }: { id: string }) {
                         {s}
                       </label>
                     ))}
+                    <UndanganLembur idPenawaran={idp} kepala={kepala} pakai={setPekerja} />
                     <span className="font-semibold">{t.jumlahPekerja}</span>
                     <IsianAngka nilai={pekerja} ubah={setPekerja} label={t.jumlahPekerja} min={1} max={500} kecil />
                     <p className="text-[12px] text-muted">{t.atestasiCatatan}</p>

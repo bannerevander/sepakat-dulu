@@ -806,23 +806,28 @@
     },
     "setuju": {
       "judul": "Persetujuan lembur",
-      "untuk": "Konveksi Medan-A meminta persetujuan lembur",
-      "tahap": "Tahap",
-      "tanggal": "Tanggal",
-      "jam": "Jam",
-      "durasi": "Lama",
-      "tahapIsi": "Jahit",
-      "tanggalIsi": "Selasa, 1 Des 2026",
-      "jamIsi": "16.00–18.00 WIB",
-      "durasiIsi": "2 jam",
+      "untuk": "{usaha} meminta persetujuan lembur",
+      "jamIsi": "{n} jam setelah jam kerja",
       "upah": "Upah lembur dibayar sesuai ketentuan.",
       "anonim": "Jawaban dicatat sebagai jumlah, tanpa nama.",
       "ya": "Saya setuju",
       "tidak": "Saya tidak setuju",
       "terimaKasih": "Jawaban Anda tercatat",
-      "jawabYa": "Anda setuju lembur 2 jam pada Selasa, 1 Des.",
+      "jawabYa": "Anda setuju lembur total {n} jam di atas.",
       "jawabTidak": "Anda tidak setuju. Kepala produksi akan mencari cara lain.",
-      "ubah": "Ubah jawaban"
+      "ubah": "Ubah jawaban",
+      "kosong": "Pilihan pembeli saat ini tidak memakai lembur. Tidak ada yang perlu disetujui.",
+      "gagal": "Belum bisa tersambung. Coba lagi sebentar lagi.",
+      "mintaJudul": "Minta persetujuan pekerja",
+      "mintaKet": "Bagikan tautan ke HP pekerja lewat WhatsApp. Tanpa akun dan tanpa nama; hanya jumlah yang setuju dan tidak.",
+      "terbit": "Buat tautan persetujuan",
+      "terbitUlang": "Buat tautan baru",
+      "kirimWa": "Kirim ke grup pekerja",
+      "hitungYa": "{n} setuju",
+      "hitungTidak": "{n} tidak",
+      "perbarui": "Perbarui",
+      "pakai": "Pakai {n} sebagai jumlah pekerja setuju",
+      "pesanWa": "Mohon persetujuan lembur. Buka tautan ini lalu pilih setuju atau tidak (tanpa nama): {url}"
     },
     "mulai": {
       "judul": "Siapkan usaha Anda",
@@ -1034,6 +1039,46 @@
       "kirim": "Pasang permintaan",
       "terkirimJudul": "Permintaan terpasang",
       "terkirimIsi": "Bengkel yang sanggup akan menghubungi Anda lewat WhatsApp. Permintaan tampil sampai tanggal wajib ada."
+    },
+    "panduan": {
+      "tombol": "Panduan",
+      "judul": "Panduan akun percobaan",
+      "progres": "{n} dari {m} langkah",
+      "tutup": "Tutup panduan",
+      "tandai": "Tandai langkah {n} selesai",
+      "ket": "Akun ini berisi data contoh [Data simulasi] dengan tanggal dibekukan Jumat, 27 Nov 2026. Ganti peran di bilah atas bila diminta.",
+      "langkah": [
+        {
+          "teks": "Di Kotak Masuk, buka pesanan 500 tas lalu tekan Uji Hari Apes: lihat kenapa janjinya rawan.",
+          "href": "/beranda",
+          "tautan": "Buka Kotak Masuk"
+        },
+        {
+          "teks": "Pilih salah satu Jalan Aman, tekan Bagikan ke pembeli, lalu buka tautannya sebagai pembeli.",
+          "href": null,
+          "tautan": ""
+        },
+        {
+          "teks": "Sebagai pembeli, isi minimum yang wajib ada lalu pilih jadwal. Coba pilihan yang memakai lembur.",
+          "href": null,
+          "tautan": ""
+        },
+        {
+          "teks": "Kembali sebagai Kepala produksi: minta persetujuan pekerja lewat tautan, lalu Kunci janji.",
+          "href": null,
+          "tautan": ""
+        },
+        {
+          "teks": "Buka Bukti Sepakat dan periksa keasliannya; pembeli juga melihat janji terkunci.",
+          "href": null,
+          "tautan": ""
+        },
+        {
+          "teks": "Lihat Dasbor Kerja Layak, lalu Cari bengkel dan Papan permintaan dari sisi pembeli.",
+          "href": "/dasbor",
+          "tautan": "Buka Dasbor"
+        }
+      ]
     }
   }
 }
