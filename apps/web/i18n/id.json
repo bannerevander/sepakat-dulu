@@ -942,7 +942,7 @@
       "label": "Nama Anda atau acara",
       "labelContoh": "Contoh: Panitia Pameran UMKM",
       "kontak": "Nomor WhatsApp",
-      "kontakBantu": "Hanya untuk bengkel membalas. Dihapus 30 hari setelah permintaan selesai.",
+      "kontakBantu": "Hanya untuk bengkel membalas. Dihapus otomatis 30 hari setelah tanggal wajib ada.",
       "catatan": "Catatan",
       "catatanBantu": "Misalnya warna, ukuran, atau desain. Paling banyak 280 karakter.",
       "kirim": "Kirim permintaan",

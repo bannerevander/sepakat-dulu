@@ -77,3 +77,15 @@ export async function tanggapi(tx: Tx, workspace: string, { idPermintaan }: z.in
     values (${idPermintaan}, ${workspace}, ${baru.id})`;
   return { idPermintaanMasuk: baru.id };
 }
+
+// Retensi kontak pembeli (temuan Neon R03-09, requirement §12.2): 30 hari setelah tanggal wajib ada lewat,
+// permintaan papan dihapus dan nomor WA di permintaan masuk dikosongkan (yang belum ditangani ditandai ditolak).
+// Dijalankan oportunistik setiap ada permintaan baru, jadi tidak butuh penjadwal.
+export async function bersihkanKontakLama() {
+  const sql = db();
+  await sql`delete from public.permintaan_terbuka
+    where tanggal_wajib < (clock_timestamp() at time zone 'Asia/Jakarta')::date - 30`;
+  await sql`update public.permintaan_masuk set kontak_whatsapp = null, kontak_dihapus_pada = clock_timestamp(),
+      status = case when status = 'baru' then 'ditolak' else status end
+    where kontak_whatsapp is not null and tanggal_wajib < (clock_timestamp() at time zone 'Asia/Jakarta')::date - 30`;
+}

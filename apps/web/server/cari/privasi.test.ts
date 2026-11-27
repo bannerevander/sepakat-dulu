@@ -24,6 +24,7 @@ vi.mock("@/server/data/permintaan-masuk", () => ({
 }));
 vi.mock("@/server/data/papan", () => ({
   simpanPermintaanTerbuka: (...args: unknown[]) => simpanTerbuka(...args),
+  bersihkanKontakLama: async () => {},
 }));
 
 const kebutuhan = { produk: "tas", jumlah: 400, kota: "", hari: 3 } as const;

@@ -6,6 +6,7 @@ import { daftar } from "./akun";
 let cookie: Cookie[] = [];
 test.describe.configure({ mode: "serial" });
 test.beforeAll(async ({ browser }, info) => {
+  info.setTimeout(90_000); // server dev dingin: daftar + kompilasi halaman pertama.
   const ctx = await browser.newContext({ baseURL: info.project.use.baseURL });
   await daftar(await ctx.newPage(), { contoh: true });
   cookie = (await ctx.storageState()).cookies;
