@@ -36,8 +36,10 @@ afterEach(() => {
 });
 afterAll(async () => sql?.end());
 
-const WEBP_SAH = Buffer.concat([Buffer.from("RIFF"), Buffer.from([20, 0, 0, 0]), Buffer.from("WEBP"), Buffer.from("VP8 \x00\x00\x00\x00")]);
-const JPEG_SAH = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0xff, 0xd9]);
+// Struktur minimal yang sah (R03-14: server mengurai struktur dan membuang EXIF/GPS).
+const WEBP_SAH = Buffer.concat([Buffer.from("RIFF"), Buffer.from([16, 0, 0, 0]), Buffer.from("WEBP"), Buffer.from("VP8 "), Buffer.from([4, 0, 0, 0, 1, 2, 3, 4])]);
+const JPEG_KEPALA = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0xff, 0xda, 0x00, 0x02]);
+const JPEG_SAH = Buffer.concat([JPEG_KEPALA, Buffer.from([1, 2, 3, 0xff, 0xd9])]);
 
 async function buatAkun() {
   return sql.begin(async (tx) => {
@@ -168,7 +170,7 @@ describe("D-20 · Foto usaha (keamanan, ukuran, MIME palsu, privasi tampil=false
     expect(lenPalsu.status).toBe(413);
 
     // Tepat 300.000 byte JPEG sah -> diterima (200).
-    const pas = Buffer.concat([JPEG_SAH, Buffer.alloc(MAKS_FOTO - JPEG_SAH.length, 0x42)]);
+    const pas = Buffer.concat([JPEG_KEPALA, Buffer.alloc(MAKS_FOTO - JPEG_KEPALA.length - 2, 0x42), Buffer.from([0xff, 0xd9])]);
     const okPas = await unggahFotoHttp(new NextRequest("https://localhost/api/profil-publik/foto", {
       method: "PUT", headers: { cookie: u.cookie, "content-type": "image/jpeg" }, body: pas,
     }));

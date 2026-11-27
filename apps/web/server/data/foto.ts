@@ -2,16 +2,10 @@ import "server-only";
 import type { NextRequest } from "next/server";
 import { db } from "@/server/db";
 import { Galat, type Tx } from "@/server/konfirmasi/workspace";
+import { bersihkanMetadata } from "./metadata-foto";
 
 export const MAKS_FOTO = 300_000;
 
-// Jenis ditentukan dari isi berkas, bukan header yang dikirim browser.
-export function jenisFoto(b: Uint8Array): "image/webp" | "image/jpeg" | null {
-  const teks = (a: number, z: number) => String.fromCharCode(...b.subarray(a, z));
-  if (b.length > 12 && teks(0, 4) === "RIFF" && teks(8, 12) === "WEBP") return "image/webp";
-  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
-  return null;
-}
 
 export async function bacaBerkas(req: NextRequest): Promise<Uint8Array> {
   if (Number(req.headers.get("content-length") ?? 0) > MAKS_FOTO) throw new Galat("INPUT_TIDAK_VALID", 413);
@@ -33,10 +27,11 @@ export async function bacaBerkas(req: NextRequest): Promise<Uint8Array> {
 }
 
 export async function simpanFoto(tx: Tx, workspace: string, data: Uint8Array) {
-  const mime = jenisFoto(data);
-  if (!mime) throw new Galat("INPUT_TIDAK_VALID", 415);
+  // Jenis ditentukan dari struktur berkas (bukan header browser); EXIF/GPS dibuang sebelum disimpan (R03-14).
+  const bersih = bersihkanMetadata(data);
+  if (!bersih) throw new Galat("INPUT_TIDAK_VALID", 415);
   const [f] = await tx<{ versi: number }[]>`
-    insert into public.foto_usaha (workspace_id, mime, data) values (${workspace}, ${mime}, ${Buffer.from(data)})
+    insert into public.foto_usaha (workspace_id, mime, data) values (${workspace}, ${bersih.mime}, ${Buffer.from(bersih.data)})
     on conflict (workspace_id) do update set mime = excluded.mime, data = excluded.data,
       versi = public.foto_usaha.versi + 1, diubah_pada = now()
     returning versi`;
