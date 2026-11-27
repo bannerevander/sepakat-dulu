@@ -313,7 +313,8 @@
       "jam": "jam",
       "memuat": "Memuat Kotak Masuk…",
       "gagal": "Kotak Masuk belum bisa dimuat. Muat ulang halaman.",
-      "hubungiWa": "Hubungi pembeli lewat WhatsApp"
+      "hubungiWa": "Hubungi pembeli lewat WhatsApp",
+      "pesanBaru": "{n} pesan baru dari pembeli"
     },
     "status": {
       "aman": "Aman",
@@ -1085,6 +1086,23 @@
         }
       ],
       "latarTutup": "Tutup panduan"
+    },
+    "chat": {
+      "judul": "Pesan dengan {lawan}",
+      "baru": "{n} pesan baru",
+      "riwayat": "Riwayat pesan",
+      "kosong": "Belum ada pesan. Tanyakan hal yang belum jelas langsung ke {lawan}.",
+      "anda": "Anda",
+      "tulis": "Tulis pesan",
+      "kirim": "Kirim",
+      "catatan": "Teks saja, paling banyak 1.000 karakter. Jangan kirim data pribadi yang tidak perlu.",
+      "galat": {
+        "umum": "Pesan belum terkirim. Coba lagi.",
+        "TERLALU_SERING": "Terlalu banyak pesan dalam waktu singkat. Tunggu sebentar.",
+        "TAUTAN_TIDAK_BERLAKU": "Tautan ini sudah tidak berlaku, jadi pesan tidak bisa dikirim.",
+        "INPUT_TIDAK_VALID": "Pesan kosong atau terlalu panjang (maks. 1.000 karakter)."
+      },
+      "pembeli": "pembeli"
     }
   }
 }

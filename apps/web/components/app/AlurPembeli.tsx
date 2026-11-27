@@ -9,6 +9,7 @@ import { Lencana } from "@/components/ui/Lencana";
 import { IsianAngka, tombolGaris, tombolUtama } from "@/components/ui/dasar";
 import { Detak } from "./Detak";
 import { TautanTidakBerlaku } from "./HalamanTunggal";
+import { ChatPenawaran } from "./ChatPenawaran";
 import type { GalatPenawaran, OpsiPembeli, RingkasanPembeli, SlotTenggat, TabelPembeli } from "@/server/kontrak";
 import { formatAngka, formatRupiah, formatTanggal } from "@/lib/format";
 
@@ -229,6 +230,13 @@ export function AlurPembeli({ token }: { token: string }) {
             <TriangleExclamationPoint className="mt-0.5 size-4 shrink-0 text-rawan-icon" aria-hidden />
             {pesan}
           </p>
+        )}
+
+        {/* D-22: tanya langsung ke bengkel; penanda pesan baru terlihat di atas. */}
+        {ringkas && (
+          <div className="mb-4">
+            <ChatPenawaran url={`${dasar}/chat`} sisi="pembeli" lawan={ringkas.namaUsaha} />
+          </div>
         )}
 
         {!ringkas ? (
