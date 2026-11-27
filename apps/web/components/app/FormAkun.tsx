@@ -1,7 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+
+// true hanya setelah hidrasi; sebelum itu tombol nonaktif agar formulir tidak terkirim tanpa JavaScript.
+const langganKosong = () => () => {};
 import id from "@/i18n/id.json";
 import { Merek } from "@/components/landing/Merek";
 import { Bidang, isian, tombolUtama } from "@/components/ui/dasar";
@@ -12,6 +15,7 @@ const t = id.app.akun;
 export function FormAkun({ mode }: { mode: "masuk" | "daftar" }) {
   const [galat, setGalat] = useState("");
   const [sibuk, setSibuk] = useState(false);
+  const siap = useSyncExternalStore(langganKosong, () => true, () => false);
   const daftar = mode === "daftar";
 
   async function kirim(e: React.FormEvent<HTMLFormElement>) {
@@ -29,9 +33,12 @@ export function FormAkun({ mode }: { mode: "masuk" | "daftar" }) {
       // menjadi "//x"), lalu pastikan hasil urai tetap di origin sendiri (temuan review Neon R03-01).
       const ke = new URLSearchParams(window.location.search).get("ke") ?? "";
       let tujuan = daftar ? "/mulai" : "/beranda";
-      if (!daftar && ke.startsWith("/") && !/[\u0000-\u001f\u007f\\]/.test(ke)) {
-        const u = new URL(ke, window.location.origin);
-        if (u.origin === window.location.origin) tujuan = u.pathname + u.search + u.hash;
+      // "//x" (protocol-relative) ditolak; URL cacat tidak boleh membuat tombol macet (R04-10).
+      if (!daftar && ke.startsWith("/") && !ke.startsWith("//") && !/[\u0000-\u001f\u007f\\]/.test(ke)) {
+        try {
+          const u = new URL(ke, window.location.origin);
+          if (u.origin === window.location.origin) tujuan = u.pathname + u.search + u.hash;
+        } catch {}
       }
       // Muat ulang penuh agar data akun sebelumnya di memori browser hilang.
       return window.location.assign(tujuan);
@@ -47,7 +54,8 @@ export function FormAkun({ mode }: { mode: "masuk" | "daftar" }) {
         <Link href="/" aria-label={id.app.strip.keBeranda} className="justify-self-center rounded-lg">
           <Merek />
         </Link>
-        <form onSubmit={kirim} noValidate className="grid gap-5 rounded-[var(--radius-lg)] border border-line bg-surface p-5 sm:p-6">
+        {/* method="post": bila terkirim sebelum JavaScript siap, kredensial tidak pernah masuk URL. */}
+        <form method="post" onSubmit={kirim} noValidate className="grid gap-5 rounded-[var(--radius-lg)] border border-line bg-surface p-5 sm:p-6">
           <div>
             <h1 className="text-[22px] font-bold">{daftar ? t.daftarJudul : t.masukJudul}</h1>
             <p className="mt-1 text-[14px] text-muted">{daftar ? t.daftarSub : t.masukSub}</p>
@@ -70,7 +78,7 @@ export function FormAkun({ mode }: { mode: "masuk" | "daftar" }) {
             />
           </Bidang>
           <p id="a-galat" role="alert" className="text-[14px] font-semibold text-kurang empty:hidden">{galat}</p>
-          <button type="submit" disabled={sibuk} className={tombolUtama}>
+          <button type="submit" disabled={sibuk || !siap} className={tombolUtama}>
             {sibuk ? t.memproses : daftar ? t.daftar : t.masuk}
           </button>
           <p className="text-center text-[14px] text-muted">

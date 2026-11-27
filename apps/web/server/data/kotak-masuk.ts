@@ -18,6 +18,9 @@ export async function bacaKotakMasuk(sql: Tx, workspace: string): Promise<DataKo
       select jsonb_agg(jsonb_build_object(
         'id', p.id, 'kode', p.kode, 'label', p.label_pembeli, 'produk', p.keluarga_produk,
         'jumlah', p.jumlah_total, 'status', p.status, 'statusPenawaran', n.status, 'idPenawaran', n.id,
+        -- D-22: pesan pembeli yang belum dibaca bengkel (penanda di Kotak Masuk).
+        'pesanBaru', (select count(*) from public.pesan_chat c left join public.chat_dibaca d on d.penawaran_id = c.penawaran_id
+          where c.penawaran_id = n.id and c.pengirim = 'pembeli' and c.dibuat_pada > coalesce(d.pemasok_pada, '-infinity'))::integer,
         'tanggalWajib', n.permintaan -> 'tenggat' -> -1 ->> 'tanggal'
       ) order by seed.urutan nulls last, p.dibuat_pada desc, p.id) as daftar
       from public.pesanan p
