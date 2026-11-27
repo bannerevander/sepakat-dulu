@@ -42,9 +42,10 @@ export async function pemasokDemo(tx: Tx, id: string, sesi: string | null) {
   const rows = await bacaWorkspaceTerkunci(tx, id);
   // `sesi` = id sesi demo (workspace demo) atau id akun (workspace nyata, D-16).
   const [w] = rows;
-  const milik = w && (w.demo ? w.sesi_demo_id === sesi : w.akun_id === sesi);
-  if (rows.length !== 1 || w.id === WORKSPACE_DEMO || !sesi || !milik) throw new Galat("AKSES_DITOLAK", 403);
-  if (w.demo && !w.sesi_aktif) throw new Galat("SESI_DEMO_DIPERLUKAN", 403);
+  // Demo tanpa sesi (null) tetap boleh untuk workspace demo bersama selain seed; workspace akun wajib id akun.
+  const milik = w && (w.demo ? w.sesi_demo_id === sesi : !!sesi && w.akun_id === sesi);
+  if (rows.length !== 1 || w.id === WORKSPACE_DEMO || !milik) throw new Galat("AKSES_DITOLAK", 403);
+  if (w.demo && sesi && !w.sesi_aktif) throw new Galat("SESI_DEMO_DIPERLUKAN", 403);
   return String(rows[0].id);
 }
 
