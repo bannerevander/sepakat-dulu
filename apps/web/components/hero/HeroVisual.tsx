@@ -167,12 +167,13 @@ export function HeroVisual() {
       ref={wadah}
       onPointerMove={gerak}
       onPointerLeave={keluar}
-      className="hero-visual relative mx-auto w-full max-w-[620px] sm:aspect-square"
+      className="hero-visual relative order-first mx-auto w-full max-w-[620px] sm:order-none sm:aspect-square"
     >
       <p className="sr-only">{t.deskripsiVisual}</p>
 
-      {/* HP: adegan dibatasi dan kartu cerita diletakkan di bawahnya (tidak menumpuk). sm+: kartu melayang di atas adegan. */}
-      <div className="relative mx-auto aspect-square w-full max-w-[340px] sm:absolute sm:inset-0 sm:max-w-none">
+      {/* HP: pola "visual di atas" (gaya Duolingo/Revolut) — adegan tampil pertama, satu pil status melayang
+          menggantikan kartu-kartu. sm+: kartu melayang di sekitar adegan seperti semula. */}
+      <div className="relative mx-auto aspect-[5/4] w-full max-w-[380px] sm:absolute sm:inset-0 sm:aspect-auto sm:max-w-none">
 
       {/* lantai lembut di bawah objek */}
       {!mode3d && (
@@ -208,10 +209,23 @@ export function HeroVisual() {
           {jeda ? <Play className="size-4" aria-hidden /> : <Pause className="size-4" aria-hidden />}
         </button>
       )}
+
+      <span aria-hidden className="absolute left-0 top-[4%] rounded-md border border-jingga-200 bg-accent-tint px-1.5 text-[11px] font-semibold leading-[18px] text-accent-fg sm:hidden">
+        {id.umum.dataSimulasi}
+      </span>
+      <div aria-hidden className="absolute inset-x-0 bottom-0 flex justify-center sm:hidden">
+        <div
+          key={faseTampil === "diam" ? "kunci" : faseTampil}
+          className={`anim-ganti inline-flex max-w-[94%] items-center gap-2 rounded-full border px-3.5 py-2 text-[13px] font-semibold shadow-[var(--shadow-float)] ${g.kelas}`}
+        >
+          <Ikon className="size-4 shrink-0" aria-hidden />
+          <span className="num truncate">{g.teks}</span>
+        </div>
+      </div>
       </div>
 
       {/* Kartu cerita: mengikuti fase adegan, bergeser sedikit mengikuti kursor */}
-      <div aria-hidden className={`kartu-parallax pointer-events-none relative mx-auto mt-1 w-full max-w-[340px] sm:absolute sm:mx-0 sm:mt-0 sm:w-[min(270px,48%)] [--dx:16px] [--dy:12px] sm:left-0 sm:top-[2%] ${mode3d ? "sm:left-[-3%] sm:top-[4%]" : "sm:left-[-2%] sm:top-[60%]"}`}>
+      <div aria-hidden className={`kartu-parallax pointer-events-none absolute hidden w-[min(270px,48%)] sm:block [--dx:16px] [--dy:12px] left-0 top-[2%] ${mode3d ? "sm:left-[-3%] sm:top-[4%]" : "sm:left-[-2%] sm:top-[60%]"}`}>
         <div className="anim-naik rounded-[18px] border border-line bg-surface/95 p-3.5 shadow-[var(--shadow-float)] [animation-delay:450ms]">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-foreground">
