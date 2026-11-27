@@ -6,5 +6,5 @@ export function GET(
   req: NextRequest,
   ctx: { params: Promise<{ token: string }> },
 ) {
-  return pembeli(req, ctx, ringkasanPembeli);
+  return pembeli(req, ctx, (sql, token, akun) => ringkasanPembeli(sql, token, akun));
 }

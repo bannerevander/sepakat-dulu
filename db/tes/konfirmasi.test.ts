@@ -10,6 +10,7 @@ import { GET as ujiHttp } from "../../apps/web/app/api/penawaran/[id]/uji/route"
 import { POST as tautanHttp, DELETE as cabutHttp } from "../../apps/web/app/api/penawaran/[id]/tautan/route";
 import { POST as konfirmasiHttp } from "../../apps/web/app/api/penawaran/[id]/konfirmasi/route";
 import { COOKIE_AKUN, nilaiCookieAkun } from "@/server/akun/sesi";
+import { akunPembeli, idAkunPembeli } from "./pembeli-uji";
 import { verifikasiBukti } from "../../apps/web/server/bukti/verifikasi";
 import { tandaLaju } from "../../apps/web/server/cari/batas-laju";
 import { HARI_DEMO, WORKSPACE_DEMO } from "../../apps/web/server/demo/konstanta";
@@ -30,6 +31,7 @@ let sql: postgres.Sql;
 const akunUji: string[] = [];
 const kuotaHttp: string[] = [];
 
+let pembeli = "";
 beforeAll(async () => {
   const url = new URL(process.env.TEST_DATABASE_URL ?? "");
   if (
@@ -40,6 +42,7 @@ beforeAll(async () => {
     throw new Error("TEST_DATABASE_URL harus menunjuk ke PostgreSQL lokal");
   vi.stubEnv("RATE_LIMIT_SECRET", randomBytes(32).toString("hex"));
   sql = postgres(url.href, { prepare: false, max: 6 });
+  pembeli = await idAkunPembeli(sql);
   const [p] =
     await sql`select current_setting('server_version_num')::integer / 10000 as versi`;
   expect(p.versi).toBe(17);
@@ -127,9 +130,9 @@ async function fixture(awal = "2026-11-30", hariTetap = HARI_DEMO) {
 async function pilih(id: string, akun: string, urutan = 0) {
   const { token } = await terbitkan(sql, id, akun);
   expect((await ringkasanPembeli(sql, token)).status).toBe("menunggu_jawaban");
-  await expect(bacaTabel(sql, token)).rejects.toMatchObject({ kode: "MINIMUM_DIPERLUKAN" });
-  await jawabMinimum(sql, token, { minimum: 340, bertahap: true });
-  const tabel = await bacaTabel(sql, token);
+  await expect(bacaTabel(sql, token, pembeli)).rejects.toMatchObject({ kode: "MINIMUM_DIPERLUKAN" });
+  await jawabMinimum(sql, token, { minimum: 340, bertahap: true }, pembeli);
+  const tabel = await bacaTabel(sql, token, pembeli);
   expect(tabel.opsi[0].tenggat.map((t) => t.jumlah)).toEqual([360, 140]);
   const jawaban = {
     jenis: "pilih" as const,
@@ -138,12 +141,12 @@ async function pilih(id: string, akun: string, urutan = 0) {
   };
   const kunci = randomUUID();
   const [r, ulang] = await Promise.all([
-    beriRespons(sql, token, kunci, jawaban),
-    beriRespons(sql, token, kunci, jawaban),
+    beriRespons(sql, token, kunci, jawaban, pembeli),
+    beriRespons(sql, token, kunci, jawaban, pembeli),
   ]);
   expect(r).toEqual(ulang);
   await expect(
-    beriRespons(sql, token, kunci, { jenis: "tolak", alasan: "uji" }),
+    beriRespons(sql, token, kunci, { jenis: "tolak", alasan: "uji" }, pembeli),
   ).rejects.toMatchObject({ kode: "KUNCI_BERBEDA_ISI" });
   return { id, token, r };
 }
@@ -173,23 +176,23 @@ it("tautan workspace akun mewajibkan token aktif dari minimum sampai konfirmasi"
   const { token } = await terbitkan(sql, id, f.akun);
   const minimum = { minimum: 340, bertahap: true };
   for (const salah of [awal.token, randomBytes(32).toString("base64url")]) {
-    await expect(jawabMinimum(sql, salah, minimum)).rejects.toMatchObject({ kode: "TAUTAN_TIDAK_BERLAKU" });
+    await expect(jawabMinimum(sql, salah, minimum, pembeli)).rejects.toMatchObject({ kode: "TAUTAN_TIDAK_BERLAKU" });
   }
-  await jawabMinimum(sql, token, minimum);
-  const tabel = await bacaTabel(sql, token);
+  await jawabMinimum(sql, token, minimum, pembeli);
+  const tabel = await bacaTabel(sql, token, pembeli);
   const pilihan = { jenis: "pilih" as const, idOpsi: tabel.opsi[0].idOpsi, sidikJari: tabel.sidikJari };
-  await expect(beriRespons(sql, awal.token, randomUUID(), pilihan)).rejects.toMatchObject({ kode: "TAUTAN_TIDAK_BERLAKU" });
-  const r = await beriRespons(sql, token, randomUUID(), pilihan);
+  await expect(beriRespons(sql, awal.token, randomUUID(), pilihan, pembeli)).rejects.toMatchObject({ kode: "TAUTAN_TIDAK_BERLAKU" });
+  const r = await beriRespons(sql, token, randomUUID(), pilihan, pembeli);
   await cabut(sql, id, f.akun);
   await expect(konfirmasi(sql, id, f.akun, randomUUID(), r)).rejects.toMatchObject({ kode: "AKSES_DITOLAK" });
   const baru = await terbitkan(sql, id, f.akun);
-  await jawabMinimum(sql, baru.token, minimum);
-  const opsi = await bacaTabel(sql, baru.token);
+  await jawabMinimum(sql, baru.token, minimum, pembeli);
+  const opsi = await bacaTabel(sql, baru.token, pembeli);
   const sah = await beriRespons(sql, baru.token, randomUUID(), {
     jenis: "pilih",
     idOpsi: opsi.opsi[0].idOpsi,
     sidikJari: opsi.sidikJari,
-  });
+  }, pembeli);
   await konfirmasi(sql, id, f.akun, randomUUID(), sah);
   expect((await ringkasanPembeli(sql, baru.token)).status).toBe("terkunci");
 });
@@ -270,7 +273,7 @@ it("dua pesanan berebut kapasitas: tepat satu terkunci dan INV-8/9 serta AT-23 t
     ...ulang,
     bukti: { hash: expect.stringMatching(/^[0-9a-f]{64}$/) },
   });
-  expect((await bacaTabel(sql, lain.token)).opsi).toEqual(gagal?.reason.opsi);
+  expect((await bacaTabel(sql, lain.token, pembeli)).opsi).toEqual(gagal?.reason.opsi);
 });
 
 it("perubahan kapasitas memperbarui opsi pada tautan sama; jawaban lama diarsipkan", async () => {
@@ -281,13 +284,13 @@ it("perubahan kapasitas memperbarui opsi pada tautan sama; jawaban lama diarsipk
       and c.workspace_id = ${f.ws} and c.tanggal = ${f.awal}::date + 4 and t.kunci = 'jahit'
   `;
   await expect(konfirmasi(sql, x.id, f.akun, randomUUID(), x.r)).rejects.toMatchObject({ kode: "DATA_BERUBAH" });
-  const t = await bacaTabel(sql, x.token);
+  const t = await bacaTabel(sql, x.token, pembeli);
   expect(t.opsi[0].tenggat.map((q) => q.jumlah)).toEqual([400, 100]);
   const baru = await beriRespons(sql, x.token, randomUUID(), {
     jenis: "pilih",
     idOpsi: t.opsi[0].idOpsi,
     sidikJari: t.sidikJari,
-  });
+  }, pembeli);
   await expect(konfirmasi(sql, x.id, f.akun, randomUUID(), x.r)).rejects.toMatchObject({ kode: "AKSES_DITOLAK" });
   await expect(konfirmasi(sql, x.id, f.akun, randomUUID(), baru)).resolves.toHaveProperty("idKesepakatan");
 });
@@ -317,14 +320,14 @@ it("token salah, dicabut, kedaluwarsa, atau milik workspace tanpa akun ditolak; 
   const { id } = await f.pesanan();
   const { token } = await terbitkan(sql, id, f.akun);
   await sql`update tautan_pembeli set kedaluwarsa_pada = now() - interval '1 second' where penawaran_id = ${id}`;
-  await expect(bacaTabel(sql, token)).rejects.toMatchObject({ kode: "TAUTAN_TIDAK_BERLAKU", status: 404 });
+  await expect(bacaTabel(sql, token, pembeli)).rejects.toMatchObject({ kode: "TAUTAN_TIDAK_BERLAKU", status: 404 });
 
   const baru = await terbitkan(sql, id, f.akun);
   await cabut(sql, id, f.akun);
   for (const salah of [token, baru.token, randomBytes(32).toString("base64url")]) {
     await expect(ringkasanPembeli(sql, salah)).rejects.toMatchObject({ kode: "TAUTAN_TIDAK_BERLAKU", status: 404 });
-    await expect(jawabMinimum(sql, salah, { minimum: 340, bertahap: true })).rejects.toMatchObject({ kode: "TAUTAN_TIDAK_BERLAKU" });
-    await expect(beriRespons(sql, salah, randomUUID(), { jenis: "tolak", alasan: "uji" })).rejects.toMatchObject({ kode: "TAUTAN_TIDAK_BERLAKU" });
+    await expect(jawabMinimum(sql, salah, { minimum: 340, bertahap: true }, pembeli)).rejects.toMatchObject({ kode: "TAUTAN_TIDAK_BERLAKU" });
+    await expect(beriRespons(sql, salah, randomUUID(), { jenis: "tolak", alasan: "uji" }, pembeli)).rejects.toMatchObject({ kode: "TAUTAN_TIDAK_BERLAKU" });
   }
 
   // Isolasi penuh akun B terhadap penawaran akun A (baca, uji, terbitkan, cabut, konfirmasi) + tanpa cookie -> 401.
@@ -389,7 +392,7 @@ it("ringkasan HTTP tertutup cache dan simulasi sebelum minimum; respons mensyara
   const post = await responsHttp(
     new NextRequest(url + "/respons", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", cookie: (await akunPembeli(sql)).cookie },
       body: JSON.stringify({ jenis: "tolak", alasan: "uji" }),
     }),
     ctx,
@@ -415,12 +418,12 @@ it("revisi hanya mengganti reservasi sejak hari ini dan mempertahankan komitmen 
   const pilihRevisi = await pilih(revisi.id, f.akun, 2);
   await expect(konfirmasi(sql, revisi.id, f.akun, randomUUID(), pilihRevisi.r)).rejects.toMatchObject({ kode: "ATESTASI_DIPERLUKAN" });
   expect((await sql`select id from alokasi where kesepakatan_id = ${lama.idKesepakatan}`).length).toBeGreaterThan(1);
-  const tabel = await bacaTabel(sql, pilihRevisi.token);
+  const tabel = await bacaTabel(sql, pilihRevisi.token, pembeli);
   const respons = await beriRespons(sql, pilihRevisi.token, randomUUID(), {
     jenis: "pilih",
     idOpsi: tabel.opsi[0].idOpsi,
     sidikJari: tabel.sidikJari,
-  });
+  }, pembeli);
   await konfirmasi(sql, revisi.id, f.akun, randomUUID(), respons);
   expect([...(await sql`select id from alokasi where kesepakatan_id = ${lama.idKesepakatan}`)]).toEqual([{ id: masaLalu.id }]);
   expect((await sql`select status from kesepakatan where id = ${lama.idKesepakatan}`)[0].status).toBe("diganti");
@@ -428,13 +431,13 @@ it("revisi hanya mengganti reservasi sejak hari ini dan mempertahankan komitmen 
 
 async function pilihPertama(id: string, akun: string) {
   const { token } = await terbitkan(sql, id, akun);
-  await jawabMinimum(sql, token, { minimum: 340, bertahap: true });
-  const tabel = await bacaTabel(sql, token);
+  await jawabMinimum(sql, token, { minimum: 340, bertahap: true }, pembeli);
+  const tabel = await bacaTabel(sql, token, pembeli);
   const r = await beriRespons(sql, token, randomUUID(), {
     jenis: "pilih",
     idOpsi: tabel.opsi[0].idOpsi,
     sidikJari: tabel.sidikJari,
-  });
+  }, pembeli);
   return { id, r };
 }
 

@@ -10,7 +10,7 @@ const t = id.app.chat;
 // Zona waktu perangkat yang melihat (R04-11); hanya dirender di klien setelah data dimuat.
 const jam = (iso: string) => new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 // Galat yang tidak akan pulih dengan mencoba lagi: polling dihentikan (R04-08).
-const MATI = ["TAUTAN_TIDAK_BERLAKU", "MASUK_DIPERLUKAN", "AKSES_DITOLAK"];
+const MATI = ["TAUTAN_TIDAK_BERLAKU", "MASUK_DIPERLUKAN", "AKSES_DITOLAK", "KHUSUS_PEMBELI", "TAUTAN_MILIK_AKUN_LAIN"];
 const teksGalat = (kode?: string) => (t.galat as Record<string, string>)[kode ?? ""] ?? t.galat.umum;
 
 /**
@@ -47,11 +47,12 @@ export function ChatPenawaran({ url, sisi, lawan, hanyaBaca = false, judul: Judu
     if (j?.kode && MATI.includes(j.kode)) {
       setMati(true);
       setGalat(teksGalat(j.kode));
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      if (j.kode === "MASUK_DIPERLUKAN") window.location.assign("/masuk?ke=" + encodeURIComponent(window.location.pathname + window.location.search));
+      if (j.kode === "MASUK_DIPERLUKAN")
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+        window.location.assign(`/masuk?${sisi === "pembeli" ? "sebagai=pembeli&" : ""}ke=` + encodeURIComponent(window.location.pathname + window.location.search));
     }
     return false;
-  }, []);
+  }, [sisi]);
 
   useEffect(() => {
     if (mati) return;

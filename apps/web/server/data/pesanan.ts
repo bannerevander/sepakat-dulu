@@ -10,7 +10,7 @@ const batchTemplate = z.number().int().positive();
 
 export async function simpanPesanan(tx: Tx, workspace: string, r: z.output<typeof catatPesanan>): Promise<HasilCatatPesanan> {
   const { labelPembeli, keluargaProduk, jumlahTotal, jumlahTerserah, stokJadi, prasyarat,
-    aturanSerah, minimumWajib, prasyaratBisaDimajukan, tenggat } = r;
+    aturanSerah, minimumWajib, prasyaratBisaDimajukan, tenggat, idPermintaan } = r;
   if (stokJadi > jumlahTotal - jumlahTerserah) {
     throw new Galat("INPUT_TIDAK_VALID", 422, undefined, ["STOK_MELEBIHI_SISA_SERAH"]);
   }
@@ -25,6 +25,14 @@ export async function simpanPesanan(tx: Tx, workspace: string, r: z.output<typeo
     values (${workspace}, ${randomUUID()}, ${labelPembeli}, ${keluargaProduk}, ${jumlahTotal}, ${jumlahTerserah}, ${stokJadi})
     returning id
   `;
+  if (idPermintaan) {
+    // Hanya permintaan milik workspace ini yang masih baru; pembelinya ikut ke pesanan (D-26).
+    const [minta] = await tx<{ akun_pembeli_id: string | null }[]>`
+      update public.permintaan_masuk set status = 'dicatat', pesanan_id = ${p.id}, diubah_pada = now()
+      where id = ${idPermintaan} and workspace_id = ${workspace} and status = 'baru'
+      returning akun_pembeli_id`;
+    if (minta?.akun_pembeli_id) await tx`update public.pesanan set akun_pembeli_id = ${minta.akun_pembeli_id} where id = ${p.id}`;
+  }
   const permintaan = {
     dataSimulasi: true, templateId: String(w.template_id), kelipatanBatch,
     aturanSerah, minimumWajib, prasyaratBisaDimajukan, tenggat,

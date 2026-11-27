@@ -28,7 +28,23 @@ export async function daftar(page: Page, { contoh = false } = {}) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Kata sandi", { exact: true }).fill("rahasia123");
   await page.getByRole("button", { name: "Daftar", exact: true }).click();
-  // Akun percobaan menyalin data contoh, dan server dev mengompilasi halaman saat pertama dibuka.
-  await expect(page).toHaveURL(/\/mulai$/, { timeout: 30_000 });
+  // Akun percobaan menyalin data contoh (langsung siap → Kotak Masuk); akun baru ke wizard. Server dev dingin: 30 dtk.
+  await expect(page).toHaveURL(contoh ? /\/beranda$/ : /\/mulai$/, { timeout: 30_000 });
+  return email;
+}
+
+// D-26: akun pembeli. Daftar dari tautan "Daftar sebagai pembeli" lalu kembali ke halaman asal (ke=).
+export async function daftarPembeli(page: Page, ke = "") {
+  const email = `e2e-pb-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@contoh.test`;
+  await page.goto(`/daftar?sebagai=pembeli${ke ? `&ke=${encodeURIComponent(ke)}` : ""}`);
+  await expect(page.getByRole("radio", { name: /^Pembeli/ })).toBeChecked();
+  await page.getByLabel("Email").fill(email);
+  const sandi = page.getByLabel("Kata sandi", { exact: true });
+  await sandi.fill("rahasia123");
+  // Tombol lihat kata sandi.
+  await page.getByRole("button", { name: "Tampilkan kata sandi" }).click();
+  await expect(sandi).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Daftar", exact: true }).click();
+  await expect(page).toHaveURL(ke ? (u) => u.pathname + u.search === ke : /\/saya$/, { timeout: 30_000 });
   return email;
 }

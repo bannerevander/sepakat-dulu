@@ -6,6 +6,7 @@ import { z } from "zod";
 import { LajuDb } from "@/server/cari/batas-laju";
 import { Galat, tautanTidakBerlaku, type Tx } from "@/server/konfirmasi/workspace";
 import { tokenPembeli } from "@/server/kontrak";
+import { ikatPesanan } from "./akun-pembeli";
 
 // D-22: chat teks pembeli ↔ UMKM per penawaran. Pembeli diautentikasi tautan bertoken (diperiksa ulang tiap
 // permintaan, H-05); UMKM lewat akun pemilik workspace. Pemeriksaan tanpa kunci baris workspace agar polling
@@ -27,16 +28,19 @@ export interface HasilChat { pesan: PesanChat[]; belumDibaca: number }
 export const tandaiDiminta = (req: NextRequest) =>
   req.nextUrl.searchParams.get("tandai") === "1" && (req.headers.get("sec-fetch-site") ?? "same-origin") === "same-origin";
 
-async function dariTokenChat(tx: Tx, token: string) {
+async function dariTokenChat(tx: Tx, token: string, akun: string) {
   if (!tokenPembeli.safeParse(token).success) tautanTidakBerlaku();
-  const [p] = await tx<{ id: string; workspace_id: string }[]>`
-    select p.id, p.workspace_id from tautan_pembeli l
-    join penawaran p on p.id = l.penawaran_id join workspaces w on w.id = p.workspace_id
-    where l.hash_token = ${sha256(token)} and l.dicabut_pada is null and l.kedaluwarsa_pada > clock_timestamp()
+  const [p] = await tx<{ id: string; workspace_id: string; pemilik: string | null; lewat_akun: boolean }[]>`
+    select p.id, p.workspace_id, o.akun_pembeli_id as pemilik, coalesce(l.hash_token_akun = ${sha256(token)}, false) as lewat_akun
+    from tautan_pembeli l
+    join penawaran p on p.id = l.penawaran_id join workspaces w on w.id = p.workspace_id join pesanan o on o.id = p.pesanan_id
+    where (l.hash_token = ${sha256(token)} or l.hash_token_akun = ${sha256(token)}) and l.dicabut_pada is null and l.kedaluwarsa_pada > clock_timestamp()
       and p.berlaku_sampai > clock_timestamp()
       and w.akun_id is not null and p.status in ${tx(STATUS_CHAT)}
       and not exists (select 1 from penawaran n where n.pesanan_id = p.pesanan_id and n.versi > p.versi)`;
-  if (!p) tautanTidakBerlaku();
+  if (!p || (p.lewat_akun && p.pemilik !== akun)) tautanTidakBerlaku();
+  // D-26 (R05-02): percakapan pesanan milik pembeli lain tidak bisa dibaca atau dikirimi.
+  if (p.pemilik && p.pemilik !== akun) throw new Galat("TAUTAN_MILIK_AKUN_LAIN", 403);
   return p;
 }
 
@@ -77,16 +81,24 @@ async function kirim(tx: Tx, p: { id: string; workspace_id: string }, sisi: Sisi
   return baca(tx, p.id, sisi, false);
 }
 
-export function bacaChatPembeli(sql: postgres.Sql, token: string, tandai: boolean) {
-  return sql.begin(async (tx) => baca(tx, (await dariTokenChat(tx, token)).id, "pembeli", tandai));
+export function bacaChatPembeli(sql: postgres.Sql, token: string, tandai: boolean, akun: string) {
+  return sql.begin(async (tx) => {
+    const p = await dariTokenChat(tx, token, akun);
+    // Penanda baca hanya diubah oleh pembeli pemilik pesanan.
+    return baca(tx, p.id, "pembeli", tandai && p.pemilik === akun);
+  });
 }
 
 // Batas laju diambil di luar sql.begin: LajuDb meminjam koneksi sendiri, jadi di dalam transaksi bisa
 // menghabiskan pool (R04-01). Token diperiksa dulu agar token palsu tetap 404 dan kuota per penawaran (R04-07).
-export async function kirimChatPembeli(sql: postgres.Sql, token: string, isi: string) {
-  const { id } = await sql.begin((tx) => dariTokenChat(tx, token));
+export async function kirimChatPembeli(sql: postgres.Sql, token: string, isi: string, akun: string) {
+  const { id } = await sql.begin((tx) => dariTokenChat(tx, token, akun));
   if (!(await laju.ambil("chat-pembeli/" + id, 20, 10 * 60_000))) throw new Galat("TERLALU_SERING", 429);
-  return sql.begin(async (tx) => kirim(tx, await dariTokenChat(tx, token), "pembeli", isi));
+  return sql.begin(async (tx) => {
+    const p = await dariTokenChat(tx, token, akun);
+    await ikatPesanan(tx, p.id, akun);
+    return kirim(tx, p, "pembeli", isi);
+  });
 }
 
 export function bacaChatPemasok(sql: postgres.Sql, id: string, akun: string, tandai: boolean) {

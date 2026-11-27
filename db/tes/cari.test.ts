@@ -16,18 +16,23 @@ import type { DataKotakMasuk } from "@/server/data/kontrak-kotak-masuk";
 import { bacaBengkel } from "@/server/data/pencarian-bengkel";
 import { profil } from "@/server/data/profil-publik";
 import { WORKSPACE_DEMO } from "@/server/demo/konstanta";
+import { idAkunPembeli } from "./pembeli-uji";
 
 let sql: postgres.Sql;
 const ipHeader = new Headers();
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/server/db", () => ({ db: () => sql }));
+let idPembeli = "";
 vi.mock("next/headers", () => ({
   headers: async () => ipHeader,
+  // D-26: server action minta/pasang wajib akun pembeli; cookie dihitung dengan RATE_LIMIT_SECRET saat itu.
+  cookies: async () => ({ get: () => (idPembeli ? { value: nilaiCookieAkun(idPembeli).nilai } : undefined) }),
 }));
 
 beforeAll(async () => {
   sql = postgres(process.env.TEST_DATABASE_URL!, { prepare: false, connect_timeout: 5 });
+  idPembeli = await idAkunPembeli(sql);
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -273,6 +278,11 @@ describe("Profil publik dan Permintaan akun (D-18)", () => {
     const slugA = profilA.isi.slug!;
 
     // Jebakan bot pura-pura ok tanpa menyimpan; catatan > 280 ditolak.
+    // D-26: tanpa akun pembeli, permintaan ditolak sebelum disimpan.
+    const simpan = idPembeli;
+    idPembeli = "";
+    expect(await kirimPermintaan(slugA, formulir)).toEqual({ ok: false, kode: "MASUK_DIPERLUKAN", galat: ["umum"] });
+    idPembeli = simpan;
     expect(await kirimPermintaan(slugA, { ...formulir, situs: "bot" })).toEqual({ ok: true });
     expect(await kirimPermintaan(slugA, { ...formulir, catatan: "x".repeat(281) })).toEqual({ ok: false, galat: ["CATATAN"] });
     expect(await sql`select id from public.permintaan_masuk where workspace_id = ${a.ws}`).toHaveLength(0);

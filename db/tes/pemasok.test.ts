@@ -29,6 +29,7 @@ import type { DataKotakMasuk } from "@/server/data/kontrak-kotak-masuk";
 import { profil } from "@/server/data/profil-publik";
 import { WORKSPACE_DEMO } from "@/server/demo/konstanta";
 import { kunciWorkspace } from "@/server/konfirmasi/workspace";
+import { akunPembeli } from "./pembeli-uji";
 import type { TabelPembeli } from "@/server/kontrak";
 import type {
   HasilDasbor, HasilKapasitas, HasilPengaturanProduksi, HasilSaran, HasilUjiPenawaran,
@@ -175,10 +176,11 @@ it("rute pemasok wajib akun (401) dan menjaga alur penuh uji → tautan → pemb
   });
   const { token } = await hasil<{ token: string }>(await terbitkan(req("penawaran/tautan", "POST", a.cookie), ctx(idA)));
   const pembeli = { params: Promise.resolve({ token }) };
-  await hasil(await minimum(req("b/minimum", "POST", undefined, { minimum: 340, bertahap: true }), pembeli));
-  const daftarOpsi = await hasil<TabelPembeli>(await tabel(req("b/tabel"), pembeli));
+  const { cookie: cookiePembeli } = await akunPembeli(sql);
+  await hasil(await minimum(req("b/minimum", "POST", cookiePembeli, { minimum: 340, bertahap: true }), pembeli));
+  const daftarOpsi = await hasil<TabelPembeli>(await tabel(req("b/tabel", "GET", cookiePembeli), pembeli));
   const opsi = daftarOpsi.opsi.find((o) => o.pakaiLembur)!;
-  const { idRespons } = await hasil<{ idRespons: string }>(await pilih(req("b/respons", "POST", undefined, {
+  const { idRespons } = await hasil<{ idRespons: string }>(await pilih(req("b/respons", "POST", cookiePembeli, {
     jenis: "pilih", idOpsi: opsi.idOpsi, sidikJari: daftarOpsi.sidikJari,
   }), pembeli));
   await hasil(await konfirmasi(req("penawaran/konfirmasi", "POST", a.cookie, {

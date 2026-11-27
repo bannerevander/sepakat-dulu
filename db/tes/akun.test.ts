@@ -125,7 +125,7 @@ it("menerima email 254 karakter dan menolak 255 sebelum mengambil kuota atau men
   expect((await daftar(post("daftar", email, ip))).status).toBe(200);
 });
 
-it("menyamakan kegagalan login dan membagi sepuluh slot per menit antara masuk dan daftar", async () => {
+it("menyamakan kegagalan login dan membagi dua puluh slot per menit antara masuk dan daftar", async () => {
   const ip = "192.0.2.33", email = "kuota@example.test";
   expect((await daftar(post("daftar", email, ip))).status).toBe(200);
   const salah = await masuk(post("masuk", email, ip, {}, "salah-sandi"));
@@ -135,7 +135,7 @@ it("menyamakan kegagalan login dan membagi sepuluh slot per menit antara masuk d
   expect(await asing.json()).toEqual({ kode: "MASUK_GAGAL" });
   expect([...salah.headers]).toEqual([...asing.headers]);
   const [mulai] = await sql`select floor(extract(epoch from clock_timestamp()) * 1000)::float8 as ms`;
-  for (let i = 3; i < 10; i++) expect((await daftar(post("daftar", email, ip))).status).toBe(409);
+  for (let i = 3; i < 20; i++) expect((await daftar(post("daftar", email, ip))).status).toBe(409);
   for (const [nama, aksi] of [["masuk", masuk], ["daftar", daftar]] as const) {
     const r = await aksi(post(nama, email, ip));
     expect(r.status).toBe(429);
@@ -145,7 +145,7 @@ it("menyamakan kegagalan login dan membagi sepuluh slot per menit antara masuk d
     (extract(epoch from kedaluwarsa_pada) * 1000)::float8 as sampai,
     (extract(epoch from clock_timestamp()) * 1000)::float8 as kini from batas_laju
     where kunci = ${tandaLaju("kuota", "akun/" + ip)}`;
-  expect(kuota.jumlah).toBe(10);
+  expect(kuota.jumlah).toBe(20);
   expect(kuota.sampai).toBeGreaterThanOrEqual(mulai.ms + 60_000);
   expect(kuota.sampai).toBeLessThanOrEqual(kuota.kini + 60_000);
   expect((await masuk(post("masuk", email, "192.0.2.34"))).status).toBe(200);

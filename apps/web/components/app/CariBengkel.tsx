@@ -90,7 +90,7 @@ export function CariBengkel() {
   };
 
   return (
-    <HalamanTunggal judul={id.meta.nama} lebar="penuh">
+    <HalamanTunggal judul={id.meta.nama} lebar="penuh" akun>
       <h1 className="font-display text-[clamp(1.7rem,4vw,2.4rem)] leading-[1.05] tracking-[-0.03em] text-navy">{t.judul}</h1>
       <p className="text-[15px] text-muted">{t.sub}</p>
 

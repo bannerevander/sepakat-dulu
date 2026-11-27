@@ -6,5 +6,5 @@ export function GET(
   req: NextRequest,
   ctx: { params: Promise<{ token: string }> },
 ) {
-  return pembeli(req, ctx, async (sql, token) => bacaTabel(sql, token));
+  return pembeli(req, ctx, async (sql, token, akun) => bacaTabel(sql, token, akun!), { interaksi: true });
 }

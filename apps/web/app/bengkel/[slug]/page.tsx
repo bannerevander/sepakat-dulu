@@ -32,7 +32,7 @@ async function ProfilBengkel({ params }: { params: Promise<{ slug: string }> }) 
   const b = await profilPermintaan((await params).slug);
   if (!b) notFound();
   return (
-    <HalamanTunggal judul={id.meta.nama} sub={b.contoh ? id.app.cari.contohLabel : undefined} lebar>
+    <HalamanTunggal judul={id.meta.nama} sub={b.contoh ? id.app.cari.contohLabel : undefined} lebar akun>
       <GambarUsaha slug={b.slug} foto={b.foto} sektor={b.sektor} nama={b.nama} className="rounded-[var(--radius-lg)] border border-line" />
       <div className="grid gap-2">
         <h1 className="font-display text-[clamp(1.7rem,4vw,2.4rem)] leading-[1.05] tracking-[-0.03em] text-navy">{b.nama}</h1>

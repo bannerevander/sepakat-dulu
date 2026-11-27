@@ -5,7 +5,13 @@ import { BENGKEL_UJI, bengkelUntukUji } from "@/server/cari/fixture-bengkel";
 import { kirimPermintaan } from "@/app/cari/aksi";
 
 vi.mock("server-only", () => ({}));
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: async () => ({ get: () => undefined }) }));
+// D-26: minta penawaran wajib akun pembeli; di uji unit dianggap sudah masuk sebagai pembeli.
+vi.mock("@/server/akun/sesi", () => ({
+  COOKIE_AKUN: "uji",
+  akunDariCookie: () => "pembeli-uji",
+  periksaPembeli: async (akun: string) => ({ ok: true, akun }),
+}));
 vi.mock("@/server/cari/batas-laju", async (impor) => {
   const asli = await impor<typeof import("@/server/cari/batas-laju")>();
   return { ...asli, LajuDb: asli.LajuMemori };

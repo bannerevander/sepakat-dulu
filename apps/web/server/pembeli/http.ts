@@ -5,7 +5,7 @@ import { db } from "../db";
 import { identitasIp, LajuDb } from "../cari/batas-laju";
 import { Galat } from "../konfirmasi/workspace";
 import { idPenawaran, tokenPembeli, type GalatPenawaran } from "../kontrak";
-import { wajibAkun } from "../akun/sesi";
+import { bacaAkun, wajibAkun, wajibPembeli } from "../akun/sesi";
 
 const laju = new LajuDb();
 const headers = {
@@ -68,7 +68,8 @@ export async function masukan(req: NextRequest) {
 export async function pembeli(
   req: NextRequest,
   ctx: { params: Promise<{ token: string }> },
-  kerja: (sql: ReturnType<typeof db>, token: string) => Promise<unknown>,
+  kerja: (sql: ReturnType<typeof db>, token: string, akun: string | null) => Promise<unknown>,
+  { interaksi = false }: { interaksi?: boolean } = {},
 ) {
   return jalankan(req, async () => {
     const { token } = await ctx.params;
@@ -80,7 +81,9 @@ export async function pembeli(
       !(await laju.ambil(ip + "/" + token, 60, 60000))
     )
       throw new Galat("TERLALU_SERING", 429);
-    return kerja(db(), token);
+    // D-26: menjawab penawaran, tabel, dan chat wajib akun pembeli; ikatan pesanan dibuat di dalam transaksi aksi.
+    const akun = interaksi ? await wajibPembeli(bacaAkun(req)) : bacaAkun(req);
+    return kerja(db(), token, akun);
   });
 }
 
