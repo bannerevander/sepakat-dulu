@@ -220,7 +220,9 @@ it("PUT /api/usaha: ganti sektor percetakan, jaga kapasitas sah, tolak ganti sek
   expect(await hasil(await bacaUsahaHttp(req("usaha", "GET", cookie)))).toMatchObject({
     nama: "Percetakan Maju", sektor: "percetakan", polaHariKerja: 5,
   });
-  expect((await profil(prof.slug))?.sektor).toBe("percetakan");
+  // Ganti sektor: sektor profil ikut diperbarui dan profil disembunyikan sampai pemilik meninjau produknya (R03-07).
+  expect(await sql`select sektor, tampil from public.profil_publik where slug = ${prof.slug}`).toEqual([{ sektor: "percetakan", tampil: false }]);
+  expect(await profil(prof.slug)).toBeNull();
 
   const tahap = await sql<{ id: string; kunci: string }[]>`
     select id, kunci from public.tahap where workspace_id = ${idWorkspace} order by urutan

@@ -63,7 +63,8 @@ export async function simpanUsaha(tx: Tx, workspace: string, u: AturUsaha) {
       from (select id, versi from public.template_sektor where kode = ${SEKTOR[u.sektor]} order by versi desc limit 1) s
       where w.id = ${workspace}`;
     await pasangTahap(tx, workspace);
-    await tx`update public.profil_publik set sektor = ${u.sektor} where workspace_id = ${workspace}`;
+    // Produk profil mungkin tidak cocok lagi dengan sektor baru: sembunyikan sampai pemilik meninjau (R03-07).
+    await tx`update public.profil_publik set sektor = ${u.sektor}, tampil = false where workspace_id = ${workspace}`;
   }
   // Sabtu tidak boleh dijadikan hari istirahat bila sudah sah sebagai hari kerja atau sudah ada lembur (INV-6).
   // Pemilik mengubah sel itu dulu di halaman Kapasitas.
