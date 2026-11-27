@@ -8,6 +8,7 @@ import id from "@/i18n/id.json";
 import { Merek } from "@/components/landing/Merek";
 import { ubahDemo, useDemo } from "@/lib/demo/state";
 import { useAkun, type Usaha } from "@/lib/akun";
+import { PanduanJuri } from "./PanduanJuri";
 
 const t = id.app;
 
@@ -28,6 +29,7 @@ function BilahAkun({ email, usaha }: { email: string; usaha: Usaha }) {
             {t.akun.contoh}
           </span>
         )}
+        {usaha.contoh && <PanduanJuri />}
         <label className="ml-auto inline-flex items-center gap-1.5">
           <span className="hidden text-muted sm:inline">{t.strip.peran}</span>
           <select
