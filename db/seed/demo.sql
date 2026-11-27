@@ -266,4 +266,13 @@ join public.workspaces w on w.id = c.workspace_id and w.demo and w.sesi_demo_id 
 where extract(isodow from d.tanggal) <= 5
 on conflict do nothing;
 
+-- D-26 (sama dengan migrasi 0015): bengkel contoh dikelola akun sendiri; mendaftar dengan email ini mengambil alih.
+insert into public.akun_bengkel (email, workspace_id) values
+  ('binjai@test.com', '20000000-0000-4000-8000-000000000002'),
+  ('deli@test.com', '20000000-0000-4000-8000-000000000003'),
+  ('tembung@test.com', '20000000-0000-4000-8000-000000000004'),
+  ('percetakan@test.com', '20000000-0000-4000-8000-000000000005'),
+  ('kemasan@test.com', '20000000-0000-4000-8000-000000000006')
+on conflict do nothing;
+
 commit;

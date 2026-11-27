@@ -10,6 +10,7 @@ import { GET as ujiHttp } from "../../apps/web/app/api/penawaran/[id]/uji/route"
 import { POST as tautanHttp, DELETE as cabutHttp } from "../../apps/web/app/api/penawaran/[id]/tautan/route";
 import { POST as konfirmasiHttp } from "../../apps/web/app/api/penawaran/[id]/konfirmasi/route";
 import { COOKIE_AKUN, nilaiCookieAkun } from "@/server/akun/sesi";
+import { akunPembeli } from "./pembeli-uji";
 import { verifikasiBukti } from "../../apps/web/server/bukti/verifikasi";
 import { tandaLaju } from "../../apps/web/server/cari/batas-laju";
 import { HARI_DEMO, WORKSPACE_DEMO } from "../../apps/web/server/demo/konstanta";
@@ -389,7 +390,7 @@ it("ringkasan HTTP tertutup cache dan simulasi sebelum minimum; respons mensyara
   const post = await responsHttp(
     new NextRequest(url + "/respons", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", cookie: (await akunPembeli(sql)).cookie },
       body: JSON.stringify({ jenis: "tolak", alasan: "uji" }),
     }),
     ctx,

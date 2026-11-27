@@ -14,5 +14,6 @@ export function POST(
       kunciIdempoten.parse(req.headers.get("Idempotency-Key")),
       responsPembeli.parse(await masukan(req)),
     ),
+    { interaksi: true },
   );
 }

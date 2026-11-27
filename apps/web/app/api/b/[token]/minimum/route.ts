@@ -9,5 +9,6 @@ export function POST(
 ) {
   return pembeli(req, ctx, async (sql, token) =>
     jawabMinimum(sql, token, minimumPembeli.parse(await masukan(req))),
+    { interaksi: true },
   );
 }

@@ -12,7 +12,8 @@ export interface Usaha {
   /** Akun percobaan juri berisi data contoh (D-18). */
   contoh: boolean;
 }
-export type Akun = { status: "memuat" } | { status: "tidak" } | { status: "ada"; email: string; usaha: Usaha };
+// D-26: "ada" = akun UMKM (punya usaha), "pembeli" = akun pembeli tanpa workspace.
+export type Akun = { status: "memuat" } | { status: "tidak" } | { status: "ada"; email: string; usaha: Usaha } | { status: "pembeli"; email: string };
 
 // Satu permintaan per muat halaman, dipakai bersama AppShell dan halaman pemasok.
 let janji: Promise<Akun> | null = null;
@@ -20,8 +21,10 @@ let terakhir: Akun | null = null;
 
 function ambil(): Promise<Akun> {
   return (janji ??= fetch("/api/akun/saya", { cache: "no-store" })
-    .then((r) => r.json() as Promise<{ email: string | null; usaha?: Usaha | null }>)
-    .then((j): Akun => (j.email && j.usaha ? { status: "ada", email: j.email, usaha: j.usaha } : { status: "tidak" }))
+    .then((r) => r.json() as Promise<{ email: string | null; jenis?: string; usaha?: Usaha | null }>)
+    .then((j): Akun =>
+      !j.email ? { status: "tidak" } : j.jenis === "pembeli" ? { status: "pembeli", email: j.email } : j.usaha ? { status: "ada", email: j.email, usaha: j.usaha } : { status: "tidak" },
+    )
     .catch((): Akun => ({ status: "tidak" }))
     .then((a) => (terakhir = a)));
 }

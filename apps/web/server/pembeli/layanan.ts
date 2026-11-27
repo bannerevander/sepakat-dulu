@@ -71,14 +71,14 @@ async function dariToken(tx: Tx, token: string, terminal = false) {
   if (!tokenPembeli.safeParse(token).success) tautanTidakBerlaku();
   const hash = hashToken(token);
   const [awal] =
-    await tx`select penawaran_id from tautan_pembeli where hash_token=${hash}`;
+    await tx`select penawaran_id from tautan_pembeli where hash_token=${hash} or hash_token_akun=${hash}`;
   if (!awal) tautanTidakBerlaku();
   const ws = await kunciWorkspace(tx, awal.penawaran_id);
   // Hanya workspace milik akun (D-18); kunciWorkspace sudah menolak seed contoh dan sisa sesi demo.
   if (ws.length !== 1) tautanTidakBerlaku();
   const [l] =
     await tx`select l.*,p.status from tautan_pembeli l join penawaran p on p.id=l.penawaran_id
-    where l.hash_token=${hash} and p.id=${awal.penawaran_id} and l.dicabut_pada is null
+    where (l.hash_token=${hash} or l.hash_token_akun=${hash}) and p.id=${awal.penawaran_id} and l.dicabut_pada is null
     and l.kedaluwarsa_pada>clock_timestamp() and (p.status in ('dibagikan','diusulkan_pembeli') or (${terminal} and p.status in ('disepakati','ditolak')))
     and p.berlaku_sampai>clock_timestamp() and not exists
     (select 1 from penawaran n where n.pesanan_id=p.pesanan_id and n.versi>p.versi)`;

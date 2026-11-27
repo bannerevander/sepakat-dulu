@@ -90,6 +90,7 @@ export function CatatPesanan() {
         method: "POST",
         json: {
           labelPembeli: label.trim(),
+          ...(/^[0-9a-f-]{36}$/i.test(q.get("permintaan") ?? "") ? { idPermintaan: q.get("permintaan") } : {}),
           keluargaProduk: "tas",
           jumlahTotal: jumlah,
           jumlahTerserah: terserah,

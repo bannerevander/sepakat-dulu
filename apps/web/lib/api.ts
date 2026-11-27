@@ -17,6 +17,8 @@ export async function apiPemasok<T>(url: string, init: RequestInit & { kunci?: s
     const kode = String(j.kode ?? "LAYANAN_TIDAK_TERSEDIA");
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     if (kode === "MASUK_DIPERLUKAN") window.location.assign("/masuk?ke=" + encodeURIComponent(window.location.pathname + window.location.search));
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    if (kode === "KHUSUS_UMKM") window.location.assign("/saya");
     throw new GalatApi(kode, j);
   }
   return (j.ok === true ? j.hasil : j) as T;
