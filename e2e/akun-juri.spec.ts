@@ -66,3 +66,43 @@ test("halaman depan: judul, CTA daftar tanpa demo, dan simulasi", async ({ page 
   const scrollW = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(scrollW).toBeLessThanOrEqual(390);
 });
+
+test("chat pembeli ↔ UMKM dengan penanda pesan baru di Kotak Masuk dan tautan pembeli (D-22)", async ({ page, browser }, info) => {
+  await daftar(page, { contoh: true });
+  await page.goto("/beranda");
+  await page.getByRole("link", { name: "Buka pesanan 500 tas" }).click();
+  await page.getByRole("button", { name: "Uji Hari Apes" }).click();
+  await page.getByRole("button", { name: "Bagikan ke pembeli" }).click();
+  const tautan = await page.getByRole("dialog").getByRole("link", { name: /Buka sebagai pembeli/ }).getAttribute("href");
+  await page.keyboard.press("Escape");
+  const detail = page.url();
+
+  // Pembeli di browser terpisah, tanpa akun: tautan bertoken adalah identitasnya.
+  const ctx = await browser.newContext({ baseURL: info.project.use.baseURL });
+  const pb = await ctx.newPage();
+  await pb.goto(tautan!);
+  await pb.getByRole("button", { name: /Pesan dengan/ }).click();
+  await pb.getByLabel("Tulis pesan").fill("Apakah bisa warna biru?");
+  await pb.getByRole("button", { name: "Kirim", exact: true }).click();
+  await expect(pb.getByRole("log").getByText("Apakah bisa warna biru?")).toBeVisible();
+
+  // UMKM: penanda di Kotak Masuk dan di Detail pesanan, lalu membalas.
+  await page.goto("/beranda");
+  await expect(page.getByText("1 pesan baru dari pembeli")).toBeVisible();
+  await page.goto(detail);
+  await expect(page.getByText("1 pesan baru", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /Pesan dengan/ }).click();
+  await expect(page.getByRole("log").getByText("Apakah bisa warna biru?")).toBeVisible();
+  await page.getByLabel("Tulis pesan").fill("Bisa, tanpa biaya tambahan.");
+  await page.getByRole("button", { name: "Kirim", exact: true }).click();
+  await expect(page.getByRole("log").getByText("Bisa, tanpa biaya tambahan.")).toBeVisible();
+  await page.goto("/beranda");
+  await expect(page.getByText(/pesan baru dari pembeli/)).toHaveCount(0);
+
+  // Pembeli melihat penanda balasan baru, lalu membacanya.
+  await pb.reload();
+  await expect(pb.getByText("1 pesan baru", { exact: true })).toBeVisible();
+  await pb.getByRole("button", { name: /Pesan dengan/ }).click();
+  await expect(pb.getByRole("log").getByText("Bisa, tanpa biaya tambahan.")).toBeVisible();
+  await ctx.close();
+});
