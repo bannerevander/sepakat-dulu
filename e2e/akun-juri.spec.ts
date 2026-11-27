@@ -1,7 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { daftar } from "./akun";
 
-test("tur demo dari database: uji → bagikan tautan bertoken → pembeli memilih → kunci → reset", async ({ page }) => {
+test("akun percobaan juri: uji → bagikan tautan bertoken → pembeli memilih → kunci → Bukti Sepakat", async ({ page }) => {
+  await daftar(page, { contoh: true });
   await page.goto("/beranda");
+  await expect(page.getByRole("button", { name: /Panduan/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Kotak Masuk" })).toBeVisible();
   await page.getByRole("link", { name: "Buka pesanan 500 tas" }).click();
   await page.getByRole("button", { name: "Uji Hari Apes" }).click();
@@ -34,25 +37,26 @@ test("tur demo dari database: uji → bagikan tautan bertoken → pembeli memili
   await expect(page.getByText("Isi Bukti Sepakat utuh")).toBeVisible();
   await expect(page.getByText("Tanda tangan pemasok sah")).toBeVisible();
   await expect(page.getByText("Rantai utuh")).toBeVisible();
-  await page.getByRole("button", { name: "Ubah data diam-diam (demo)" }).click();
-  await expect(page.getByText("Isi Bukti Sepakat berubah")).toBeVisible();
-  await expect(page.getByText("Tanda tangan pemasok tidak sah")).toBeVisible();
-  await page.getByRole("button", { name: "Pulihkan data (demo)" }).click();
-  await expect(page.getByText("Isi Bukti Sepakat utuh")).toBeVisible();
+  // D-18: tombol ubah diam-diam demo sudah dihapus; perubahan DB diuji di db/tes (FR-PROOF-04).
+  await expect(page.getByRole("button", { name: /diam-diam/ })).toHaveCount(0);
 
   // Tautan pembeli ikut menampilkan janji terkunci.
   await page.goto(tautan!);
   await expect(page.getByRole("heading", { name: "Janji terkunci" })).toBeVisible();
 
-  // Reset membuat salinan workspace demo baru: pesanan 500 tas kembali belum diuji.
+  // Keluar: halaman pemasok kembali meminta Masuk.
   await page.goto("/beranda");
-  await page.getByRole("button", { name: "Reset demo" }).click();
-  await expect(page.getByRole("link", { name: "Buka pesanan 500 tas" })).toBeVisible({ timeout: 10000 });
+  await page.getByRole("button", { name: "Keluar" }).click();
+  await expect(page).toHaveURL(/\/masuk/);
+  await page.goto("/kapasitas");
+  await expect(page).toHaveURL(/\/masuk\?ke=%2Fkapasitas/);
 });
 
-test("halaman depan: judul, CTA demo, dan coba sendiri", async ({ page }) => {
+test("halaman depan: judul, CTA daftar tanpa demo, dan simulasi", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Uji dulu,");
+  await expect(page.getByRole("link", { name: /Daftar gratis/ }).first()).toHaveAttribute("href", "/daftar");
+  await expect(page.getByText(/Coba demo|Mode demo/)).toHaveCount(0);
   await page.getByRole("button", { name: "Tambah 20 tas" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Waktunya tidak cukup" })).toBeVisible();
   await page.getByRole("button", { name: "Kurangi 20 tas" }).click();
