@@ -9,10 +9,12 @@ import { jalankan } from "@/server/pembeli/http";
 export function PUT(req: NextRequest) {
   return jalankan(req, async () => {
     const akun = wajibAkun(req);
+    // Akun tanpa workspace (pembeli) ditolak sebelum berkas dibaca (R05-09).
+    if (!(await db().begin((tx) => workspaceAkun(tx, akun)))) throw new Galat("KHUSUS_UMKM", 403);
     const data = await bacaBerkas(req);
     return db().begin(async (tx) => {
       const w = await workspaceAkun(tx, akun, true);
-      if (!w) throw new Galat("MASUK_DIPERLUKAN", 401);
+      if (!w) throw new Galat("KHUSUS_UMKM", 403);
       return simpanFoto(tx, w.id, data);
     });
   });
@@ -23,7 +25,7 @@ export function DELETE(req: NextRequest) {
     const akun = wajibAkun(req);
     return db().begin(async (tx) => {
       const w = await workspaceAkun(tx, akun, true);
-      if (!w) throw new Galat("MASUK_DIPERLUKAN", 401);
+      if (!w) throw new Galat("KHUSUS_UMKM", 403);
       return hapusFoto(tx, w.id);
     });
   });

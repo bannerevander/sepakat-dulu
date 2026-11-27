@@ -6,23 +6,12 @@ import { Eye, EyeOff, ShoppingBag, Store } from "lucide-react";
 import id from "@/i18n/id.json";
 import { Merek } from "@/components/landing/Merek";
 import { Bidang, isian, tombolUtama } from "@/components/ui/dasar";
+import { tujuanAman } from "@/lib/ke";
 
 // true hanya setelah hidrasi; sebelum itu tombol nonaktif agar formulir tidak terkirim tanpa JavaScript.
 const langganKosong = () => () => {};
 const t = id.app.akun;
 type Jenis = "umkm" | "pembeli";
-
-// ?ke= hanya jalur internal. Tolak karakter kontrol dan "\" (peramban membuang tab/newline sehingga "/\t/x"
-// menjadi "//x"), "//x" protocol-relative, dan URL cacat; hasil urai harus tetap di origin sendiri (R03-01, R04-10).
-function tujuanAman(ke: string): string | null {
-  if (!ke.startsWith("/") || ke.startsWith("//") || /[\u0000-\u001f\u007f\\]/.test(ke)) return null;
-  try {
-    const u = new URL(ke, window.location.origin);
-    return u.origin === window.location.origin ? u.pathname + u.search + u.hash : null;
-  } catch {
-    return null;
-  }
-}
 
 /** Masuk / Daftar dengan email + kata sandi (D-16); daftar memilih jenis akun UMKM atau pembeli (D-26). */
 export function FormAkun({ mode }: { mode: "masuk" | "daftar" }) {
@@ -48,10 +37,10 @@ export function FormAkun({ mode }: { mode: "masuk" | "daftar" }) {
       body: JSON.stringify({ email: f.get("email"), sandi: f.get("sandi"), ...(daftar ? { jenis } : {}) }),
     }).catch(() => null);
     if (r?.ok) {
-      const j = ((await r.json().catch(() => null)) as { jenis?: Jenis } | null) ?? {};
-      const ke = tujuanAman(params.get("ke") ?? "");
+      const j = ((await r.json().catch(() => null)) as { jenis?: Jenis; siap?: boolean } | null) ?? {};
+      const ke = tujuanAman(params.get("ke") ?? "", window.location.origin);
       // UMKM baru menyiapkan usaha dulu; pembeli kembali ke halaman asal (mis. profil bengkel) atau Pesanan saya.
-      const tujuan = j.jenis === "pembeli" ? (ke ?? "/saya") : daftar ? "/mulai" : (ke ?? "/beranda");
+      const tujuan = j.jenis === "pembeli" ? (ke ?? "/saya") : daftar && !j.siap ? "/mulai" : (ke ?? "/beranda");
       // Muat ulang penuh agar data akun sebelumnya di memori browser hilang.
       return window.location.assign(tujuan);
     }
@@ -105,6 +94,8 @@ export function FormAkun({ mode }: { mode: "masuk" | "daftar" }) {
                 minLength={6}
                 maxLength={128}
                 required
+                spellCheck={false}
+                autoCapitalize="none"
                 className={`${isian} pr-12`}
                 aria-invalid={!!galat}
                 aria-describedby={[daftar && "a-sandi-bantu", galat && "a-galat"].filter(Boolean).join(" ") || undefined}
@@ -113,7 +104,7 @@ export function FormAkun({ mode }: { mode: "masuk" | "daftar" }) {
                 type="button"
                 onClick={() => setLihat((v) => !v)}
                 aria-pressed={lihat}
-                aria-label={lihat ? t.sembunyiSandi : t.lihatSandi}
+                aria-label={t.lihatSandi}
                 aria-controls="a-sandi"
                 className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-[var(--radius-md)] text-muted hover:text-foreground"
               >

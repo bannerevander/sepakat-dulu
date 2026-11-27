@@ -7,8 +7,8 @@ export function POST(
   req: NextRequest,
   ctx: { params: Promise<{ token: string }> },
 ) {
-  return pembeli(req, ctx, async (sql, token) =>
-    jawabMinimum(sql, token, minimumPembeli.parse(await masukan(req))),
+  return pembeli(req, ctx, async (sql, token, akun) =>
+    jawabMinimum(sql, token, minimumPembeli.parse(await masukan(req)), akun!),
     { interaksi: true },
   );
 }

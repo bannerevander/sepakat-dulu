@@ -24,6 +24,7 @@ import {
   type Tx,
 } from "../konfirmasi/workspace";
 import { daftarOpsi, pilihan, tabel } from "./kelayakan";
+import { ikatPesanan } from "./akun-pembeli";
 
 const hashToken = (token: string) =>
   createHash("sha256").update(token).digest("hex");
@@ -45,7 +46,7 @@ export async function terbitkan(
       values(${ws},${id},${hashToken(token)}) on conflict(penawaran_id) do update set
       hash_token=excluded.hash_token,kedaluwarsa_pada=clock_timestamp()+interval '72 hours',dicabut_pada=null,
       jawaban_pada=null,jawaban_minimum=null,jawaban_bertahap=null,kid_pembeli=null,kunci_publik_pembeli_jwk=null,
-      kontak_pembeli=null,kontak_dihapus_pada=null returning id,kedaluwarsa_pada`;
+      kontak_pembeli=null,kontak_dihapus_pada=null,hash_token_akun=null returning id,kedaluwarsa_pada`;
     await arsipkan(tx, l.id);
     const k = await bacaInput(tx, id);
     await tx`update penawaran set sidik_jari_input=${k.sidikJari},status='dibagikan',
@@ -67,7 +68,7 @@ export async function cabut(
   });
 }
 
-async function dariToken(tx: Tx, token: string, terminal = false) {
+async function dariToken(tx: Tx, token: string, terminal = false, akun: string | null = null) {
   if (!tokenPembeli.safeParse(token).success) tautanTidakBerlaku();
   const hash = hashToken(token);
   const [awal] =
@@ -77,12 +78,15 @@ async function dariToken(tx: Tx, token: string, terminal = false) {
   // Hanya workspace milik akun (D-18); kunciWorkspace sudah menolak seed contoh dan sisa sesi demo.
   if (ws.length !== 1) tautanTidakBerlaku();
   const [l] =
-    await tx`select l.*,p.status from tautan_pembeli l join penawaran p on p.id=l.penawaran_id
+    await tx`select l.*,p.status,o.akun_pembeli_id as pemilik,w.akun_id as pemilik_ws,coalesce(l.hash_token_akun=${hash},false) as lewat_akun
+    from tautan_pembeli l join penawaran p on p.id=l.penawaran_id join pesanan o on o.id=p.pesanan_id join workspaces w on w.id=p.workspace_id
     where (l.hash_token=${hash} or l.hash_token_akun=${hash}) and p.id=${awal.penawaran_id} and l.dicabut_pada is null
     and l.kedaluwarsa_pada>clock_timestamp() and (p.status in ('dibagikan','diusulkan_pembeli') or (${terminal} and p.status in ('disepakati','ditolak')))
     and p.berlaku_sampai>clock_timestamp() and not exists
     (select 1 from penawaran n where n.pesanan_id=p.pesanan_id and n.versi>p.versi)`;
   if (!l) tautanTidakBerlaku();
+  // D-26 (R05-02): token khusus akun dari Pesanan saya hanya berlaku bagi pembeli pemilik pesanan.
+  if (l.lewat_akun && l.pemilik !== akun) tautanTidakBerlaku();
   return l;
 }
 
@@ -90,9 +94,12 @@ export async function jawabMinimum(
   sql: postgres.Sql,
   token: string,
   r: MinimumPembeli,
+  akun: string,
 ): Promise<HasilSimpan> {
   return sql.begin(async (tx) => {
-    const l = await dariToken(tx, token);
+    const l = await dariToken(tx, token, false, akun);
+    // Ikat di dalam transaksi setelah token sah (R05-01): ikut batal bila langkah berikutnya gagal.
+    await ikatPesanan(tx, l.penawaran_id, akun);
     const [p] =
       await tx`select o.jumlah_total-o.jumlah_terserah as sisa from pesanan o join penawaran p
       on p.pesanan_id=o.id where p.id=${l.penawaran_id}`;
@@ -107,9 +114,10 @@ export async function jawabMinimum(
   });
 }
 
-export async function bacaTabel(sql: postgres.Sql, token: string) {
+export async function bacaTabel(sql: postgres.Sql, token: string, akun: string) {
   return sql.begin(async (tx) => {
-    const l = await dariToken(tx, token);
+    const l = await dariToken(tx, token, false, akun);
+    await ikatPesanan(tx, l.penawaran_id, akun);
     if (!l.jawaban_pada) throw new Galat("MINIMUM_DIPERLUKAN", 409);
     return tabel(await bacaInput(tx, l.penawaran_id));
   });
@@ -120,9 +128,11 @@ export async function beriRespons(
   token: string,
   kunci: string,
   r: ResponsPembeli,
+  akun: string,
 ): Promise<HasilRespons> {
   return sql.begin(async (tx) => {
-    const l = await dariToken(tx, token, true);
+    const l = await dariToken(tx, token, true, akun);
+    await ikatPesanan(tx, l.penawaran_id, akun);
     const digest = sha256Hex(
       kanonikalisasiJson({
         aksi: "respons",
@@ -203,9 +213,13 @@ const buktiDari = (hash: unknown) =>
 export async function ringkasanPembeli(
   sql: postgres.Sql,
   token: string,
+  akun: string | null = null,
 ): Promise<RingkasanPembeli> {
   return sql.begin(async (tx) => {
-    const l = await dariToken(tx, token, true);
+    const l = await dariToken(tx, token, true, akun);
+    // D-26 (R05-02): pesanan milik pembeli lain ditolak; tanpa akun hanya melihat ringkasan umum tanpa jawaban pembeli.
+    const berhak = !l.pemilik || akun === l.pemilik || akun === l.pemilik_ws;
+    if (!berhak && akun) throw new Galat("TAUTAN_MILIK_AKUN_LAIN", 403);
     const [p] =
       await tx`select w.nama,o.keluarga_produk,o.jumlah_total-o.jumlah_terserah as jumlah,
       (select satuan from tahap t where t.workspace_id=w.id order by urutan desc limit 1) as satuan,
@@ -226,7 +240,7 @@ export async function ringkasanPembeli(
       ),
       bolehBertahap: p.permintaan.aturanSerah === "bertahap",
       berlakuSampai: p.berlaku.toISOString(),
-      minimumTercatat: l.jawaban_minimum,
+      minimumTercatat: berhak ? l.jawaban_minimum : null,
       status:
         l.status === "disepakati"
           ? "terkunci"
@@ -235,7 +249,7 @@ export async function ringkasanPembeli(
             : l.status === "diusulkan_pembeli"
               ? "pilihan_diterima"
               : "menunggu_jawaban",
-      pilihan: l.jawaban_pada
+      pilihan: berhak && l.jawaban_pada
         ? (await responsTerakhir(tx, l.penawaran_id))?.pilihan
         : undefined,
       bukti: l.status === "disepakati" ? buktiDari(p.hash_kuitansi) : null,

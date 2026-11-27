@@ -5,6 +5,6 @@ import { bacaChatPembeli, kirimChat, kirimChatPembeli, tandaiDiminta } from "@/s
 // D-22: chat sisi pembeli (tautan bertoken). ?tandai=1 menandai pesan bengkel sudah dibaca.
 type Context = { params: Promise<{ token: string }> };
 export const GET = (req: NextRequest, ctx: Context) =>
-  pembeli(req, ctx, (sql, token) => bacaChatPembeli(sql, token, tandaiDiminta(req)));
+  pembeli(req, ctx, (sql, token, akun) => bacaChatPembeli(sql, token, tandaiDiminta(req), akun!), { interaksi: true });
 export const POST = (req: NextRequest, ctx: Context) =>
-  pembeli(req, ctx, async (sql, token) => kirimChatPembeli(sql, token, kirimChat.parse(await masukan(req)).isi), { interaksi: true });
+  pembeli(req, ctx, async (sql, token, akun) => kirimChatPembeli(sql, token, kirimChat.parse(await masukan(req)).isi, akun!), { interaksi: true });

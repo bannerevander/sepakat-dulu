@@ -28,8 +28,8 @@ export async function daftar(page: Page, { contoh = false } = {}) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Kata sandi", { exact: true }).fill("rahasia123");
   await page.getByRole("button", { name: "Daftar", exact: true }).click();
-  // Akun percobaan menyalin data contoh, dan server dev mengompilasi halaman saat pertama dibuka.
-  await expect(page).toHaveURL(/\/mulai$/, { timeout: 30_000 });
+  // Akun percobaan menyalin data contoh (langsung siap → Kotak Masuk); akun baru ke wizard. Server dev dingin: 30 dtk.
+  await expect(page).toHaveURL(contoh ? /\/beranda$/ : /\/mulai$/, { timeout: 30_000 });
   return email;
 }
 

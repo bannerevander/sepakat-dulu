@@ -26,8 +26,8 @@ export function Papan() {
   const tanggapi = async (idPermintaan: string) => {
     setSibuk(idPermintaan);
     try {
-      await apiPemasok("/api/papan/tanggapi", { method: "POST", json: { idPermintaan } });
-      setDaftar((d) => d?.map((x) => (x.id === idPermintaan ? { ...x, ditanggapi: true } : x)) ?? d);
+      const { idPermintaanMasuk } = await apiPemasok<{ idPermintaanMasuk: string }>("/api/papan/tanggapi", { method: "POST", json: { idPermintaan } });
+      setDaftar((d) => d?.map((x) => (x.id === idPermintaan ? { ...x, ditanggapi: true, idPermintaanMasuk } : x)) ?? d);
     } catch (e) {
       const kode = e instanceof GalatApi ? e.kode : "";
       setKabar(kode === "PERMINTAAN_PENUH" ? t.penuh : kode === "TERLALU_SERING" ? t.terlaluSering : t.tanggapGagal);
@@ -58,7 +58,7 @@ export function Papan() {
       {daftar && !tampil.length && <p className="rounded-[var(--radius-lg)] border border-line bg-surface p-5 text-[15px]">{t.kosong}</p>}
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {tampil.map((r) => {
-          const kueri = new URLSearchParams({ label: r.label, jumlah: String(r.jumlah), tanggal: r.tanggalWajib });
+          const kueri = new URLSearchParams({ label: r.label, jumlah: String(r.jumlah), tanggal: r.tanggalWajib, ...(r.idPermintaanMasuk ? { permintaan: r.idPermintaanMasuk } : {}) });
           return (
             <li key={r.id} className="flex flex-col gap-3 rounded-[var(--radius-lg)] border border-line bg-surface p-4">
               <div className="flex items-start gap-3">

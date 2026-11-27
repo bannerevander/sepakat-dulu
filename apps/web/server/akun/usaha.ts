@@ -3,6 +3,8 @@ import { z } from "zod";
 import { Galat, type Tx } from "@/server/konfirmasi/workspace";
 
 const SEKTOR = { konveksi: "konveksi-v1", percetakan: "percetakan-v1" } as const;
+// Template bengkel contoh memakai kode berawalan sektor (mis. "percetakan-demo-medan-v1"), temuan R05-07.
+const sektorDari = (kode: string) => (kode.startsWith("percetakan") ? "percetakan" : kode.startsWith("konveksi") ? "konveksi" : "lain");
 
 export const aturUsaha = z.strictObject({
   nama: z.string().trim().min(1).max(80),
@@ -47,7 +49,7 @@ export async function bacaUsaha(tx: Tx, workspace: string) {
       coalesce(w.hari_tetap, (clock_timestamp() at time zone w.zona_waktu)::date)::text as "hariIni",
       w.hari_tetap is not null as contoh
     from public.workspaces w join public.template_sektor s on s.id = w.template_id where w.id = ${workspace}`;
-  return { ...u, sektor: u.sektor === SEKTOR.percetakan ? "percetakan" : u.sektor === SEKTOR.konveksi ? "konveksi" : "lain" };
+  return { ...u, sektor: sektorDari(u.sektor) };
 }
 
 // Wizard "Siapkan usaha" (S-20, FR-WS-01..03): kapasitas disimpan sebagai perkiraan 28 hari; kepala produksi mengesahkan di Kapasitas.
@@ -55,7 +57,7 @@ export async function simpanUsaha(tx: Tx, workspace: string, u: AturUsaha) {
   const [w] = await tx<{ kode: string; pesanan: boolean }[]>`
     select s.kode, exists (select 1 from public.pesanan p where p.workspace_id = w.id) as pesanan
     from public.workspaces w join public.template_sektor s on s.id = w.template_id where w.id = ${workspace}`;
-  if (w.kode !== SEKTOR[u.sektor]) {
+  if (sektorDari(w.kode) !== u.sektor) {
     // Ganti sektor = ganti tahap; hanya aman sebelum ada pesanan.
     if (w.pesanan) throw new Galat("SEKTOR_TERKUNCI", 409);
     await tx`delete from public.tahap where workspace_id = ${workspace}`;

@@ -18,7 +18,7 @@ alter table public.tautan_pembeli
 
 -- Bengkel contoh dikelola akun sendiri: mendaftar dengan email ini mengambil alih workspace-nya.
 create table public.akun_bengkel (
-  email text primary key check (email = lower(email)),
+  email text primary key check (email = lower(email) and length(email) <= 254),
   workspace_id uuid not null unique references public.workspaces (id) on delete cascade
 );
 alter table public.akun_bengkel enable row level security;

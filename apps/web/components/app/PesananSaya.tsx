@@ -42,7 +42,7 @@ export function PesananSaya() {
   // Token khusus akun dibuat saat dibuka, lalu halaman penawaran biasa dipakai (jawab + chat).
   const bukaPenawaran = async (idPesanan: string) => {
     setBuka(idPesanan);
-    const r = await fetch(`/api/saya/pesanan/${idPesanan}/buka`, { method: "POST" }).catch(() => null);
+    const r = await fetch(`/api/saya/pesanan/${idPesanan}/buka`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => null);
     const j = (await r?.json().catch(() => null)) as { token?: string } | null;
     if (j?.token) return router.push(`/b/${j.token}`);
     setBuka(null);
@@ -107,7 +107,7 @@ export function PesananSaya() {
                           <MessageCircle className="size-3.5" aria-hidden />{t.pesanBaru.replace("{n}", String(p.pesanBaru))}
                         </span>
                       )}
-                      {!p.bisaDibuka && <span>{t.menungguBengkel}</span>}
+                      {!p.bisaDibuka && <span>{["draf", "menunggu_pengesahan"].includes(p.status) ? t.menungguBengkel : t.berakhir}</span>}
                     </span>
                   </button>
                 </li>

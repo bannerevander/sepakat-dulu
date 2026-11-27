@@ -178,7 +178,7 @@ it("rute pemasok wajib akun (401) dan menjaga alur penuh uji → tautan → pemb
   const pembeli = { params: Promise.resolve({ token }) };
   const { cookie: cookiePembeli } = await akunPembeli(sql);
   await hasil(await minimum(req("b/minimum", "POST", cookiePembeli, { minimum: 340, bertahap: true }), pembeli));
-  const daftarOpsi = await hasil<TabelPembeli>(await tabel(req("b/tabel"), pembeli));
+  const daftarOpsi = await hasil<TabelPembeli>(await tabel(req("b/tabel", "GET", cookiePembeli), pembeli));
   const opsi = daftarOpsi.opsi.find((o) => o.pakaiLembur)!;
   const { idRespons } = await hasil<{ idRespons: string }>(await pilih(req("b/respons", "POST", cookiePembeli, {
     jenis: "pilih", idOpsi: opsi.idOpsi, sidikJari: daftarOpsi.sidikJari,
