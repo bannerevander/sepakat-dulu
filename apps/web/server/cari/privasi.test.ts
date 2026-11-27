@@ -3,21 +3,29 @@ import { describe, expect, it, vi } from "vitest";
 import { cari } from "@/lib/cari/bengkel";
 import { HARI_PILIHAN, KOTA, PRODUK } from "@/lib/cari/umum";
 import { periksaKebutuhan } from "./validasi";
-import { cariTerbatas, mintaTerbatas } from "./layanan";
+import { cariTerbatas, mintaTerbatas, pasangTerbatas } from "./layanan";
 import { identitasIp, LajuMemori } from "./batas-laju";
 import { BENGKEL_UJI } from "./fixture-bengkel";
 
+const simpanTerbuka = vi.fn(async () => {});
 vi.mock("server-only", () => ({}));
 vi.mock("@/server/data/pencarian-bengkel", () => ({ bacaBengkel: async () => BENGKEL_UJI }));
 vi.mock("@/server/data/profil-publik", () => ({
-  profil: async (slug: string) => BENGKEL_UJI.find((b) => b.slug === slug) ?? null,
+  profil: async (slug: string) => {
+    if (slug === "bengkel-akun-uji") return { ...BENGKEL_UJI[0], slug, contoh: false };
+    if (slug === "bengkel-akun-b") return { ...BENGKEL_UJI[1], slug, contoh: false };
+    return BENGKEL_UJI.find((b) => b.slug === slug) ?? null;
+  },
 }));
 vi.mock("@/server/data/permintaan-masuk", () => ({
-  simpanPermintaan: async () => ({ id: "uji", demo: false }),
+  simpanPermintaan: async () => ({ id: "uji" }),
+}));
+vi.mock("@/server/data/papan", () => ({
+  simpanPermintaanTerbuka: (...args: unknown[]) => simpanTerbuka(...args),
 }));
 
 const kebutuhan = { produk: "tas", jumlah: 400, kota: "", hari: 3 } as const;
-const slug = "konveksi-medan-a";
+const slug = "bengkel-akun-uji";
 const minta = { ...kebutuhan, label: "Panitia", kontak: "081234567890" };
 const terbatas = { ok: false, kode: "TERLALU_SERING", galat: ["umum"] };
 
@@ -115,13 +123,43 @@ describe("Batas laju bergulir", () => {
     expect(await mintaTerbatas(laju, "a", slug, { ...minta, situs: "bot" })).toEqual({ ok: true });
     const nomor = ["081234567890", "6281234567890", "+62 812-3456-7890"];
     const hasil = await Promise.all(Array.from({ length: 8 }, (_, i) =>
-      mintaTerbatas(laju, String(i), i % 2 ? "konveksi-binjai-b" : slug, { ...minta, kontak: nomor[i % 3] })));
+      mintaTerbatas(laju, String(i), i % 2 ? "bengkel-akun-b" : slug, { ...minta, kontak: nomor[i % 3] })));
     expect(hasil.filter((r) => r.ok)).toHaveLength(5);
     expect(hasil.filter((r) => "kode" in r)).toHaveLength(3);
     waktu = 86_399_999;
     expect(await mintaTerbatas(laju, "a", slug, minta)).toEqual(terbatas);
     waktu++;
     expect(await mintaTerbatas(laju, "a", slug, minta)).toEqual({ ok: true });
+  });
+
+  it("menolak permintaan ke bengkel contoh tanpa mengurangi kuota kontak harian", async () => {
+    const laju = new LajuMemori();
+    for (let i = 0; i < 6; i++) {
+      expect(await mintaTerbatas(laju, "a", "konveksi-medan-a", minta)).toEqual({ ok: false, galat: ["PRODUK"] });
+    }
+    expect(await mintaTerbatas(laju, "b", slug, minta)).toEqual({ ok: true });
+  });
+
+  it("pasangTerbatas menegakkan jebakan situs, 10/10m per IP, dan 5/24j per kontak lintas format", async () => {
+    simpanTerbuka.mockClear();
+    let waktu = 0;
+    const laju = new LajuMemori(() => waktu);
+    expect(await pasangTerbatas(laju, "a", { ...minta, situs: "bot" })).toEqual({ ok: true });
+    expect(simpanTerbuka).not.toHaveBeenCalled();
+
+    const nomor = ["081234567890", "6281234567890", "+62 812-3456-7890"];
+    const hasilKontak = await Promise.all(Array.from({ length: 7 }, (_, i) =>
+      pasangTerbatas(laju, "k" + i, { ...minta, kontak: nomor[i % 3] })));
+    expect(hasilKontak.filter((r) => r.ok)).toHaveLength(5);
+    expect(hasilKontak.filter((r) => "kode" in r)).toHaveLength(2);
+    expect(simpanTerbuka).toHaveBeenCalledTimes(5);
+
+    const hasilIp = await Promise.all(Array.from({ length: 12 }, (_, i) =>
+      pasangTerbatas(laju, "ip-uji", { ...minta, kontak: `081300000${String(i).padStart(2, "0")}` })));
+    expect(hasilIp.filter((r) => r.ok)).toHaveLength(10);
+    expect(hasilIp.filter((r) => "kode" in r)).toHaveLength(2);
+    waktu = 600_000;
+    expect(await pasangTerbatas(laju, "ip-uji", { ...minta, kontak: "081399999999" })).toEqual({ ok: true });
   });
 
   it("saat penuh mempertahankan kuota aktif dan melepas kunci yang kedaluwarsa", async () => {

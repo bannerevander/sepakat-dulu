@@ -1,42 +1,38 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
 import postgres from "postgres";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { GET } from "@/app/api/kotak-masuk/route";
+import { GET as kotakHttp } from "@/app/api/kotak-masuk/route";
+import { GET as bacaProfilHttp, PUT as simpanProfilHttp } from "@/app/api/profil-publik/route";
 import { kirimPermintaan } from "@/app/cari/aksi";
 import { cari, inputUntuk } from "@/lib/cari/bengkel";
+import { hariCari } from "@/lib/cari/umum";
+import { salinContoh } from "@/server/akun/contoh";
+import { COOKIE_AKUN, nilaiCookieAkun } from "@/server/akun/sesi";
+import { buatWorkspace } from "@/server/akun/usaha";
 import { LajuDb, tandaLaju } from "@/server/cari/batas-laju";
-import { COOKIE_KOTAK_MASUK, idPermintaanDemo } from "@/server/data/akses-kotak-masuk";
-import type { ResponsKotakMasuk } from "@/server/data/kontrak-kotak-masuk";
-import { WORKSPACE_DEMO } from "@/server/data/kotak-masuk";
+import { slugPublik } from "@/server/cari/validasi";
+import type { DataKotakMasuk } from "@/server/data/kontrak-kotak-masuk";
 import { bacaBengkel } from "@/server/data/pencarian-bengkel";
 import { profil } from "@/server/data/profil-publik";
-import { salinDemo } from "@/server/demo/salin";
-import { COOKIE_SESI_DEMO } from "@/server/demo/sesi";
+import { WORKSPACE_DEMO } from "@/server/demo/konstanta";
 
 let sql: postgres.Sql;
-let sesi: string;
-const cookie = new Map<string, string>();
-const tulisCookie = vi.fn((key: string, isi: string) => cookie.set(key, isi));
+const ipHeader = new Headers();
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/server/db", () => ({ db: () => sql }));
 vi.mock("next/headers", () => ({
-  headers: async () => new Headers(),
-  cookies: async () => ({
-    get: (key: string) => cookie.has(key) ? { value: cookie.get(key) } : undefined,
-    set: tulisCookie,
-  }),
+  headers: async () => ipHeader,
 }));
 
 beforeAll(async () => {
   sql = postgres(process.env.TEST_DATABASE_URL!, { prepare: false, connect_timeout: 5 });
-  ({ sesi } = await sql.begin(salinDemo));
 });
 afterEach(() => {
-  cookie.clear();
-  tulisCookie.mockClear();
+  vi.useRealTimers();
   vi.unstubAllEnvs();
+  ipHeader.delete("x-vercel-forwarded-for");
 });
 afterAll(async () => sql?.end());
 
@@ -45,30 +41,56 @@ const binjai = "konveksi-binjai-b";
 const kebutuhan = { produk: "tas", kota: "", jumlah: 400, hari: 3 } as const;
 const formulir = { ...kebutuhan, label: " Panitia uji ", kontak: "+62 812-3456-7890", catatan: "a".repeat(280) };
 
-async function kotak(workspace = "demo", akses?: string) {
-  const cookies = [`${COOKIE_SESI_DEMO}=${sesi}.${tandaLaju("sesi-demo", sesi)}`];
-  if (akses) cookies.push(`${COOKIE_KOTAK_MASUK}=${akses}`);
-  const headers = { cookie: cookies.join("; ") };
-  const r = await GET(new NextRequest(`http://localhost/api/kotak-masuk?workspace=${workspace}`, { headers }));
-  expect(r.headers.get("cache-control")).toBe("private, no-store");
-  return { status: r.status, isi: await r.json() as ResponsKotakMasuk };
+async function buatAkun(jenis: "kosong" | "contoh" = "kosong") {
+  return sql.begin(async (tx) => {
+    const [a] = await tx<{ id: string }[]>`
+      insert into public.akun (email, sandi_hash) values (${randomUUID() + "@example.test"}, 'fixture') returning id
+    `;
+    const ws = jenis === "contoh"
+      ? await salinContoh(tx, a.id)
+      : (await buatWorkspace(tx, a.id), (await tx<{ id: string }[]>`select id from public.workspaces where akun_id = ${a.id}`)[0].id);
+    return { akun: a.id, ws, cookie: `${COOKIE_AKUN}=${nilaiCookieAkun(a.id).nilai}` };
+  });
 }
 
-it("membaca pesanan yang disalin dari seed tanpa cookie permintaan", async () => {
+async function kotak(cookie?: string) {
+  const headers: Record<string, string> = cookie ? { cookie } : {};
+  const r = await kotakHttp(new NextRequest("https://localhost/api/kotak-masuk", { headers }));
+  expect(r.headers.get("cache-control")).toBe("private, no-store");
+  return { status: r.status, isi: await r.json() as DataKotakMasuk & { kode?: string } };
+}
+
+async function simpanProfil(cookie: string, body: Record<string, unknown>) {
+  const r = await simpanProfilHttp(new NextRequest("https://localhost/api/profil-publik", {
+    method: "PUT",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify(body),
+  }));
+  return { status: r.status, isi: await r.json() as { tersimpan?: boolean; slug?: string; kode?: string } };
+}
+
+it("Kotak Masuk mewajibkan akun (401 tanpa cookie atau cookie demo lama) dan membaca pesanan salinan contoh", async () => {
   vi.stubEnv("RATE_LIMIT_SECRET", randomBytes(32).toString("hex"));
-  const hasil = await kotak();
+  const tanpa = await kotak();
+  expect(tanpa.status).toBe(401);
+  expect(tanpa.isi).toEqual({ kode: "MASUK_DIPERLUKAN" });
+  const demoLama = await kotak("__Host-sepakat-sesi-demo=lama.deadbeef");
+  expect(demoLama.status).toBe(401);
+  expect(demoLama.isi).toEqual({ kode: "MASUK_DIPERLUKAN" });
+
+  const juri = await buatAkun("contoh");
+  const hasil = await kotak(juri.cookie);
   expect(hasil.status).toBe(200);
   expect(hasil.isi).toMatchObject({
-    ok: true,
-    hasil: {
-      pesanan: ["k-demo", "sma-cendana", "desa-sunggal", "toko-pelita"].map((kode) => ({ kode })),
-      permintaan: [],
-    },
+    pesanan: ["k-demo", "sma-cendana", "desa-sunggal", "toko-pelita"].map((kode) => ({ kode })),
+    permintaan: [],
   });
 });
 
 describe("Pencarian dari PostgreSQL", () => {
-  it("menerapkan alokasi demo dan templat pada mesin, serta hanya mengembalikan profil publik", async () => {
+  it("menerapkan alokasi demo dan templat pada mesin, serta hanya mengembalikan profil publik (H-06)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-27T05:00:00Z"));
     const bengkel = await bacaBengkel(kebutuhan);
     const a = bengkel.find((b) => b.slug === medan)!;
     expect(inputUntuk(a, kebutuhan)).toMatchObject({
@@ -82,13 +104,17 @@ describe("Pencarian dari PostgreSQL", () => {
     expect(hasil.penyesuaian.map((b) => b.slug)).toEqual([medan]);
     expect(hasil.penyesuaian[0]).toStrictEqual(await profil(medan));
     expect(Object.keys(hasil.penyesuaian[0]).sort()).toEqual([
-      "deskripsi", "ditepati", "kota", "minimum", "nama", "produk", "sektor", "slug",
+      "contoh", "deskripsi", "ditepati", "foto", "kota", "minimum", "nama", "produk", "sektor", "slug",
     ]);
+    expect(hasil.penyesuaian[0].contoh).toBe(true);
+    expect(hasil.penyesuaian[0].foto).toBeNull();
     expect((await profil(medan))?.ditepati).toEqual([11, 12]);
     expect((await profil("sablon-deli-jaya"))?.ditepati).toBeNull();
   });
 
   it("membedakan kapasitas nol, perkiraan, dan baris kosong serta memakai saldo lembur", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-27T05:00:00Z"));
     const [{ id: jahit }] = await sql<{ id: string }[]>`
       select id from public.tahap where workspace_id = ${WORKSPACE_DEMO} and kunci = 'jahit'
     `;
@@ -174,66 +200,118 @@ describe("Batas laju PostgreSQL", () => {
   });
 });
 
-describe("Permintaan dan Kotak Masuk demo", () => {
-  it("menyimpan isian sah, lalu menampilkan permintaan baru hanya untuk pemegang cookie yang sah", async () => {
+describe("Profil publik dan Permintaan akun (D-18)", () => {
+  it("PUT /api/profil-publik membuat slug unik (termasuk serentak), menjaga slug tetap, dan valid untuk nama berdiakritik", async () => {
     vi.stubEnv("RATE_LIMIT_SECRET", randomBytes(32).toString("hex"));
-    expect(await kirimPermintaan(medan, { ...formulir, situs: "bot" })).toEqual({ ok: true });
-    expect(await kirimPermintaan(medan, { ...formulir, catatan: "x".repeat(281) })).toEqual({
-      ok: false, galat: ["CATATAN"],
-    });
-    expect(await kirimPermintaan(medan, formulir)).toEqual({ ok: true });
+    const a = await buatAkun();
+    const b = await buatAkun();
+    const c = await buatAkun();
+    const d = await buatAkun();
+    const dasar = { tampil: true, nama: "Konveksi Kembar", kota: "Medan", produk: ["tas"], minimum: 50, deskripsi: "Uji profil" };
 
-    const token = cookie.get(COOKIE_KOTAK_MASUK)!;
-    expect(tulisCookie).toHaveBeenCalledOnce();
-    expect(tulisCookie).toHaveBeenCalledWith(COOKIE_KOTAK_MASUK, token, {
-      httpOnly: true, secure: true, sameSite: "lax", path: "/", expires: expect.any(Date),
-    });
-    expect(idPermintaanDemo(token, Date.now() + 86_400_000)).toEqual([]);
-    expect(await sql`
-      select kontak_whatsapp, label_pembeli, status
-      from public.permintaan_masuk where workspace_id = ${WORKSPACE_DEMO}
-    `).toEqual([{ kontak_whatsapp: "6281234567890", label_pembeli: "Panitia uji", status: "baru" }]);
+    // Dua akun menyimpan nama yang sama secara serentak: keduanya harus 200 dengan slug berbeda.
+    const [ra, rb] = await Promise.all([simpanProfil(a.cookie, dasar), simpanProfil(b.cookie, dasar)]);
+    expect([ra.status, rb.status]).toEqual([200, 200]);
+    expect(ra.isi.slug).toBeTruthy();
+    expect(rb.isi.slug).toBeTruthy();
+    expect(ra.isi.slug).not.toBe(rb.isi.slug);
+    expect(slugPublik.safeParse(ra.isi.slug).success).toBe(true);
+    expect(slugPublik.safeParse(rb.isi.slug).success).toBe(true);
 
-    const tanpaCookie = await kotak();
-    expect(tanpaCookie.status).toBe(200);
-    expect(tanpaCookie.isi).toMatchObject({ ok: true, hasil: { permintaan: [] } });
-    expect(await kotak("demo", token + "x")).toEqual(tanpaCookie);
-    const denganCookie = await kotak("demo", token);
-    expect(denganCookie.status).toBe(200);
-    expect(denganCookie.isi).toMatchObject({
-      ok: true,
-      hasil: {
-        pesanan: [expect.objectContaining({ kode: "k-demo" }), expect.any(Object), expect.any(Object), expect.any(Object)],
-        permintaan: [{
-          id: idPermintaanDemo(token)[0], label: "Panitia uji", produk: "tas", jumlah: 400,
-          tanggalWajib: "2026-12-03", catatan: "a".repeat(280),
-        }],
-      },
-    });
-    expect(JSON.stringify(denganCookie)).not.toContain("6281234567890");
-    expect((await kotak(medan, token)).status).toBe(403);
-    expect((await kotak("demo&workspace=demo", token)).status).toBe(403);
+    // Ubah nama tampil: slug tidak berubah.
+    const ubah = await simpanProfil(a.cookie, { ...dasar, nama: "Konveksi Berganti Nama" });
+    expect(ubah.status).toBe(200);
+    expect(ubah.isi.slug).toBe(ra.isi.slug);
+    const bacaA = await bacaProfilHttp(new NextRequest("https://localhost/api/profil-publik", { headers: { cookie: a.cookie } }));
+    expect(bacaA.status).toBe(200);
+    expect(await bacaA.json()).toMatchObject({ slug: ra.isi.slug, nama: "Konveksi Berganti Nama", tampil: true });
 
-    const id = idPermintaanDemo(token)[0];
-    await sql`update public.permintaan_masuk set status = 'ditolak' where id = ${id}`;
-    expect(await kotak("demo", token)).toEqual(tanpaCookie);
-    await sql`delete from public.permintaan_masuk where id = ${id}`;
+    // Review §5.6 #1a: nama dengan diakritik NFKD panjang (31× "é") harus menghasilkan slug sah (tanpa akhiran "-").
+    const diakritik = await simpanProfil(c.cookie, { ...dasar, nama: "é".repeat(31) });
+    expect(diakritik.status).toBe(200);
+    expect(slugPublik.safeParse(diakritik.isi.slug).success).toBe(true);
+    expect(await profil(diakritik.isi.slug!)).not.toBeNull();
+
+    // Review §5.6 #1b: tabrakan dengan akhiran workspace.slice(0, 6) yang sudah dipakai akun lain tidak boleh 503.
+    const bentrok = await simpanProfil(d.cookie, { ...dasar, nama: `Konveksi Khusus ${a.ws.slice(0, 6)}` });
+    expect(bentrok.status).toBe(200);
+    const e = await buatAkun();
+    const f = await buatAkun();
+    await simpanProfil(e.cookie, { ...dasar, nama: "Konveksi Khusus" });
+    await simpanProfil(f.cookie, { ...dasar, nama: `Konveksi Khusus ${f.ws.slice(0, 6)}` });
+    const g = await buatAkun();
+    const h = await buatAkun();
+    await simpanProfil(g.cookie, { ...dasar, nama: `Konveksi Unik ${h.ws.slice(0, 6)}` });
+    const i = await buatAkun();
+    await simpanProfil(i.cookie, { ...dasar, nama: "Konveksi Unik" });
+    const rh = await simpanProfil(h.cookie, { ...dasar, nama: "Konveksi Unik" });
+    expect(rh.status).toBe(200);
+    expect(slugPublik.safeParse(rh.isi.slug).success).toBe(true);
+    expect(await profil(rh.isi.slug!)).not.toBeNull();
   });
 
-  it("menolak profil yang dimatikan dan workspace demo milik sesi lain atau non-demo", async () => {
+  it("permintaan ke bengkel akun masuk Kotak Masuk akun itu saja; bengkel contoh ditolak tanpa menghabiskan kuota kontak", async () => {
     vi.stubEnv("RATE_LIMIT_SECRET", randomBytes(32).toString("hex"));
-    try {
-      await sql`update public.profil_publik set tampil = false where slug = ${medan}`;
-      expect(await profil(medan)).toBeNull();
-      expect((await bacaBengkel(kebutuhan)).map((b) => b.slug)).toEqual([binjai]);
-      expect(await kirimPermintaan(medan, formulir)).toEqual({ ok: false, galat: ["PRODUK"] });
-      await sql`update public.workspaces set sesi_demo_id = gen_random_uuid() where id = ${WORKSPACE_DEMO}`;
-      expect((await kotak()).status).toBe(200);
-      await sql`update public.workspaces set sesi_demo_id = null, demo = false where id = ${WORKSPACE_DEMO}`;
-      expect((await kotak()).status).toBe(200);
-    } finally {
-      await sql`update public.workspaces set sesi_demo_id = null, demo = true where id = ${WORKSPACE_DEMO}`;
-      await sql`update public.profil_publik set tampil = true where slug = ${medan}`;
+    vi.stubEnv("VERCEL", "1");
+    ipHeader.set("x-vercel-forwarded-for", "192.0.2.71");
+
+    // Bengkel contoh (tanpa akun) ditolak, tidak menyimpan baris, dan tidak mengurangi kuota kontak harian.
+    const nomorUji = "+62 812-3456-7890";
+    for (let i = 0; i < 6; i++) {
+      expect(await kirimPermintaan(medan, { ...formulir, kontak: nomorUji })).toEqual({ ok: false, galat: ["PRODUK"] });
     }
+    expect(await sql`select id from public.permintaan_masuk where workspace_id = ${WORKSPACE_DEMO}`).toHaveLength(0);
+    expect(await sql`select 1 from public.batas_laju where kunci = ${tandaLaju("kuota", "kontak/6281234567890")}`).toHaveLength(0);
+
+    // Siapkan dua bengkel akun nyata: A (tampil=true, kapasitas+Δ sah) dan B.
+    const a = await buatAkun("contoh");
+    const b = await buatAkun("kosong");
+    const profilA = await simpanProfil(a.cookie, {
+      tampil: true, nama: "Konveksi Nyata A", kota: "Medan", produk: ["tas"], minimum: 100, deskripsi: "Bengkel nyata A",
+    });
+    expect(profilA.status).toBe(200);
+    const slugA = profilA.isi.slug!;
+
+    // Jebakan bot pura-pura ok tanpa menyimpan; catatan > 280 ditolak.
+    expect(await kirimPermintaan(slugA, { ...formulir, situs: "bot" })).toEqual({ ok: true });
+    expect(await kirimPermintaan(slugA, { ...formulir, catatan: "x".repeat(281) })).toEqual({ ok: false, galat: ["CATATAN"] });
+    expect(await sql`select id from public.permintaan_masuk where workspace_id = ${a.ws}`).toHaveLength(0);
+
+    // Permintaan sah masuk Kotak Masuk A saja (tidak terlihat di B, nomor WA tidak bocor ke JSON Kotak Masuk).
+    expect(await kirimPermintaan(slugA, { ...formulir, kontak: nomorUji })).toEqual({ ok: true });
+    expect(await sql`
+      select kontak_whatsapp, label_pembeli, status
+      from public.permintaan_masuk where workspace_id = ${a.ws}
+    `).toEqual([{ kontak_whatsapp: "6281234567890", label_pembeli: "Panitia uji", status: "baru" }]);
+
+    const kmA = await kotak(a.cookie);
+    expect(kmA.status).toBe(200);
+    expect(kmA.isi.permintaan).toEqual([{
+      id: expect.any(String),
+      label: "Panitia uji",
+      produk: "tas",
+      jumlah: 400,
+      tanggalWajib: hariCari()[3],
+      catatan: "a".repeat(280),
+    }]);
+    expect(JSON.stringify(kmA.isi)).not.toContain("6281234567890");
+
+    const kmB = await kotak(b.cookie);
+    expect(kmB.status).toBe(200);
+    expect(kmB.isi.permintaan).toEqual([]);
+
+    // Status selain 'baru' hilang dari Kotak Masuk.
+    const idPerm = kmA.isi.permintaan[0].id;
+    await sql`update public.permintaan_masuk set status = 'ditolak' where id = ${idPerm}`;
+    expect((await kotak(a.cookie)).isi.permintaan).toEqual([]);
+
+    // tampil = false: tidak muncul di profil() maupun bacaBengkel(), dan permintaan ditolak.
+    const tutup = await simpanProfil(a.cookie, {
+      tampil: false, nama: "Konveksi Nyata A", kota: "Medan", produk: ["tas"], minimum: 100, deskripsi: "Bengkel nyata A",
+    });
+    expect(tutup.status).toBe(200);
+    expect(await profil(slugA)).toBeNull();
+    expect((await bacaBengkel(kebutuhan)).map((x) => x.slug)).not.toContain(slugA);
+    expect(await kirimPermintaan(slugA, formulir)).toEqual({ ok: false, galat: ["PRODUK"] });
   });
 });
