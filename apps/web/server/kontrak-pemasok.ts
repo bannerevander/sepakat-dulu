@@ -49,6 +49,8 @@ export const catatMitra = z.strictObject({
 });
 export const catatPesanan = z.strictObject({
   peran, labelPembeli: label, keluargaProduk: label, jumlahTotal: unit.min(1),
+  // D-26: dicatat dari permintaan pembeli → pesanan terikat ke akun pembeli itu.
+  idPermintaan: z.uuid().optional(),
   jumlahTerserah: unit.default(0), stokJadi: unit.default(0), prasyarat: tanggal,
   aturanSerah: z.enum(["bertahap", "wajib_lengkap"]),
   minimumWajib: unit.nullable().default(null), prasyaratBisaDimajukan: z.boolean().default(false),

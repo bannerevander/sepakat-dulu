@@ -35,7 +35,7 @@ export async function cariTerbatas(laju: PenyimpanLaju, ip: string, masukan: unk
 }
 
 export async function mintaTerbatas(
-  laju: PenyimpanLaju, ip: string, slug: unknown, masukan: unknown,
+  laju: PenyimpanLaju, ip: string, slug: unknown, masukan: unknown, akunPembeli: string | null = null,
 ) {
   if (!await laju.ambil("minta/" + ip, 20, SEPULUH_MENIT)) return terlaluSering();
   const s = slugPublik.safeParse(slug);
@@ -47,20 +47,20 @@ export async function mintaTerbatas(
   if (r.jenis === "jebakan") return { ok: true } as const;
   if (!s.success) return { ok: false, galat: ["PRODUK"] } as const;
   if (!await laju.ambil("kontak/" + r.nilai.kontak, 5, SEHARI)) return terlaluSering();
-  const baris = await simpanPermintaan(s.data, r.nilai);
+  const baris = await simpanPermintaan(s.data, r.nilai, akunPembeli);
   if (!baris) return { ok: false, galat: ["PRODUK"] } as const;
   await bersihkanKontakLama().catch(() => {});
   return { ok: true } as const;
 }
 
 // D-20: papan permintaan terbuka. Batas laju per IP dan per nomor WA sama dengan Minta penawaran.
-export async function pasangTerbatas(laju: PenyimpanLaju, ip: string, masukan: unknown) {
+export async function pasangTerbatas(laju: PenyimpanLaju, ip: string, masukan: unknown, akunPembeli: string | null = null) {
   if (!await laju.ambil("papan/" + ip, 10, SEPULUH_MENIT)) return terlaluSering();
   const r = periksaPermintaan(masukan, { produk: [...PRODUK], minimum: 0 });
   if (r.jenis === "galat") return { ok: false, galat: r.galat } as const;
   if (r.jenis === "jebakan") return { ok: true } as const;
   if (!await laju.ambil("kontak/" + r.nilai.kontak, 5, SEHARI)) return terlaluSering();
-  await simpanPermintaanTerbuka(r.nilai);
+  await simpanPermintaanTerbuka(r.nilai, akunPembeli);
   await bersihkanKontakLama().catch(() => {});
   return { ok: true } as const;
 }

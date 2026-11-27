@@ -10,6 +10,8 @@ import { IsianAngka, tombolGaris, tombolUtama } from "@/components/ui/dasar";
 import { Detak } from "./Detak";
 import { TautanTidakBerlaku } from "./HalamanTunggal";
 import { ChatPenawaran } from "./ChatPenawaran";
+import { PerluMasukPembeli } from "./PerluMasukPembeli";
+import { useAkun } from "@/lib/akun";
 import type { GalatPenawaran, OpsiPembeli, RingkasanPembeli, SlotTenggat, TabelPembeli } from "@/server/kontrak";
 import { formatAngka, formatRupiah, formatTanggal } from "@/lib/format";
 
@@ -80,6 +82,7 @@ function KartuOpsi({ o, satuan, dipilih, pilih, huruf }: { o: OpsiPembeli; satua
 
 export function AlurPembeli({ token }: { token: string }) {
   const dasar = `/api/b/${token}`;
+  const akun = useAkun();
   const [ringkas, setRingkas] = useState<RingkasanPembeli | null>(null);
   const [tidakBerlaku, setTidakBerlaku] = useState(false);
   const [tabel, setTabel] = useState<TabelPembeli | null>(null);
@@ -145,6 +148,9 @@ export function AlurPembeli({ token }: { token: string }) {
 
   const galatKe = (e: unknown) => {
     if (e instanceof GalatApi && e.kode === "TAUTAN_TIDAK_BERLAKU") return setTidakBerlaku(true);
+    // D-26: menjawab penawaran wajib akun pembeli; pesanan milik akun lain ditolak.
+    if (e instanceof GalatApi && (e.kode === "MASUK_DIPERLUKAN" || e.kode === "KHUSUS_PEMBELI")) return setPesan(id.app.perluMasuk.isi);
+    if (e instanceof GalatApi && e.kode === "TAUTAN_MILIK_AKUN_LAIN") return setPesan(id.app.perluMasuk.milikLain);
     setPesan(e instanceof GalatApi && e.kode === "TERLALU_SERING" ? t.terlaluSering : t.gagal);
   };
 
@@ -230,6 +236,12 @@ export function AlurPembeli({ token }: { token: string }) {
             <TriangleExclamationPoint className="mt-0.5 size-4 shrink-0 text-rawan-icon" aria-hidden />
             {pesan}
           </p>
+        )}
+
+        {ringkas && !["terkunci", "ditolak"].includes(ringkas.status) && (
+          <div className="mb-4">
+            <PerluMasukPembeli akun={akun} />
+          </div>
         )}
 
         {/* D-22: tanya langsung ke bengkel; penanda pesan baru terlihat di atas. */}

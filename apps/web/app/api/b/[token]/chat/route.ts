@@ -7,4 +7,4 @@ type Context = { params: Promise<{ token: string }> };
 export const GET = (req: NextRequest, ctx: Context) =>
   pembeli(req, ctx, (sql, token) => bacaChatPembeli(sql, token, tandaiDiminta(req)));
 export const POST = (req: NextRequest, ctx: Context) =>
-  pembeli(req, ctx, async (sql, token) => kirimChatPembeli(sql, token, kirimChat.parse(await masukan(req)).isi));
+  pembeli(req, ctx, async (sql, token) => kirimChatPembeli(sql, token, kirimChat.parse(await masukan(req)).isi), { interaksi: true });

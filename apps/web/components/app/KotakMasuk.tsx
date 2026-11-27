@@ -44,7 +44,7 @@ function barisPesanan(p: DataKotakMasuk["pesanan"][number]): Baris {
 // Permintaan dari Cari bengkel (FR-CARI-03): "Catat dan uji" membuka S-03 yang sudah terisi.
 function barisPermintaan(p: DataKotakMasuk["permintaan"][number]): Baris {
   const produk = p.produk as Produk;
-  const kueri = new URLSearchParams({ label: p.label, jumlah: String(p.jumlah), tanggal: p.tanggalWajib });
+  const kueri = new URLSearchParams({ label: p.label, jumlah: String(p.jumlah), tanggal: p.tanggalWajib, permintaan: p.id });
   return {
     id: `permintaan-${p.id}`, pembeli: p.label, jumlah: p.jumlah, satuan: satuanDari(produk),
     ringkas: `${(id.app.produk as Record<string, string>)[produk] ?? ""} · ${wajib(p.tanggalWajib)}`,

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { daftar } from "./akun";
+import { daftar, daftarPembeli } from "./akun";
 
-test("akun percobaan juri: uji → bagikan tautan bertoken → pembeli memilih → kunci → Bukti Sepakat", async ({ page }) => {
+test("akun percobaan juri: uji → bagikan tautan bertoken → pembeli memilih → kunci → Bukti Sepakat", async ({ page, browser }, info) => {
   await daftar(page, { contoh: true });
   await page.goto("/beranda");
   // Akun percobaan tampil seperti akun biasa: tanpa label atau panduan khusus.
@@ -20,13 +20,28 @@ test("akun percobaan juri: uji → bagikan tautan bertoken → pembeli memilih �
   expect(tautan).toMatch(/^\/b\/[A-Za-z0-9_-]{43}$/);
   await page.keyboard.press("Escape");
 
-  await page.goto(tautan!);
-  await expect(page.getByRole("heading", { name: /berapa yang wajib ada/ })).toBeVisible();
-  await page.getByRole("button", { name: "Lihat pilihan jadwal" }).click();
-  await expect(page.getByRole("radio", { name: /Pilihan A/ })).toBeVisible();
-  await page.getByRole("button", { name: /Kirim pilihan A ke bengkel/ }).click();
-  await page.getByRole("button", { name: "Kirim pilihan ke bengkel" }).click();
-  await expect(page.getByRole("heading", { name: "Pilihan diterima" })).toBeVisible();
+  // D-26: pembeli di perangkat lain melihat penawaran tanpa akun, tetapi menjawab wajib akun pembeli.
+  const ctx = await browser.newContext({ baseURL: info.project.use.baseURL });
+  const pb = await ctx.newPage();
+  await pb.goto(tautan!);
+  await expect(pb.getByText("Masuk sebagai pembeli dulu")).toBeVisible();
+  await pb.getByRole("link", { name: "Daftar sebagai pembeli" }).click();
+  await daftarPembeli(pb, tautan!);
+  await expect(pb.getByText("Masuk sebagai pembeli dulu")).toHaveCount(0);
+  await expect(pb.getByRole("heading", { name: /berapa yang wajib ada/ })).toBeVisible();
+  await pb.getByRole("button", { name: "Lihat pilihan jadwal" }).click();
+  await expect(pb.getByRole("radio", { name: /Pilihan A/ })).toBeVisible();
+  await pb.getByRole("button", { name: /Kirim pilihan A ke bengkel/ }).click();
+  await pb.getByRole("button", { name: "Kirim pilihan ke bengkel" }).click();
+  await expect(pb.getByRole("heading", { name: "Pilihan diterima" })).toBeVisible();
+
+  // Pesanan tersimpan di akun pembeli dan bisa dibuka lagi dari Pesanan saya.
+  await pb.goto("/saya");
+  await expect(pb.getByRole("button", { name: /Konveksi Medan-A · 500 tas/ })).toBeVisible();
+  await pb.getByRole("button", { name: /Konveksi Medan-A · 500 tas/ }).click();
+  await expect(pb).toHaveURL(/\/b\/[A-Za-z0-9_-]{43}$/);
+  await expect(pb.getByRole("heading", { name: "Pilihan diterima" })).toBeVisible();
+  await ctx.close();
 
   await page.goto(detail);
   await expect(page.getByText("Pilihan pembeli masuk")).toBeVisible();
@@ -79,10 +94,10 @@ test("chat pembeli ↔ UMKM dengan penanda pesan baru di Kotak Masuk dan tautan 
   await page.keyboard.press("Escape");
   const detail = page.url();
 
-  // Pembeli di browser terpisah, tanpa akun: tautan bertoken adalah identitasnya.
+  // Pembeli di browser terpisah dengan akun pembeli (D-26): chat tersimpan di akunnya.
   const ctx = await browser.newContext({ baseURL: info.project.use.baseURL });
   const pb = await ctx.newPage();
-  await pb.goto(tautan!);
+  await daftarPembeli(pb, tautan!);
   await pb.getByRole("button", { name: /Pesan dengan/ }).click();
   await pb.getByLabel("Tulis pesan").fill("Apakah bisa warna biru?");
   await pb.getByRole("button", { name: "Kirim", exact: true }).click();

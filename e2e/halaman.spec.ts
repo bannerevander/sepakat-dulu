@@ -1,5 +1,5 @@
 import { expect, test, type Cookie } from "@playwright/test";
-import { daftar } from "./akun";
+import { daftar, daftarPembeli } from "./akun";
 
 // D-18: halaman pemasok wajib login. Satu akun percobaan per berkas (data contoh, hari 27 Nov), cookie-nya dipakai
 // ulang tiap tes karena batas laju daftar/masuk 10/menit per IP (di lokal semua tes satu IP).
@@ -83,16 +83,28 @@ test("Cari bengkel: bengkel contoh berlabel; papan permintaan → tanggapi → K
   await expect(penyesuaian.getByRole("link", { name: "Lihat profil" }).first()).toBeVisible();
   await expect(page.getByText(/kapasitas \d|siap \d/i)).toHaveCount(0);
 
-  // Pembeli (tanpa akun) memasang kebutuhan di papan permintaan terbuka.
+  // Akun UMKM melihat ajakan masuk sebagai pembeli, bukan formulir (D-26).
+  await page.getByRole("button", { name: "Pasang permintaan" }).click();
+  await expect(page.getByText("Anda masuk dengan akun UMKM")).toBeVisible();
+
+  // Pembeli dengan akun pembeli memasang kebutuhan di papan permintaan terbuka.
   const label = `Panitia E2E ${Date.now()}`;
-  await page.getByRole("button", { name: "Pasang permintaan" }).click();
-  await page.getByRole("button", { name: "Pasang permintaan" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "nomor WhatsApp" })).toBeVisible();
-  await page.getByLabel("Nama Anda atau acara").fill(label);
+  const ctxPembeli = await page.context().browser()!.newContext({ baseURL: test.info().project.use.baseURL });
+  const pb = await ctxPembeli.newPage();
+  await daftarPembeli(pb);
+  await pb.goto("/cari");
+  await pb.getByRole("button", { name: "Cari bengkel" }).click();
+  await pb.getByRole("button", { name: "Pasang permintaan" }).click();
+  await pb.getByRole("button", { name: "Pasang permintaan" }).click();
+  await expect(pb.getByRole("alert").filter({ hasText: "nomor WhatsApp" })).toBeVisible();
+  await pb.getByLabel("Nama Anda atau acara").fill(label);
   // Nomor berbeda tiap putaran: kuota kontak 5 permintaan/hari per nomor.
-  await page.getByLabel("Nomor WhatsApp").fill(`0813${String(Date.now()).slice(-8)}`);
-  await page.getByRole("button", { name: "Pasang permintaan" }).click();
-  await expect(page.getByText("Permintaan terpasang")).toBeVisible();
+  await pb.getByLabel("Nomor WhatsApp").fill(`0813${String(Date.now()).slice(-8)}`);
+  await pb.getByRole("button", { name: "Pasang permintaan" }).click();
+  await expect(pb.getByText("Permintaan terpasang")).toBeVisible();
+  await pb.getByRole("link", { name: "Lihat di Pesanan saya" }).click();
+  await expect(pb.getByText("Di papan permintaan").first()).toBeVisible();
+  await ctxPembeli.close();
 
   // Akun percobaan diperlakukan seperti akun biasa: nomor WA tidak tampil di papan, tetapi bisa menanggapi.
   await page.goto("/papan");

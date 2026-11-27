@@ -65,6 +65,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   // Halaman pemasok wajib login (D-16, D-18).
   useEffect(() => {
     if (akun.status === "tidak") router.replace("/masuk?ke=" + encodeURIComponent(path));
+    // Akun pembeli tidak punya halaman UMKM (D-26).
+    if (akun.status === "pembeli") router.replace("/saya");
   }, [akun.status, path, router]);
   if (akun.status !== "ada") {
     return <div role="status" aria-live="polite" className="grid min-h-dvh place-items-center bg-background text-[15px] text-muted">{t.akun.memuat}</div>;

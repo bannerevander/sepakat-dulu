@@ -30,7 +30,11 @@ export function tulisPemasok<T>(
 function diWorkspace(akun: string, kerja: (tx: Tx, workspace: string) => Promise<unknown>, tulis: boolean) {
   return db().begin(async (tx) => {
     const w = await workspaceAkun(tx, akun, tulis);
-    if (!w) throw new Galat("MASUK_DIPERLUKAN", 401);
+    if (!w) {
+      // Akun pembeli tidak punya workspace (D-26): arahkan ke Pesanan saya, bukan ke halaman Masuk.
+      const [a] = await tx<{ jenis: string }[]>`select jenis from public.akun where id = ${akun}`;
+      throw a?.jenis === "pembeli" ? new Galat("KHUSUS_UMKM", 403) : new Galat("MASUK_DIPERLUKAN", 401);
+    }
     return kerja(tx, w.id);
   });
 }

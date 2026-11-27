@@ -32,7 +32,7 @@ async function dariTokenChat(tx: Tx, token: string) {
   const [p] = await tx<{ id: string; workspace_id: string }[]>`
     select p.id, p.workspace_id from tautan_pembeli l
     join penawaran p on p.id = l.penawaran_id join workspaces w on w.id = p.workspace_id
-    where l.hash_token = ${sha256(token)} and l.dicabut_pada is null and l.kedaluwarsa_pada > clock_timestamp()
+    where (l.hash_token = ${sha256(token)} or l.hash_token_akun = ${sha256(token)}) and l.dicabut_pada is null and l.kedaluwarsa_pada > clock_timestamp()
       and p.berlaku_sampai > clock_timestamp()
       and w.akun_id is not null and p.status in ${tx(STATUS_CHAT)}
       and not exists (select 1 from penawaran n where n.pesanan_id = p.pesanan_id and n.versi > p.versi)`;

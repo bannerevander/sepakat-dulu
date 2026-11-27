@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import id from "@/i18n/id.json";
 import { Merek } from "./Merek";
+import { useAkun } from "@/lib/akun";
 
 const t = id.nav;
 const TAUTAN = [
@@ -17,6 +18,9 @@ const TAUTAN = [
 
 export function Nav() {
   const [tergulir, setTergulir] = useState(false);
+  const akun = useAkun();
+  // Sudah masuk: satu tombol ke ruang akun (D-26) menggantikan Masuk + Daftar.
+  const ruang = akun.status === "pembeli" ? ["/saya", t.saya] : akun.status === "ada" ? ["/beranda", t.kotakMasuk] : null;
   useEffect(() => {
     const cek = () => setTergulir(window.scrollY > 8);
     cek();
@@ -44,6 +48,13 @@ export function Nav() {
           ))}
         </ul>
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+        {ruang ? (
+          <Link href={ruang[0]} className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-xl bg-primary px-3.5 text-[15px] font-semibold text-primary-fg hover:bg-primary-hover sm:px-4">
+            {ruang[1]}
+            <ArrowRight className="hidden size-4 sm:block" aria-hidden />
+          </Link>
+        ) : (
+        <>
         <a href="/masuk" className="whitespace-nowrap rounded-lg px-2.5 py-2 sm:px-3 text-[15px] font-semibold text-muted transition-colors hover:text-foreground">
           {t.masuk}
         </a>
@@ -56,6 +67,8 @@ export function Nav() {
           <span className="hidden sm:inline">{t.cta}</span>
           <ArrowRight className="hidden size-4 transition-transform sm:block duration-200 group-hover:translate-x-0.5" aria-hidden />
         </a>
+        </>
+        )}
         </div>
       </nav>
     </header>

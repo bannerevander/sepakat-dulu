@@ -47,11 +47,12 @@ export function ChatPenawaran({ url, sisi, lawan, hanyaBaca = false, judul: Judu
     if (j?.kode && MATI.includes(j.kode)) {
       setMati(true);
       setGalat(teksGalat(j.kode));
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      if (j.kode === "MASUK_DIPERLUKAN") window.location.assign("/masuk?ke=" + encodeURIComponent(window.location.pathname + window.location.search));
+      if (j.kode === "MASUK_DIPERLUKAN")
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+        window.location.assign(`/masuk?${sisi === "pembeli" ? "sebagai=pembeli&" : ""}ke=` + encodeURIComponent(window.location.pathname + window.location.search));
     }
     return false;
-  }, []);
+  }, [sisi]);
 
   useEffect(() => {
     if (mati) return;

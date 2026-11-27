@@ -2,9 +2,10 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 import { CirclePause } from "lucide-react";
 import id from "@/i18n/id.json";
+import { TautanAkun } from "./TautanAkun";
 
 /** Kerangka halaman tanpa akun (pembeli, pekerja, galat): satu kolom 480 px di tengah (design.md §6.1). */
-export function HalamanTunggal({ judul, sub, children, lebar = false }: { judul: string; sub?: string; children: ReactNode; lebar?: boolean | "penuh" }) {
+export function HalamanTunggal({ judul, sub, children, lebar = false, akun = false }: { judul: string; sub?: string; children: ReactNode; lebar?: boolean | "penuh"; akun?: boolean }) {
   // "penuh": halaman bergaya marketplace (Cari bengkel, D-20).
   const maks = lebar === "penuh" ? "max-w-[1080px]" : lebar ? "max-w-[720px]" : "max-w-[480px]";
   return (
@@ -16,6 +17,8 @@ export function HalamanTunggal({ judul, sub, children, lebar = false }: { judul:
             <p className="text-[16px] font-bold leading-5">{judul}</p>
             {sub && <p className="text-[12px] text-muted">{sub}</p>}
           </div>
+          {/* Halaman publik pembeli (Cari bengkel, profil bengkel): Masuk / Pesanan saya (D-26). */}
+          {akun && <TautanAkun />}
         </div>
       </header>
       <main id="isi" className={`mx-auto grid ${maks} gap-4 px-4 py-6`}>
