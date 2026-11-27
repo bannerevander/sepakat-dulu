@@ -5,7 +5,7 @@
     "deskripsi": "Untuk UMKM produksi berbasis pesanan: uji janji dengan 1 hari apes, cari jalan aman tanpa lembur mendadak, lalu kunci kesepakatan dengan bukti yang ketahuan kalau diubah."
   },
   "umum": {
-    "dataSimulasi": "Data simulasi",
+    "dataSimulasi": "Ilustrasi",
     "lewatiKeIsi": "Lewati ke isi utama",
     "tas": "tas"
   },
@@ -13,7 +13,7 @@
     "label": "Navigasi utama",
     "beranda": "Sepakat Dulu, ke beranda",
     "caraKerja": "Cara kerja",
-    "coba": "Simulasi",
+    "coba": "Coba hitung",
     "fitur": "Fitur",
     "untukSiapa": "Untuk siapa",
     "cta": "Daftar gratis",
@@ -111,7 +111,7 @@
     ]
   },
   "coba": {
-    "eyebrow": "Simulasi",
+    "eyebrow": "Coba sendiri",
     "judul": "Rasakan dalam 10 detik.",
     "sub": "Geser jumlah yang Anda janjikan untuk Kamis. Mesin langsung menguji dengan satu hari apes dan memberi tahu apakah janji itu aman.",
     "catatan": "Contoh konveksi: pesanan 500 tas, tahap jahit 140 · 140 · 120 tas per hari, hari apes membuat satu hari kurang 40 tas.",
@@ -156,7 +156,7 @@
         "sah": "Kapasitas sudah disahkan"
       },
       "pembeli": {
-        "nama": "Simulasi di HP pembeli",
+        "nama": "Pembeli memilih di HP",
         "isi": "Pembeli membuka tautan dari WhatsApp tanpa akun, menjawab kebutuhan minimum dulu, lalu mencoba sendiri jadwal yang aman.",
         "pilihan": "Pilihan A",
         "jadwal": "360 Kamis + 140 Jumat · Rp0",
@@ -241,7 +241,7 @@
   "kaki": {
     "tagline": "Uji dulu, baru sepakat.",
     "produk": "Produk",
-    "catatan": "Angka contoh di situs ini adalah data simulasi, kecuali disebut lain.",
+    "catatan": "Angka pada ilustrasi di halaman ini adalah contoh.",
     "hak": "© 2026"
   },
   "app": {
@@ -251,24 +251,25 @@
     },
     "nav": {
       "label": "Navigasi aplikasi",
-      "beranda": "Beranda",
+      "beranda": "Kotak Masuk",
       "pesanan": "Pesanan",
       "kapasitas": "Kapasitas",
       "lainnya": "Lainnya",
       "lapor": "Lapor harian",
       "dasbor": "Dasbor kerja layak",
       "mitra": "Mitra",
-      "pengaturan": "Pengaturan produksi",
+      "pengaturan": "Pengaturan",
       "mulai": "Siapkan usaha baru",
       "catat": "Catat pesanan",
       "cari": "Cari bengkel",
       "profil": "Profil publik",
-      "papan": "Papan permintaan"
+      "papan": "Papan permintaan",
+      "catatPendek": "Catat"
     },
     "kotak": {
       "judul": "Kotak Masuk",
-      "segPerlu": "Perlu tindakan Anda",
-      "segMenunggu": "Menunggu orang lain",
+      "segPerlu": "Perlu tindakan",
+      "segMenunggu": "Sedang berjalan",
       "menunggu": "Menunggu",
       "anda": "Anda",
       "pembeli": "Pembeli",
@@ -574,13 +575,12 @@
       "sub": "Semua halaman UMKM.",
       "item": {
         "kapasitas": "Isi dan sahkan kapasitas per tahap per hari.",
-        "pengaturan": "Hari apes dan batas lembur per tahap.",
+        "pengaturan": "Hari apes, batas lembur, dan profil publik bengkel.",
         "lapor": "Rencana dan hasil harian per tahap, ±60 detik.",
         "dasbor": "Janji ditepati, lembur tercatat, pesanan lain tetap aman.",
         "mitra": "Catat tawaran kapasitas dari bengkel lain.",
         "mulai": "Wizard 3 langkah untuk usaha yang baru mendaftar.",
-        "catat": "Catat permintaan baru lalu uji langsung dengan mesin.",
-        "profil": "Atur tampilan bengkel di pencarian pembeli."
+        "catat": "Catat permintaan baru lalu uji langsung dengan mesin."
       }
     },
     "catat": {
@@ -705,7 +705,9 @@
       "sahkan": "Sahkan pengaturan",
       "disahkan": "Pengaturan disahkan. Uji berikutnya memakai angka ini.",
       "statusSah": "Sah",
-      "statusUsul": "Belum disahkan"
+      "statusUsul": "Belum disahkan",
+      "tabProduksi": "Produksi",
+      "tabProfil": "Profil publik"
     },
     "dasbor": {
       "judul": "Dasbor kerja layak",
@@ -892,7 +894,7 @@
       },
       "contohLabel": "Contoh",
       "lihatContoh": "Lihat profil",
-      "contohTidakMenerima": "Ini bengkel contoh [Data simulasi] untuk memperlihatkan cara kerja pencarian. Bengkel contoh tidak menerima permintaan penawaran.",
+      "contohTidakMenerima": "Ini bengkel contoh untuk memperlihatkan cara kerja pencarian, jadi belum bisa menerima permintaan penawaran.",
       "ilustrasi": "Ilustrasi sektor {s}"
     },
     "produk": {
