@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 import type { ZodType } from "zod";
 import { db } from "@/server/db";
 import { Galat, type Tx } from "@/server/konfirmasi/workspace";
-import { wajibSesiDemo, workspaceSesi } from "@/server/demo/sesi";
+import { wajibAkun, workspaceAkun } from "@/server/akun/sesi";
 import { jalankan, masukan } from "@/server/pembeli/http";
 
 export function rutePemasok(
@@ -11,8 +11,7 @@ export function rutePemasok(
   kerja: (tx: Tx, workspace: string) => Promise<unknown>,
 ) {
   return jalankan(req, () => {
-    const sesi = wajibSesiDemo(req);
-    return diWorkspace(sesi, kerja, false);
+    return diWorkspace(wajibAkun(req), kerja, false);
   });
 }
 
@@ -22,16 +21,16 @@ export function tulisPemasok<T>(
   kerja: (tx: Tx, workspace: string, input: T) => Promise<unknown>,
 ) {
   return jalankan(req, async () => {
-    const sesi = wajibSesiDemo(req);
+    const akun = wajibAkun(req);
     const input = skema.parse(await masukan(req));
-    return diWorkspace(sesi, (tx, workspace) => kerja(tx, workspace, input), true);
+    return diWorkspace(akun, (tx, workspace) => kerja(tx, workspace, input), true);
   });
 }
 
-function diWorkspace(sesi: string, kerja: (tx: Tx, workspace: string) => Promise<unknown>, tulis: boolean) {
+function diWorkspace(akun: string, kerja: (tx: Tx, workspace: string) => Promise<unknown>, tulis: boolean) {
   return db().begin(async (tx) => {
-    const w = await workspaceSesi(tx, sesi, tulis);
-    if (!w) throw new Galat("SESI_DEMO_DIPERLUKAN", 403);
+    const w = await workspaceAkun(tx, akun, tulis);
+    if (!w) throw new Galat("MASUK_DIPERLUKAN", 401);
     return kerja(tx, w.id);
   });
 }
@@ -45,6 +44,6 @@ export function kueriPemasok(req: NextRequest) {
 }
 
 export function periksaPeran(peran: string, perlu: "kepala_produksi" | "pemilik") {
-  // shortcut: pilihan peran hanya untuk workspace demo yang terisolasi, ganti dengan identitas dan keanggotaan saat login tersedia.
+  // shortcut: peran dipilih pemilik akun di bilah atas (satu akun = satu orang), ganti dengan keanggotaan per pengguna bila tim > 1 akun.
   if (peran !== perlu) throw new Galat("AKSES_DITOLAK", 403);
 }

@@ -13,7 +13,7 @@ const t = id.app.setuju;
 export function SetujuLembur() {
   const [jawab, setJawab] = useState<"ya" | "tidak" | null>(null);
   return (
-    <HalamanTunggal judul={t.judul} sub={id.app.usaha}>
+    <HalamanTunggal judul={t.judul}>
       <h1 className="text-[20px] font-bold leading-7">{t.untuk}</h1>
       <dl className="grid grid-cols-2 gap-3 rounded-[var(--radius-lg)] border border-line bg-surface p-5 text-[15px]">
         {[

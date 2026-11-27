@@ -1,13 +1,13 @@
 import "server-only";
 import { types } from "node:util";
 import { z } from "zod";
-import { HARI_CARI, KOTA, PRODUK, type Produk } from "@/lib/cari/umum";
+import { HARI_PILIHAN, KOTA, PRODUK, type Produk } from "@/lib/cari/umum";
 
 const kebutuhan = z.strictObject({
   produk: z.enum(PRODUK),
   jumlah: z.number().int().min(1).max(20_000),
   kota: z.enum(["", ...KOTA]).default(""),
-  hari: z.number().int().min(2).max(HARI_CARI.length - 1),
+  hari: z.number().int().min(HARI_PILIHAN[0]).max(HARI_PILIHAN.at(-1)!),
 });
 
 const permintaan = kebutuhan.extend({

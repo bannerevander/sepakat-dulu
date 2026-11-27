@@ -2,7 +2,6 @@ import "server-only";
 import type postgres from "postgres";
 import { kanonikalisasiJson, sha256Hex } from "@sepakat/engine";
 import type { HasilVerifikasiBukti, SlotTenggat } from "../kontrak";
-import { WORKSPACE_DEMO } from "../demo/konstanta";
 import { Galat, type Tx } from "../konfirmasi/workspace";
 import { tandaSah } from "./kripto";
 
@@ -83,25 +82,4 @@ async function rantaiCocok(tx: Tx, ws: string, hash: string, isi: Kuitansi, kolo
     select hash_kuitansi, hash_sebelumnya, kuitansi, siklus from rantai order by kedalaman`;
   if (!rows.length || rows.some((r) => r.siklus) || rows.at(-1)!.hash_sebelumnya !== null) return false;
   return rows.every((r) => !!r.kuitansi && hashDari(r.kuitansi) === r.hash_kuitansi && (r.kuitansi.hashSebelumnya ?? null) === r.hash_sebelumnya);
-}
-
-// FR-PROOF-04 (demo saja): ubah isi kuitansi bukti yang sedang dibuka tanpa memperbarui hash, lalu bisa dipulihkan.
-// Guard demo diulang di SQL agar fungsi ini tidak bisa menyentuh seed atau workspace sungguhan dari jalur mana pun.
-export async function ubahDiamDiam(tx: Tx, ws: string, ubah: boolean, hash: string) {
-  if (!HASH.test(hash)) throw new Galat("BUKTI_TIDAK_DITEMUKAN", 404);
-  const [k] = await tx`select k.id, k.kuitansi, k.hash_kuitansi from kesepakatan k join workspaces w on w.id=k.workspace_id
-    where k.workspace_id=${ws} and k.hash_kuitansi=${hash} and w.demo and w.sesi_demo_id is not null and w.id<>${WORKSPACE_DEMO}
-    for update of k`;
-  if (!k) throw new Galat("BUKTI_TIDAK_DITEMUKAN", 404);
-  const utuh = hashDari(k.kuitansi) === k.hash_kuitansi;
-  if (ubah === utuh) {
-    const isi = structuredClone(k.kuitansi) as { tenggat?: { jumlah?: unknown }[] };
-    const pertama = isi.tenggat?.[0];
-    if (!pertama || typeof pertama.jumlah !== "number") throw new Galat("DATA_BELUM_SAH", 409);
-    pertama.jumlah += ubah ? 10 : -10;
-    // Pulihkan hanya bila benar-benar mengembalikan isi asli; jangan terus mengurangi kuitansi yang rusak karena sebab lain.
-    if (!ubah && hashDari(isi) !== k.hash_kuitansi) throw new Galat("DATA_BELUM_SAH", 409);
-    await tx`update kesepakatan set kuitansi=${JSON.stringify(isi)}::text::jsonb where id=${k.id}`;
-  }
-  return { hash: String(k.hash_kuitansi) };
 }

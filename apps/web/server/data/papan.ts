@@ -1,0 +1,61 @@
+import "server-only";
+import { z } from "zod";
+import { hariCari } from "@/lib/cari/umum";
+import type { periksaPermintaan } from "@/server/cari/validasi";
+import { db } from "@/server/db";
+import { Galat, type Tx } from "@/server/konfirmasi/workspace";
+
+type PermintaanSah = Extract<ReturnType<typeof periksaPermintaan>, { jenis: "sah" }>["nilai"];
+
+// D-20: papan permintaan terbuka. Pembeli tanpa akun; nomor WA tidak pernah dikirim ke daftar papan.
+export async function simpanPermintaanTerbuka(r: PermintaanSah) {
+  await db()`
+    insert into public.permintaan_terbuka (keluarga_produk, jumlah, kota, tanggal_wajib, label_pembeli, kontak_whatsapp, catatan)
+    values (${r.produk}, ${r.jumlah}, ${r.kota}, ${hariCari()[r.hari]}::date, ${r.label}, ${r.kontak}, ${r.catatan})`;
+}
+
+export interface BarisPapan {
+  id: string;
+  produk: string;
+  jumlah: number;
+  kota: string;
+  tanggalWajib: string;
+  label: string;
+  catatan: string;
+  dibuatPada: string;
+  ditanggapi: boolean;
+}
+
+// Permintaan yang tenggatnya belum lewat menurut "hari ini" workspace pembaca, terbaru dulu (maks. 50).
+export async function bacaPapan(tx: Tx, workspace: string): Promise<{ permintaan: BarisPapan[] }> {
+  const permintaan = await tx<BarisPapan[]>`
+    select r.id, r.keluarga_produk as produk, r.jumlah, r.kota, to_char(r.tanggal_wajib, 'YYYY-MM-DD') as "tanggalWajib",
+      r.label_pembeli as label, r.catatan, r.dibuat_pada as "dibuatPada",
+      exists (select 1 from public.tanggapan_terbuka t where t.permintaan_id = r.id and t.workspace_id = w.id) as ditanggapi
+    from public.permintaan_terbuka r
+    cross join public.workspaces w
+    where w.id = ${workspace}
+      and r.tanggal_wajib >= coalesce(w.hari_tetap, (clock_timestamp() at time zone w.zona_waktu)::date)
+    order by r.dibuat_pada desc, r.id limit 50`;
+  return { permintaan: [...permintaan] };
+}
+
+export const tanggapiPapan = z.strictObject({ idPermintaan: z.uuid() });
+
+// Menanggapi = menyalin permintaan (beserta kontak) ke Kotak Masuk UMKM ini; berulang aman (idempoten per UMKM).
+export async function tanggapi(tx: Tx, workspace: string, { idPermintaan }: z.infer<typeof tanggapiPapan>) {
+  const [lama] = await tx<{ id: string }[]>`select permintaan_masuk_id as id from public.tanggapan_terbuka
+    where permintaan_id = ${idPermintaan} and workspace_id = ${workspace}`;
+  if (lama) return { idPermintaanMasuk: lama.id };
+  const [baru] = await tx<{ id: string }[]>`
+    insert into public.permintaan_masuk (workspace_id, keluarga_produk, jumlah, tanggal_wajib, label_pembeli, kontak_whatsapp, catatan)
+    select w.id, r.keluarga_produk, r.jumlah, r.tanggal_wajib, r.label_pembeli, r.kontak_whatsapp, nullif(r.catatan, '')
+    from public.permintaan_terbuka r cross join public.workspaces w
+    where r.id = ${idPermintaan} and w.id = ${workspace}
+      and r.tanggal_wajib >= coalesce(w.hari_tetap, (clock_timestamp() at time zone w.zona_waktu)::date)
+    returning id`;
+  if (!baru) throw new Galat("INPUT_TIDAK_VALID", 404);
+  await tx`insert into public.tanggapan_terbuka (permintaan_id, workspace_id, permintaan_masuk_id)
+    values (${idPermintaan}, ${workspace}, ${baru.id})`;
+  return { idPermintaanMasuk: baru.id };
+}

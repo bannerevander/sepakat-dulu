@@ -14,9 +14,6 @@ const slot = (s: SlotTenggat) => `${formatTanggal(s.tanggal, true)} ${s.batas ==
 export function CekBukti({ hash }: { hash: string }) {
   const [v, setV] = useState<HasilVerifikasiBukti | null>(null);
   const [galat, setGalat] = useState<"" | "tidak" | "gagal">("");
-  const [getar, setGetar] = useState(0);
-  const [sibuk, setSibuk] = useState(false);
-  const [bisaUbah, setBisaUbah] = useState(true);
 
   const periksa = useCallback(async () => {
     const r = await fetch(`/api/bukti/${hash}/verifikasi`, { cache: "no-store" });
@@ -28,22 +25,6 @@ export function CekBukti({ hash }: { hash: string }) {
   useEffect(() => {
     periksa().then(setV).catch((e: Error) => setGalat(e.message === "tidak" ? "tidak" : "gagal"));
   }, [periksa]);
-
-  // FR-PROOF-04: hanya berhasil untuk pemilik sesi demo yang membuat bukti ini.
-  const ubah = async (jalur: "ubah-diam-diam" | "pulihkan") => {
-    setSibuk(true);
-    try {
-      const r = await fetch(`/api/demo/${jalur}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hash }) });
-      if (!r.ok) return setBisaUbah(false);
-      const baru = await periksa();
-      setV(baru);
-      if (baru.status === "berubah" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) setGetar((g) => g + 1);
-    } catch {
-      setGalat("gagal");
-    } finally {
-      setSibuk(false);
-    }
-  };
 
   const utuh = v?.status === "utuh";
   const cek = v
@@ -72,7 +53,7 @@ export function CekBukti({ hash }: { hash: string }) {
             {galat === "tidak" ? t.tidakDitemukan : t.gagal}
           </p>
         ) : (
-          <div key={getar} className={`${getar ? "getar" : ""} overflow-hidden rounded-[var(--radius-lg)] border-[1.5px] bg-surface shadow-[var(--shadow-cap)] ${v && !utuh ? "border-kurang-icon" : "border-primary"}`}>
+          <div className={`overflow-hidden rounded-[var(--radius-lg)] border-[1.5px] bg-surface shadow-[var(--shadow-cap)] ${v && !utuh ? "border-kurang-icon" : "border-primary"}`}>
             <div role="status" aria-live="polite" className={`flex items-center gap-3 border-b px-4 py-3.5 ${!v ? "border-line bg-sunken text-muted" : utuh ? "border-aman-line bg-aman-bg text-aman" : "border-kurang-line bg-kurang-bg text-kurang"}`}>
               {!v ? <Hourglass className="size-7" aria-hidden /> : utuh ? <ShieldCheck className="size-7 text-aman-icon" aria-hidden /> : <OctagonX className="size-7 text-kurang-icon" aria-hidden />}
               <div>
@@ -122,20 +103,6 @@ export function CekBukti({ hash }: { hash: string }) {
           </summary>
           <p className="border-t border-line px-4 py-3 text-[13px] text-muted">{t.teknisIsi}</p>
         </details>
-        {v?.demo && bisaUbah && (
-          <div className="rounded-xl border border-dashed border-jingga-200 bg-accent-tint p-3">
-            <p className="text-[12px] font-semibold text-accent-fg">{id.app.strip.mode}</p>
-            <p className="mt-1 text-[13px] text-muted">{t.demoKet}</p>
-            <button
-              type="button"
-              aria-disabled={sibuk}
-              onClick={() => ubah(utuh ? "ubah-diam-diam" : "pulihkan")}
-              className="mt-2 inline-flex h-11 items-center rounded-xl border border-line-strong bg-surface px-4 text-[14px] font-semibold hover:bg-background"
-            >
-              {utuh ? t.ubah : t.pulihkan}
-            </button>
-          </div>
-        )}
       </main>
     </div>
   );

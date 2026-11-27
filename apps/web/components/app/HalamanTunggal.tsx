@@ -4,8 +4,9 @@ import { CirclePause } from "lucide-react";
 import id from "@/i18n/id.json";
 
 /** Kerangka halaman tanpa akun (pembeli, pekerja, galat): satu kolom 480 px di tengah (design.md §6.1). */
-export function HalamanTunggal({ judul, sub, children, lebar = false }: { judul: string; sub?: string; children: ReactNode; lebar?: boolean }) {
-  const maks = lebar ? "max-w-[720px]" : "max-w-[480px]";
+export function HalamanTunggal({ judul, sub, children, lebar = false }: { judul: string; sub?: string; children: ReactNode; lebar?: boolean | "penuh" }) {
+  // "penuh": halaman bergaya marketplace (Cari bengkel, D-20).
+  const maks = lebar === "penuh" ? "max-w-[1080px]" : lebar ? "max-w-[720px]" : "max-w-[480px]";
   return (
     <div className="min-h-dvh bg-background">
       <header className="border-b border-line bg-surface">

@@ -2,7 +2,7 @@ import "server-only";
 import type { JenisHari, KebijakanLembur, Tahap } from "@sepakat/engine";
 import { z } from "zod";
 import type { Bengkel } from "@/lib/cari/bengkel";
-import { HARI_CARI } from "@/lib/cari/umum";
+import { hariCari } from "@/lib/cari/umum";
 import type { Kebutuhan } from "@/server/cari/validasi";
 import { db } from "@/server/db";
 import { kolomProfil, proyeksiProfil, statistikProfil, type BarisProfil } from "./profil-publik";
@@ -28,9 +28,10 @@ const template = z.object({
 
 export async function bacaBengkel(k: Kebutuhan): Promise<Bengkel[]> {
   const sql = db();
+  const hari = hariCari();
   const baris = await sql<(BarisProfil & { konfigurasi: unknown; tahap: TahapDb[] })[]>`
     with hari as (
-      select tanggal::date as tanggal, urutan from jsonb_array_elements_text(${sql.json(HARI_CARI)})
+      select tanggal::date as tanggal, urutan from jsonb_array_elements_text(${sql.json(hari)})
         with ordinality as daftar(tanggal, urutan)
     )
     select ${kolomProfil(sql)}, tpl.konfigurasi, coalesce(data.tahap, '[]'::jsonb) as tahap
@@ -89,7 +90,7 @@ export async function bacaBengkel(k: Kebutuhan): Promise<Bengkel[]> {
     const publik = proyeksiProfil(b);
     const konfigurasi = template.safeParse(b.konfigurasi);
     if (!publik || !konfigurasi.success || b.tahap.some((t) => t.gangguanBelumSah)) return [];
-    const jenisHari = HARI_CARI.map((_, d): JenisHari => {
+    const jenisHari = hari.map((_, d): JenisHari => {
       const jenis = b.tahap[0]?.sel[d].jenis;
       return jenis && b.tahap.every((t) => t.sel[d].jenis === jenis) ? jenis : "tidak_diketahui";
     });

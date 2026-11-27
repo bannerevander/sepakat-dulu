@@ -1,4 +1,4 @@
-export interface KotakMasukDemo {
+export interface DataKotakMasuk {
   pesanan: {
     id: string;
     kode: string;
@@ -19,7 +19,3 @@ export interface KotakMasukDemo {
     catatan: string | null;
   }[];
 }
-
-export type ResponsKotakMasuk =
-  | { ok: true; hasil: KotakMasukDemo }
-  | { ok: false; kode: "WORKSPACE_TIDAK_DIIZINKAN" | "KOTAK_MASUK_TIDAK_TERSEDIA" | "SESI_DEMO_DIPERLUKAN" | "AKSES_DITOLAK" };

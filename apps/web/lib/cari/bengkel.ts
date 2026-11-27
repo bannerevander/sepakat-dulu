@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import type { Kebutuhan } from "@/server/cari/validasi";
 import { cariJalanAman, validasiInputMesin, type InputMesin, type JenisHari, type KebijakanLembur, type Tahap } from "@sepakat/engine";
-import { HARI_CARI, type Produk } from "./umum";
+import { hariCari, hariIniWib, type Produk } from "./umum";
 
 export interface ProfilPublik {
   slug: string;
@@ -12,6 +12,10 @@ export interface ProfilPublik {
   produk: Produk[];
   minimum: number;
   deskripsi: string;
+  /** Bengkel contoh (seed) [Data simulasi]: tampil berlabel, tidak menerima permintaan (D-18). */
+  contoh: boolean;
+  /** Versi foto usaha (D-20) untuk URL /api/foto/[slug]?v=…; null = pakai ilustrasi sektor. */
+  foto: number | null;
   /** [tenggat ditepati, tenggat jatuh tempo]; null = belum cukup data (< 5). */
   ditepati: [number, number] | null;
 }
@@ -26,18 +30,18 @@ export interface Bengkel extends ProfilPublik {
   aturan: InputMesin["aturanSerah"];
 }
 
-const publik = ({ slug, nama, kota, sektor, produk, minimum, deskripsi, ditepati }: Bengkel): ProfilPublik => ({
-  slug, nama, kota, sektor, produk, minimum, deskripsi,
+const publik = ({ slug, nama, kota, sektor, produk, minimum, deskripsi, contoh, foto, ditepati }: Bengkel): ProfilPublik => ({
+  slug, nama, kota, sektor, produk, minimum, deskripsi, contoh, foto,
   ditepati: ditepati && ditepati[1] >= 5 ? ditepati : null,
 });
 
 export { periksaKebutuhan, type Kebutuhan, type Galat } from "@/server/cari/validasi";
 
-// Hari ini (demo) Jumat 27 Nov; desain dianggap disetujui Senin sehingga produksi mulai Selasa (indeks 1), sama dengan K-DEMO.
-export function inputUntuk(b: Bengkel, k: Kebutuhan): InputMesin {
+// Hari pertama (indeks 0) = hari kerja berikutnya untuk menyiapkan bahan; produksi mulai indeks 1.
+export function inputUntuk(b: Bengkel, k: Kebutuhan, hariIni = hariIniWib()): InputMesin {
   return {
-    hariIni: "2026-11-27",
-    hari: HARI_CARI,
+    hariIni,
+    hari: hariCari(hariIni),
     tahap: b.tahap,
     bebas: b.bebas,
     jenisHari: b.jenisHari,
@@ -67,15 +71,17 @@ export function cari(k: Kebutuhan, bengkel: Bengkel[], sekarang = new Date()): H
     .sort((a, b) => a.urutan.localeCompare(b.urutan));
   for (const { b } of cocok) {
     if (k.jumlah < b.minimum) continue;
-    const kelompok = kelompokUntuk(b, k);
+    const kelompok = kelompokUntuk(b, k, tanggal);
     hasil.diuji++;
     if (kelompok) hasil[kelompok].push(publik(b));
   }
+  // Bengkel nyata di atas bengkel contoh (D-18); urutan acak harian tetap di dalam masing-masing.
+  for (const k of ["sanggup", "penyesuaian"] as const) hasil[k].sort((a, b) => Number(a.contoh) - Number(b.contoh));
   return hasil;
 }
 
-export function kelompokUntuk(b: Bengkel, k: Kebutuhan): Kelompok | null {
-  const input = inputUntuk(b, k);
+export function kelompokUntuk(b: Bengkel, k: Kebutuhan, hariIni = hariIniWib()): Kelompok | null {
+  const input = inputUntuk(b, k, hariIni);
   if (!validasiInputMesin(input).valid) return null;
   const r = cariJalanAman(input);
   if (r.statusAsli === "aman") return "sanggup";
