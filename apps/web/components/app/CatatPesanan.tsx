@@ -116,7 +116,7 @@ export function CatatPesanan() {
   const kelipatanSalah = galat.includes(t.galat.TENGGAT_BUKAN_KELIPATAN_BATCH);
 
   return (
-    <div className="mx-auto grid max-w-[1080px] gap-6">
+    <div className="grid gap-6">
       <KepalaHalaman judul={t.judul} sub={t.sub} />
 
       <div className="grid gap-6 lg:max-w-[720px]">

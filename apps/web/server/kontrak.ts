@@ -89,7 +89,6 @@ export type KodeGalatPenawaran =
   | "AKSES_DITOLAK"
   | "MASUK_DIPERLUKAN"
   | "SEKTOR_TERKUNCI"
-  | "AKUN_PERCOBAAN"
   | "HARI_KERJA_TERKUNCI"
   | "PERMINTAAN_PENUH"
   | "CHAT_PENUH"

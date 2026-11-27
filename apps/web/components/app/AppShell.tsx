@@ -3,12 +3,11 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
-import { BarChart3, CalendarDays, ClipboardList, Ellipsis, FlaskConical, Handshake, House, LogOut, Megaphone, Package, PackagePlus, Settings } from "lucide-react";
+import { BarChart3, CalendarDays, ClipboardList, Ellipsis, Handshake, House, LogOut, Megaphone, Package, PackagePlus, Settings } from "lucide-react";
 import id from "@/i18n/id.json";
 import { Merek } from "@/components/landing/Merek";
 import { ubahDemo, useDemo } from "@/lib/demo/state";
 import { useAkun, type Usaha } from "@/lib/akun";
-import { PanduanJuri } from "./PanduanJuri";
 
 const t = id.app;
 
@@ -17,19 +16,12 @@ function BilahAkun({ email, usaha }: { email: string; usaha: Usaha }) {
   const demo = useDemo();
   const tombol = "inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-2.5 font-semibold text-foreground hover:bg-background";
   return (
-    <div className="sticky top-0 z-[var(--z-guide)] border-b border-line bg-sunken">
-      <div className="mx-auto flex h-11 max-w-[1280px] items-center gap-2 px-3 text-[13px] sm:gap-3 sm:px-5">
+    <div className="sticky top-0 z-[var(--z-guide)] border-b border-line bg-sunken/95 backdrop-blur lg:px-10 xl:px-12">
+      <div className="mx-auto flex h-12 max-w-[1320px] items-center gap-2 px-3 text-[13px] sm:gap-3 sm:px-5 lg:px-0 lg:text-[14px]">
         <span className="min-w-0 truncate font-bold">
           {usaha.nama}
           <span className="hidden font-normal text-muted sm:inline"> · {email}</span>
         </span>
-        {usaha.contoh && (
-          <span className="hidden shrink-0 items-center gap-1 rounded-full border border-jingga-200 bg-accent-tint px-2 py-0.5 font-semibold text-accent-fg md:inline-flex">
-            <FlaskConical className="size-3.5" aria-hidden />
-            {t.akun.contoh}
-          </span>
-        )}
-        {usaha.contoh && <PanduanJuri />}
         <label className="ml-auto inline-flex items-center gap-1.5">
           <span className="hidden text-muted sm:inline">{t.strip.peran}</span>
           <select
@@ -97,17 +89,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   const tab = TAB[demo.peran];
   return (
     <div className="min-h-dvh bg-background">
-      <BilahAkun email={akun.email} usaha={akun.usaha} />
-      <div className="mx-auto max-w-[1280px] lg:grid lg:grid-cols-[232px_1fr]">
-        <aside className="hidden lg:block">
-          <div className="sticky top-11 flex h-[calc(100dvh-44px)] flex-col border-r border-line px-4 py-5">
-            <Link href="/" aria-label={t.strip.keBeranda} className="rounded-lg px-2">
+      {/* Desktop: sidebar menempel penuh di tepi kiri layar; konten memakai sisa lebar (maks. 1320 px). */}
+      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-[var(--z-nav)] lg:flex lg:w-[264px] lg:flex-col lg:overflow-y-auto lg:border-r lg:border-line lg:bg-surface lg:px-4 lg:py-6">
+            <Link href="/" aria-label={t.strip.keBeranda} className="rounded-lg px-3">
               <Merek />
             </Link>
-            <p className="mt-4 px-2 text-[13px] text-muted">
+            <p className="mt-5 truncate px-3 text-[13px] text-muted">
               {akun.usaha.nama} · {demo.peran === "kepala" ? t.strip.kepala : t.strip.pemilik}
             </p>
-            <nav aria-label={t.nav.label} className="mt-5 grid gap-1">
+            <nav aria-label={t.nav.label} className="mt-4 grid gap-1">
               {SIDEBAR.map(({ href, label, ikon: Ikon }) => (
                 <Link
                   key={href}
@@ -122,21 +112,21 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </Link>
               ))}
             </nav>
-            <Link href="/pesanan/baru" className="mt-5 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-3 text-[15px] font-semibold text-primary-fg hover:bg-primary-hover">
+            <Link href="/pesanan/baru" className="mt-auto inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-3 text-[15px] font-semibold text-primary-fg hover:bg-primary-hover">
               <PackagePlus className="size-5" aria-hidden />
               {t.nav.catat}
             </Link>
-          </div>
-        </aside>
-        <div className="min-w-0">
+      </aside>
+      <div className="min-w-0 lg:pl-[264px]">
+          <BilahAkun email={akun.email} usaha={akun.usaha} />
           <header className="flex h-14 items-center justify-between border-b border-line bg-surface px-4 lg:hidden">
             <Link href="/" aria-label={t.strip.keBeranda}>
               <Merek />
             </Link>
             <span className="text-[13px] text-muted">{demo.peran === "kepala" ? t.strip.kepala : t.strip.pemilik}</span>
           </header>
-          <main id="isi" className="px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:py-10">
-            {children}
+          <main id="isi" className="px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:py-10 xl:px-12">
+            <div className="mx-auto w-full max-w-[1320px]">{children}</div>
           </main>
           <nav aria-label={t.nav.label} className="fixed inset-x-0 bottom-0 z-[var(--z-nav)] border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
             <ul className="grid grid-cols-4">
@@ -154,7 +144,6 @@ export function AppShell({ children }: { children: ReactNode }) {
               ))}
             </ul>
           </nav>
-        </div>
       </div>
     </div>
   );

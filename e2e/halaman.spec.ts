@@ -94,13 +94,13 @@ test("Cari bengkel: bengkel contoh berlabel; papan permintaan → tanggapi → K
   await page.getByRole("button", { name: "Pasang permintaan" }).click();
   await expect(page.getByText("Permintaan terpasang")).toBeVisible();
 
-  // Akun percobaan hanya bisa melihat papan; menanggapi permintaan pembeli sungguhan ditolak (R03-03).
+  // Akun percobaan diperlakukan seperti akun biasa: nomor WA tidak tampil di papan, tetapi bisa menanggapi.
   await page.goto("/papan");
   const kartuJuri = page.getByRole("listitem").filter({ hasText: label });
   await expect(kartuJuri).toBeVisible();
   await expect(page.getByText(/0812|0813|6281/)).toHaveCount(0);
   await kartuJuri.getByRole("button", { name: "Tanggapi" }).click();
-  await expect(page.getByText("Menanggapi permintaan pembeli sungguhan perlu akun usaha biasa").first()).toBeVisible();
+  await expect(kartuJuri.getByText("Sudah ditanggapi")).toBeVisible();
 
   // Akun usaha biasa menanggapi; permintaan (beserta tombol WhatsApp pembeli) masuk ke Kotak Masuk-nya (R03-09).
   const umkm = await page.context().browser()!.newContext({ baseURL: test.info().project.use.baseURL });

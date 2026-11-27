@@ -56,9 +56,6 @@ export async function tanggapi(tx: Tx, workspace: string, { idPermintaan }: z.in
   const [lama] = await tx<{ id: string }[]>`select permintaan_masuk_id as id from public.tanggapan_terbuka
     where permintaan_id = ${idPermintaan} and workspace_id = ${workspace}`;
   if (lama) return { idPermintaanMasuk: lama.id };
-  // Akun percobaan juri (data contoh) tidak boleh menyalin nomor WA pembeli sungguhan.
-  const [w] = await tx<{ contoh: boolean }[]>`select hari_tetap is not null as contoh from public.workspaces where id = ${workspace}`;
-  if (w?.contoh) throw new Galat("AKUN_PERCOBAAN", 403);
   // Kunci baris permintaan agar hitungan penanggap tidak terlewati oleh tanggapan serentak.
   const [r] = await tx<{ n: number }[]>`select (select count(*)::integer from public.tanggapan_terbuka t where t.permintaan_id = p.id) as n
     from public.permintaan_terbuka p where p.id = ${idPermintaan} for update`;
