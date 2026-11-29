@@ -107,7 +107,10 @@ describe("Pencarian dari PostgreSQL", () => {
     const hasil = cari(kebutuhan, bengkel);
     expect(hasil.sanggup.map((b) => b.slug)).toEqual([binjai]);
     expect(hasil.penyesuaian.map((b) => b.slug)).toEqual([medan]);
-    expect(hasil.penyesuaian[0]).toStrictEqual(await profil(medan));
+    // Halaman profil menambah alamat; hasil pencarian tetap kolom publik ringkas.
+    const { alamat, ...publik } = (await profil(medan))!;
+    expect(alamat).toBeNull();
+    expect(hasil.penyesuaian[0]).toStrictEqual(publik);
     expect(Object.keys(hasil.penyesuaian[0]).sort()).toEqual([
       "contoh", "deskripsi", "ditepati", "foto", "kota", "minimum", "nama", "produk", "sektor", "slug",
     ]);
