@@ -68,7 +68,7 @@ export async function cabut(
   });
 }
 
-async function dariToken(tx: Tx, token: string, terminal = false, akun: string | null = null) {
+export async function dariToken(tx: Tx, token: string, terminal = false, akun: string | null = null) {
   if (!tokenPembeli.safeParse(token).success) tautanTidakBerlaku();
   const hash = hashToken(token);
   const [awal] =
