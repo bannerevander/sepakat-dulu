@@ -5,7 +5,8 @@ import { MapPin, Package, Search, X } from "lucide-react";
 import id from "@/i18n/id.json";
 import { isian, tombolGaris } from "@/components/ui/dasar";
 import type { ProfilPublik } from "@/lib/cari/bengkel";
-import { KOTA, PRODUK, type Produk } from "@/lib/cari/umum";
+import { PRODUK, type Produk } from "@/lib/cari/umum";
+import { OpsiKota } from "@/components/ui/OpsiKota";
 import { KartuBengkel } from "./KartuBengkel";
 
 const d = id.app.direktori;
@@ -73,7 +74,7 @@ export function DirektoriBengkel({ daftar }: { daftar: ProfilPublik[] }) {
               <MapPin className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
               <select value={kota} onChange={(e) => setKota(e.target.value)} className={`${isian} h-10 pl-9 text-[14px] sm:w-[170px]`}>
                 <option value="">{id.app.cari.semuaKota}</option>
-                {KOTA.map((k) => <option key={k} value={k}>{k}</option>)}
+                <OpsiKota />
               </select>
             </label>
           </div>

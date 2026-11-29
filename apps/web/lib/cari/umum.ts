@@ -3,8 +3,49 @@ import id from "@/i18n/id.json";
 // Konstanta publik pencarian (aman dipakai di browser: tanpa kapasitas).
 export const PRODUK = ["tas", "kaos", "seragam", "buku", "kemasan"] as const;
 export type Produk = (typeof PRODUK)[number];
-export const KOTA = ["Medan", "Binjai", "Deli Serdang"] as const;
-export type Kota = (typeof KOTA)[number];
+// Kota/kabupaten pusat UMKM produksi di seluruh Indonesia, dikelompokkan per provinsi (barat ke timur).
+export const KOTA_PER_PROVINSI = {
+  Aceh: ["Banda Aceh", "Lhokseumawe"],
+  "Sumatera Utara": ["Medan", "Binjai", "Deli Serdang", "Pematangsiantar", "Tebing Tinggi"],
+  "Sumatera Barat": ["Padang", "Bukittinggi"],
+  Riau: ["Pekanbaru", "Dumai"],
+  "Kepulauan Riau": ["Batam", "Tanjungpinang"],
+  Jambi: ["Jambi"],
+  "Sumatera Selatan": ["Palembang"],
+  Bengkulu: ["Bengkulu"],
+  Lampung: ["Bandar Lampung", "Metro"],
+  "Bangka Belitung": ["Pangkalpinang"],
+  "DKI Jakarta": ["Jakarta Pusat", "Jakarta Utara", "Jakarta Barat", "Jakarta Selatan", "Jakarta Timur"],
+  Banten: ["Tangerang", "Tangerang Selatan", "Serang", "Cilegon"],
+  "Jawa Barat": ["Bandung", "Bekasi", "Bogor", "Depok", "Cimahi", "Cirebon", "Tasikmalaya", "Sukabumi"],
+  "Jawa Tengah": ["Semarang", "Purwokerto", "Solo", "Pekalongan", "Jepara", "Kudus", "Tegal", "Magelang", "Klaten"],
+  "DI Yogyakarta": ["Yogyakarta", "Sleman", "Bantul"],
+  "Jawa Timur": ["Surabaya", "Sidoarjo", "Malang", "Gresik", "Kediri", "Mojokerto", "Pasuruan", "Jember"],
+  Bali: ["Denpasar", "Gianyar", "Badung"],
+  "Nusa Tenggara Barat": ["Mataram"],
+  "Nusa Tenggara Timur": ["Kupang"],
+  "Kalimantan Barat": ["Pontianak"],
+  "Kalimantan Tengah": ["Palangka Raya"],
+  "Kalimantan Selatan": ["Banjarmasin", "Banjarbaru"],
+  "Kalimantan Timur": ["Samarinda", "Balikpapan"],
+  "Kalimantan Utara": ["Tarakan"],
+  "Sulawesi Utara": ["Manado"],
+  Gorontalo: ["Gorontalo"],
+  "Sulawesi Tengah": ["Palu"],
+  "Sulawesi Barat": ["Mamuju"],
+  "Sulawesi Selatan": ["Makassar", "Parepare"],
+  "Sulawesi Tenggara": ["Kendari"],
+  Maluku: ["Ambon"],
+  "Maluku Utara": ["Ternate"],
+  Papua: ["Jayapura"],
+  "Papua Barat": ["Manokwari"],
+  "Papua Barat Daya": ["Sorong"],
+  "Papua Selatan": ["Merauke"],
+  "Papua Tengah": ["Nabire"],
+  "Papua Pegunungan": ["Wamena"],
+} as const;
+export type Kota = (typeof KOTA_PER_PROVINSI)[keyof typeof KOTA_PER_PROVINSI][number];
+export const KOTA = Object.values(KOTA_PER_PROVINSI).flat() as readonly Kota[] as readonly [Kota, ...Kota[]];
 
 /** Tanggal hari ini di WIB (YYYY-MM-DD). Pencarian dan halaman pemasok memakai jam sungguhan (D-18). */
 export const hariIniWib = (sekarang = new Date()) =>

@@ -12,7 +12,8 @@ import { MintaPenawaran } from "./MintaPenawaran";
 import { HalamanTunggal } from "./HalamanTunggal";
 import { cariBengkel } from "@/app/cari/aksi";
 import type { HasilCari, ProfilPublik } from "@/lib/cari/bengkel";
-import { hariCari, HARI_PILIHAN, KOTA, PRODUK, type Produk } from "@/lib/cari/umum";
+import { hariCari, HARI_PILIHAN, PRODUK, type Produk } from "@/lib/cari/umum";
+import { OpsiKota } from "@/components/ui/OpsiKota";
 import { formatTanggal } from "@/lib/format";
 
 const t = id.app.cari;
@@ -113,7 +114,7 @@ export function CariBengkel({ daftar }: { daftar: ProfilPublik[] }) {
         <Bidang label={t.kota} htmlFor="c-kota">
           <select id="c-kota" value={kota} onChange={(e) => setKota(e.target.value)} className={isian}>
             <option value="">{t.semuaKota}</option>
-            {KOTA.map((k) => <option key={k} value={k}>{k}</option>)}
+            <OpsiKota />
           </select>
         </Bidang>
         {/* Teks bantu di bawah kotak agar label dan kotak sejajar dengan isian di sebelahnya. */}
