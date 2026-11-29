@@ -49,10 +49,11 @@ export async function buatWorkspace(tx: Tx, akun: string) {
 }
 
 export async function bacaUsaha(tx: Tx, workspace: string) {
-  const [u] = await tx<{ nama: string; zonaWaktu: string; sektor: string; polaHariKerja: number; hariIni: string; contoh: boolean; kota: string | null; alamat: string | null }[]>`
+  const [u] = await tx<{ nama: string; zonaWaktu: string; sektor: string; polaHariKerja: number; hariIni: string; contoh: boolean; kota: string | null; alamat: string | null; batch: number; produkUtama: string | null }[]>`
     select w.nama, w.zona_waktu as "zonaWaktu", s.kode as sektor, w.pola_hari_kerja as "polaHariKerja",
       coalesce(w.hari_tetap, (clock_timestamp() at time zone w.zona_waktu)::date)::text as "hariIni",
-      w.hari_tetap is not null as contoh, p.kota, p.alamat
+      w.hari_tetap is not null as contoh, p.kota, p.alamat,
+      (s.konfigurasi ->> 'kelipatanBatch')::int as batch, p.keluarga_produk[1] as "produkUtama"
     from public.workspaces w join public.template_sektor s on s.id = w.template_id
     left join public.profil_publik p on p.workspace_id = w.id
     where w.id = ${workspace}`;

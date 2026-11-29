@@ -63,7 +63,7 @@ async function tandaiAktif(sql: postgres.Sql, akun: string) {
 const milik = (sql: S, p: Pihak) => (p.sisi === "pembeli" ? sql`c.akun_pembeli_id = ${p.akun}` : sql`c.workspace_id = ${p.ws}`);
 // Nama lawan: pembeli melihat nama bengkel; UMKM melihat nama depan email pembeli (bukan email utuh).
 const lawanNama = (sql: S, p: Pihak) =>
-  p.sisi === "pembeli" ? sql`coalesce(pp.nama_tampil, w.nama)` : sql`split_part(ap.email, '@', 1)`;
+  p.sisi === "pembeli" ? sql`coalesce(pp.nama_tampil, w.nama)` : sql`coalesce(ap.nama, split_part(ap.email, '@', 1))`;
 const lawanAktif = (sql: S, p: Pihak) => (p.sisi === "pembeli" ? sql`au.terakhir_aktif` : sql`ap.terakhir_aktif`);
 const dibacaSaya = (sql: S, p: Pihak) => (p.sisi === "pembeli" ? sql`c.dibaca_pembeli_pada` : sql`c.dibaca_pemasok_pada`);
 const dibacaLawan = (sql: S, p: Pihak) => (p.sisi === "pembeli" ? sql`c.dibaca_pemasok_pada` : sql`c.dibaca_pembeli_pada`);

@@ -3,11 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { CircleCheck, ClipboardCheck, TriangleExclamationPoint } from "lucide-react";
 import id from "@/i18n/id.json";
-import { Bidang, IsianAngka, Kabar, Kartu, KepalaHalaman, Segmen, tombolGaris, tombolUtama } from "@/components/ui/dasar";
+import { Bidang, IsianAngka, Kabar, Kartu, KepalaHalaman, Segmen, isian, tombolGaris, tombolUtama } from "@/components/ui/dasar";
 import { Detak } from "./Detak";
+import { DaftarPeringatan } from "./DaftarPeringatan";
 import { apiPemasok } from "@/lib/api";
 import { useAkun } from "@/lib/akun";
-import { formatAngka } from "@/lib/format";
+import { formatAngka, formatTanggal } from "@/lib/format";
+import { PRODUK_SEKTOR, type Produk } from "@/lib/cari/umum";
 import type { HasilKapasitas } from "@/server/kontrak-pemasok";
 
 const t = id.app.lapor;
@@ -17,7 +19,17 @@ type Tahap = HasilKapasitas["tahap"][number];
 export function LaporHarian() {
   // Laporan untuk "hari ini" workspace; rencana = kapasitas normal hari itu.
   const akun = useAkun();
-  const tanggal = akun.status === "ada" ? akun.usaha.hariIni : null;
+  const usaha = akun.status === "ada" ? akun.usaha : null;
+  // QA-08: tanggal laporan = "hari ini" workspace, boleh diganti ke 6 hari sebelumnya untuk laporan susulan.
+  const pilihanTanggal = usaha ? Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(usaha.hariIni + "T00:00:00Z");
+    d.setUTCDate(d.getUTCDate() - i);
+    return d.toISOString().slice(0, 10);
+  }) : [];
+  const [tanggalPilih, setTanggal] = useState<string | null>(null);
+  const tanggal = tanggalPilih ?? usaha?.hariIni ?? null;
+  const pilihanProduk = PRODUK_SEKTOR[usaha?.sektor ?? "konveksi"];
+  const [produk, setProduk] = useState<Produk>(() => pilihanProduk.find((p) => p === usaha?.produkUtama) ?? pilihanProduk[0]);
   const [daftar, setDaftar] = useState<Tahap[] | null>(null);
   const [kunci, setKunci] = useState("jahit");
   const [aktual, setAktual] = useState(0);
@@ -41,14 +53,14 @@ export function LaporHarian() {
   const tahap = daftar?.find((x) => x.kunci === kunci) ?? daftar?.[0];
   const rencana = rencanaDari(tahap);
 
-  // shortcut: peringatan dini FR-REAL-03 (uji ulang janji aktif setelah laporan) belum ada di server; tambahkan sebelum klaim di UI.
+  // FR-REAL-03: setelah laporan tersimpan, janji aktif diuji ulang (DaftarPeringatan di layar hasil).
   const simpan = async () => {
     if (!tahap || !tanggal) return;
     setSibuk(true);
     try {
       await apiPemasok("/api/lapor-harian", {
         method: "POST",
-        json: { idTahap: tahap.idTahap, tanggal, keluargaProduk: "tas", rencana, aktualLolosQc: aktual, menitLembur: menit },
+        json: { idTahap: tahap.idTahap, tanggal, keluargaProduk: produk, rencana, aktualLolosQc: aktual, menitLembur: menit },
       });
       setTersimpan({ nama: tahap.nama, selisih: aktual - rencana, menit });
       requestAnimationFrame(() => judulHasil.current?.focus());
@@ -74,10 +86,11 @@ export function LaporHarian() {
             {kurang
               ? t.kurangIsi.replace("{t}", tersimpan.nama).replace("{n}", formatAngka(-tersimpan.selisih)).replace("{s}", tahap?.satuan ?? "")
               : tersimpan.selisih > 0
-                ? t.lebihIsi.replace("{n}", formatAngka(tersimpan.selisih))
+                ? t.lebihIsi.replace("{n}", formatAngka(tersimpan.selisih)).replace("{s}", tahap?.satuan ?? "")
                 : t.sesuaiIsi}
           </p>
           {tersimpan.menit > 0 && <p className="text-[14px] text-muted">{t.lemburCatat.replace("{m}", String(tersimpan.menit))}</p>}
+          <DaftarPeringatan judulSaatKosong={t.janjiAman} />
           <button type="button" onClick={() => setTersimpan(null)} className={`${tombolGaris} mt-1`}>{t.lagi}</button>
         </Kartu>
       </div>
@@ -91,16 +104,21 @@ export function LaporHarian() {
         <p role="status" className="flex items-center gap-2 text-[15px] text-muted"><Detak ukuran={20} berputar />{id.app.pesanan.memuat}</p>
       ) : (
         <Kartu className="grid gap-5">
-          <dl className="grid grid-cols-2 gap-3 text-[14px]">
-            <div>
-              <dt className="text-muted">{t.tanggal}</dt>
-              <dd className="font-semibold">{t.tanggalIsi}</dd>
-            </div>
-            <div>
-              <dt className="text-muted">{t.rencana}</dt>
-              <dd className="num font-semibold">{formatAngka(rencana)} {tahap.satuan}</dd>
-            </div>
-          </dl>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Bidang label={t.tanggal} htmlFor="l-tanggal">
+              <select id="l-tanggal" value={tanggal ?? ""} onChange={(e) => setTanggal(e.target.value)} className={isian}>
+                {pilihanTanggal.map((d, i) => <option key={d} value={d}>{formatTanggal(d)}{i === 0 ? ` · ${t.hariIni}` : ""}</option>)}
+              </select>
+            </Bidang>
+            {pilihanProduk.length > 1 && (
+              <Bidang label={t.produk} htmlFor="l-produk">
+                <select id="l-produk" value={produk} onChange={(e) => setProduk(e.target.value as Produk)} className={isian}>
+                  {pilihanProduk.map((p) => <option key={p} value={p}>{id.app.produk[p]}</option>)}
+                </select>
+              </Bidang>
+            )}
+          </div>
+          <p className="num -mt-2 text-[14px] text-muted">{t.rencana}: <b className="text-foreground">{formatAngka(rencana)} {tahap.satuan}</b>{rencana === 0 && ` · ${t.libur}`}</p>
           <div className="grid gap-1.5">
             <span className="text-[15px] font-semibold">{t.tahap}</span>
             <Segmen
@@ -139,7 +157,7 @@ export function LaporHarian() {
           </button>
         </Kartu>
       )}
-      <Kabar teks={kabar} />
+      <Kabar teks={kabar} galat={[id.app.pesanan.gagal, t.gagal].includes(kabar)} />
     </div>
   );
 }

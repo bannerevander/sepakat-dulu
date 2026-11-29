@@ -17,6 +17,18 @@ const GAYA: Record<KunciStatus, { ikon: typeof ShieldCheck; kelas: string }> = {
   belumDiuji: { ikon: FlaskConical, kelas: "border-line bg-surface text-muted" },
 };
 
+/** Lencana dengan teks khusus (mis. status dari sisi pembeli) memakai ikon & warna status yang sama. */
+export function LencanaTeks({ status, teks, className = "" }: { status: KunciStatus; teks: string; className?: string }) {
+  const g = GAYA[status];
+  const Ikon = g.ikon;
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full border py-0.5 pl-2 pr-2.5 text-[13px] font-semibold leading-5 ${g.kelas} ${className}`}>
+      <Ikon className="size-4 shrink-0" aria-hidden />
+      {teks}
+    </span>
+  );
+}
+
 export function Lencana({ status, className = "" }: { status: KunciStatus; className?: string }) {
   const g = GAYA[status];
   const Ikon = g.ikon;

@@ -62,7 +62,8 @@ export async function bacaBengkel(k: Kebutuhan): Promise<Bengkel[]> {
         ) order by h.urutan) as sel
         from hari h
         left join public.kapasitas_harian c on c.workspace_id = t.workspace_id
-          and c.tahap_id = t.id and c.tanggal = h.tanggal and c.disahkan_pada is not null
+          and c.tahap_id = t.id and c.tanggal = h.tanggal
+          and (c.disahkan_pada is not null or (c.jenis_hari <> 'kerja' and c.kapasitas_normal = 0))
         left join lateral (
           select sum(a.jumlah) as jumlah
           from public.alokasi a

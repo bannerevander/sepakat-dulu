@@ -2,6 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   PROFIL_YURISDIKSI_ID,
+  bandingkanSlotTanggal,
   cariJalanAman,
   hitungSiap,
   indeksEfektifTenggat,
@@ -12,6 +13,7 @@ import {
   type JenisHari,
   type KonfigTuas,
   type Tahap,
+  type TawaranMitraInput,
   type TenggatInput,
 } from "../src/index";
 
@@ -508,5 +510,144 @@ describe("Property-based tests Invarian §8.7 (fast-check)", () => {
     // Anggaran NFR-P-01 / §8.6: ujiJanji <= 10 ms p95, cariJalanAman <= 50 ms p95 (longgar untuk variasi CI/coverage)
     expect(durasiUji).toBeLessThan(25);
     expect(durasiCari).toBeLessThan(150);
+  });
+
+  it("L6 (Mitra-lite): tanpa tawaranMitra identik dengan versi lama; dengan tawaranMitra memenuhi batas kuota, batch, INV-1..3, INV-5, INV-7, INV-10, INV-11, dan urutan kelompok §8.6", () => {
+    const arbDenganMitra = arbInputMesin.chain((input) => {
+      const tanggalKandidat = [
+        "2026-11-29", // sebelum horizon
+        ...input.hari,
+        "2026-12-31", // setelah horizon
+      ];
+      return fc
+        .array(
+          fc.record({
+            idxMitra: fc.integer({ min: 1, max: 6 }),
+            jumlah: fc.integer({ min: 0, max: 400 }),
+            tanggalSiap: fc.constantFrom(...tanggalKandidat),
+            batasSiap: fc.constantFrom(
+              "sebelum_produksi" as BatasWaktuTenggat,
+              "setelah_produksi" as BatasWaktuTenggat,
+            ),
+            hargaPerUnit: fc.constantFrom(0, 2_000, 5_000, 8_000, 12_000),
+          }),
+          { minLength: 1, maxLength: 4 },
+        )
+        .map((raw) => {
+          const tawaranMitra: TawaranMitraInput[] = raw.map((r, i) => ({
+            id: `mitra-${r.idxMitra}-${i}`,
+            nama: `Mitra ${r.idxMitra}`,
+            jumlah: r.jumlah,
+            tanggalSiap: r.tanggalSiap,
+            batasSiap: r.batasSiap,
+            hargaPerUnit: r.hargaPerUnit,
+          }));
+          return { input, tawaranMitra };
+        });
+    });
+
+    fc.assert(
+      fc.property(arbDenganMitra, ({ input, tawaranMitra }) => {
+        // 1. Kompatibilitas mundur: tanpa tawaranMitra === tawaranMitra: undefined === tawaranMitra: []
+        const tanpa = cariJalanAman(input);
+        const kosong = cariJalanAman({ ...input, tawaranMitra: [] });
+        expect(kosong).toEqual(tanpa);
+
+        // 2. Jalankan dengan tawaranMitra + uji determinisme & invariansi urutan array (INV-7)
+        const inputMitra: InputMesin = { ...input, tawaranMitra };
+        const salinan = JSON.stringify(inputMitra);
+        const hasil1 = cariJalanAman(inputMitra);
+        const hasil2 = cariJalanAman({
+          ...input,
+          tawaranMitra: tawaranMitra.slice().reverse(),
+        });
+
+        expect(JSON.stringify(inputMitra)).toBe(salinan); // INV-2
+        expect(hasil1).toEqual(hasil2); // INV-7
+
+        // 3. Maks 3 opsi, maks 1 lembur, urutan kelompok §8.6: (1) non-mitra/non-lembur <= (2) mitra <= (3) lembur
+        expect(hasil1.opsi.length).toBeLessThanOrEqual(3);
+        expect(hasil1.opsi.filter((o) => o.pakaiLembur).length).toBeLessThanOrEqual(1);
+
+        let kelompokTerakhir = 0;
+        const P = input.sisaSerah - input.stokJadi;
+
+        for (const opsi of hasil1.opsi) {
+          const kelompok = !opsi.pakaiLembur && !opsi.pakaiMitra ? 1 : opsi.pakaiMitra ? 2 : 3;
+          expect(kelompok).toBeGreaterThanOrEqual(kelompokTerakhir);
+          kelompokTerakhir = kelompok;
+
+          // INV-1, INV-3, INV-10
+          expect(opsi.tenggat.reduce((a, t) => a + t.jumlah, 0)).toBe(input.sisaSerah);
+          for (let i = 0; i < opsi.tenggat.length - 1; i++) {
+            expect(opsi.tenggat[i].jumlah % input.kelipatanBatch).toBe(0);
+          }
+          for (const b of opsi.kartuBukti.baris) {
+            expect(b.siapTerburuk).toBeLessThanOrEqual(b.siapNominal);
+            expect(b.siapNominal).toBeLessThanOrEqual(input.sisaSerah);
+            expect(b.siapTerburuk).toBeGreaterThanOrEqual(b.kebutuhanKumulatif);
+          }
+
+          const tuasL6 = opsi.tuas.find((t) => t.kode === "L6");
+          if (tuasL6 && tuasL6.kode === "L6") {
+            expect(opsi.pakaiMitra).toBe(true);
+            expect(opsi.pakaiLembur).toBe(false);
+            expect(tuasL6.pemilik).toBe("pemasok");
+            expect(opsi.pemilikTindakan).toEqual(["pemasok", "mitra"]);
+
+            const asal = tawaranMitra.find((m) => m.id === tuasL6.idMitra);
+            expect(asal).toBeDefined();
+            // Tidak pernah melebihi kuota mitra, tidak melebihi P, kelipatan batch positif
+            expect(tuasL6.jumlahUnit).toBeGreaterThanOrEqual(input.kelipatanBatch);
+            expect(tuasL6.jumlahUnit % input.kelipatanBatch).toBe(0);
+            expect(tuasL6.jumlahUnit).toBeLessThanOrEqual(asal!.jumlah);
+            expect(tuasL6.jumlahUnit).toBeLessThanOrEqual(P);
+            expect(tuasL6.biaya).toBe(tuasL6.jumlahUnit * asal!.hargaPerUnit);
+            expect(opsi.biaya).toBe(tuasL6.biaya);
+
+            // Minimal ada satu tenggat dengan slot >= slot siap mitra
+            const adaSlotCocok = opsi.tenggat.some(
+              (t) =>
+                bandingkanSlotTanggal(
+                  t.tanggal,
+                  t.batas,
+                  tuasL6.tanggalSiap,
+                  tuasL6.batasSiap,
+                ) >= 0,
+            );
+            expect(adaSlotCocok).toBe(true);
+
+            // INV-2 & INV-11: reservasi lokal tidak pernah melebihi kapasitas bebas dan menutup skenario lokal
+            const S = input.tahap.length;
+            const H = input.hari.length;
+            for (let s = 0; s < S; s++) {
+              for (let d = 0; d < H; d++) {
+                const bebasSel =
+                  input.jenisHari![d] === "kerja"
+                    ? Math.max(0, input.bebas[s][d] ?? 0)
+                    : 0;
+                expect(opsi.reservasi.reservasi[s][d]).toBeLessThanOrEqual(bebasSel);
+                expect(opsi.reservasi.reservasi[s][d]).toBeGreaterThanOrEqual(
+                  opsi.reservasi.produksiNominal[s][d],
+                );
+              }
+            }
+
+            // INV-5: minimalitas — mengurangi 1 batch dari x gagal bila x > b
+            if (hasil1.perluPerubahan && tuasL6.jumlahUnit > input.kelipatanBatch) {
+              const ujiKurang1 = cariJalanAman({
+                ...input,
+                tuasDiizinkan: [],
+                tawaranMitra: [
+                  { ...asal!, jumlah: tuasL6.jumlahUnit - input.kelipatanBatch },
+                ],
+              });
+              expect(ujiKurang1.status).not.toBe("aman");
+            }
+          }
+        }
+      }),
+      { numRuns: 80 },
+    );
   });
 });

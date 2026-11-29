@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, Clock, MessageCircle, Search, Send, ShoppingBag } from "lucide-react";
+import { ArrowRight, ChevronRight, Clock, FileText, MessageCircle, Search, Send, ShoppingBag } from "lucide-react";
+import { LencanaTeks, type KunciStatus } from "@/components/ui/Lencana";
 import id from "@/i18n/id.json";
 import { KartuBengkel } from "./KartuBengkel";
 import type { ProfilPublik } from "@/lib/cari/bengkel";
 import { useAkun } from "@/lib/akun";
 import { formatJumlah } from "@/lib/format";
-import { tombolUtama } from "@/components/ui/dasar";
+import { tombolGaris } from "@/components/ui/dasar";
 import type { DataPesananSaya } from "@/server/pembeli/akun-pembeli";
 import type { RingkasPercakapan } from "@/server/chat/percakapan";
 
@@ -16,6 +17,10 @@ const t = id.app.dasborPembeli;
 const ts = id.app.saya;
 const satuan = (p: string) => (id.app.satuan as Record<string, string>)[p] ?? "";
 const SELESAI = ["ditolak", "kedaluwarsa"];
+const GAYA_STATUS: Record<string, KunciStatus> = {
+  draf: "perkiraan", menunggu_pengesahan: "perkiraan", dibagikan: "menungguPembeli", diusulkan_pembeli: "diterima",
+  disepakati: "terkunci", ditolak: "ditahan", kedaluwarsa: "ditahan",
+};
 
 /** D-28: beranda akun pembeli — ringkasan pesanan, chat, dan rekomendasi bengkel. */
 export function DasborPembeli({ rekomendasi }: { rekomendasi: ProfilPublik[] }) {
@@ -28,7 +33,7 @@ export function DasborPembeli({ rekomendasi }: { rekomendasi: ProfilPublik[] }) 
     fetch("/api/chat", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then(setChat, () => null);
   }, []);
 
-  const nama = akun.status === "pembeli" ? akun.email.split("@")[0] : "";
+  const nama = akun.status === "pembeli" ? (akun.nama ?? akun.email.split("@")[0]) : "";
   const angka = [
     { label: t.aktif, n: data?.pesanan.filter((p) => !SELESAI.includes(p.status)).length, ikon: ShoppingBag, href: "/pembeli/pesanan" },
     { label: t.menunggu, n: data?.pesanan.filter((p) => p.status === "dibagikan").length, ikon: Clock, href: "/pembeli/pesanan" },
@@ -71,9 +76,14 @@ export function DasborPembeli({ rekomendasi }: { rekomendasi: ProfilPublik[] }) 
           <ul className={`${kartu} overflow-hidden`}>
             {data && !data.pesanan.length && <li className="p-4 text-[14px] text-muted">{t.kosongPesanan}</li>}
             {data?.pesanan.slice(0, 4).map((p) => (
-              <li key={p.id} className="grid gap-1 border-t border-line px-4 py-3 first:border-t-0">
-                <span className="truncate text-[15px] font-bold">{p.bengkel} · <span className="num">{formatJumlah(p.jumlah, satuan(p.produk))}</span></span>
-                <span className="text-[13px] text-muted">{(ts.status as Record<string, string>)[p.status] ?? p.status}</span>
+              <li key={p.id} className="border-t border-line first:border-t-0">
+                <Link href="/pembeli/pesanan" className="flex items-center gap-3 px-4 py-3 hover:bg-background">
+                  <span className="grid min-w-0 flex-1 gap-1">
+                    <span className="truncate text-[15px] font-bold">{p.bengkel} · <span className="num">{formatJumlah(p.jumlah, satuan(p.produk))}</span></span>
+                    <LencanaTeks status={GAYA_STATUS[p.status] ?? "perkiraan"} teks={(ts.status as Record<string, string>)[p.status] ?? p.status} className="w-fit" />
+                  </span>
+                  <ChevronRight className="size-5 shrink-0 text-[var(--netral-400)]" aria-hidden />
+                </Link>
               </li>
             ))}
           </ul>
@@ -92,6 +102,7 @@ export function DasborPembeli({ rekomendasi }: { rekomendasi: ProfilPublik[] }) 
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px] font-bold">{c.lawan}</span>
                     <span className={`block truncate text-[13px] ${c.belumDibaca ? "font-semibold text-foreground" : "text-muted"}`}>
+                      {c.jenisTerakhir === "penawaran" && <FileText className="mr-1 inline size-3.5 align-[-2px]" aria-hidden />}
                       {c.jenisTerakhir === "penawaran" ? id.app.ruangChat.penawaranDikirim : c.pratinjau ?? id.app.ruangChat.belumAdaPesan}
                     </span>
                   </span>
@@ -103,11 +114,13 @@ export function DasborPembeli({ rekomendasi }: { rekomendasi: ProfilPublik[] }) 
         </section>
       </div>
 
+      <Link href="/pembeli/akun" className="-mb-2 w-fit text-[14px] font-semibold text-primary hover:underline">{id.app.akunData.judul}</Link>
+
       {!!rekomendasi.length && (
         <section aria-labelledby="judul-rekomendasi" className="grid gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="judul-rekomendasi" className="text-[17px] font-bold">{id.app.direktori.rekomendasiJudul}</h2>
-            <Link href="/cari" className={`${tombolUtama} h-10 text-[14px]`}><Search className="size-4" aria-hidden />{t.cari}</Link>
+            <Link href="/cari" className={`${tombolGaris} h-10 text-[14px]`}><Search className="size-4" aria-hidden />{t.cari}</Link>
           </div>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {rekomendasi.map((b) => <KartuBengkel key={b.slug} b={b} href={`/bengkel/${b.slug}`} />)}

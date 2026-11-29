@@ -7,7 +7,9 @@
   "umum": {
     "dataSimulasi": "Ilustrasi",
     "lewatiKeIsi": "Lewati ke isi utama",
-    "tas": "tas"
+    "tas": "tas",
+    "kurangi": "Kurangi",
+    "tambah": "Tambah"
   },
   "nav": {
     "label": "Navigasi utama",
@@ -23,7 +25,9 @@
     "cari": "Cari bengkel",
     "masuk": "Masuk",
     "saya": "Pesanan saya",
-    "kotakMasuk": "Kotak Masuk"
+    "kotakMasuk": "Kotak Masuk",
+    "berandaSaya": "Beranda saya",
+    "daftar": "Daftar"
   },
   "hero": {
     "eyebrow": "Untuk UMKM produksi berbasis pesanan",
@@ -262,7 +266,7 @@
       "dasbor": "Dasbor kerja layak",
       "mitra": "Mitra",
       "pengaturan": "Pengaturan",
-      "mulai": "Siapkan usaha baru",
+      "mulai": "Ubah data awal usaha",
       "catat": "Catat pesanan",
       "cari": "Cari bengkel",
       "profil": "Profil publik",
@@ -281,7 +285,7 @@
       "menunggu": "Menunggu",
       "anda": "Anda",
       "pembeli": "Pembeli",
-      "kosong": "Tidak ada yang menunggu Anda. Semua pesanan sedang ditangani pihak lain.",
+      "kosong": "Tidak ada yang menunggu Anda saat ini. Pesanan lain sedang menunggu jawaban pembeli.",
       "kerjaLayak": "Kerja layak minggu ini",
       "proksi": "Proksi SDG 8",
       "ubinDitahan": "janji rawan yang ditahan",
@@ -305,7 +309,13 @@
       "memuat": "Memuat Kotak Masuk…",
       "gagal": "Kotak Masuk belum bisa dimuat. Muat ulang halaman.",
       "hubungiWa": "Hubungi pembeli lewat WhatsApp",
-      "pesanBaru": "{n} pesan baru dari pembeli"
+      "pesanBaru": "{n} pesan baru dari pembeli",
+      "kosongBaru": "Belum ada pesanan. Ikuti langkah awal di bawah ini.",
+      "mulaiJudul": "Langkah awal usaha Anda",
+      "mulai1": "Isi dan sahkan kapasitas harian",
+      "mulai2": "Sahkan hari apes dan batas lembur",
+      "mulai3": "Lengkapi profil publik agar mudah dicari pembeli",
+      "mulai4": "Catat pesanan pertama lalu uji"
     },
     "status": {
       "aman": "Aman",
@@ -349,7 +359,7 @@
         "Selisih"
       ],
       "hariApes": "Hari apes terburuk: Selasa, tahap Jahit",
-      "caraJudul": "3 cara supaya aman",
+      "caraJudul": "{n} cara supaya aman",
       "caraKet": "urut dari yang paling ringan",
       "yangBertindak": "Yang bertindak",
       "biaya": "Biaya tambahan",
@@ -408,7 +418,10 @@
       "tidakDitemukan": "Pesanan ini tidak ada di usaha Anda. Kembali ke Kotak Masuk.",
       "saksiIsi": "Bukti Sepakat — {usaha}\n{jadwal}\nSidik jari: {h}\nCek keaslian: {url}",
       "kirimSaksi": "Kirim bukti ke pembeli lewat WhatsApp",
-      "salinSaksi": "Salin teks saksi"
+      "salinSaksi": "Salin teks saksi",
+      "semuaSiapLewat": "Belum terjangkau dengan kapasitas yang sudah disahkan. Isi dan sahkan kapasitas hari-hari berikutnya di Kapasitas, atau minta pembeli memundurkan tenggat.",
+      "usulanTidakAman": "Usulan ini belum aman diuji dengan 1 hari apes, jadi belum bisa dikunci. Balas lewat chat atau bagikan ulang pilihan yang aman.",
+      "revisi": "Ubah jadwal (revisi janji)"
     },
     "opsi": [
       {
@@ -450,7 +463,12 @@
       "disalin": "Pesan disalin. Tempel di chat pembeli.",
       "tutup": "Tutup",
       "pratinjau": "Pratinjau pesan",
-      "berlaku": "Berlaku sampai Senin, 30 Nov 2026, 16.00 WIB · Penawaran ini belum menahan kapasitas."
+      "berlaku": "Berlaku sampai Senin, 30 Nov 2026, 16.00 WIB · Penawaran ini belum menahan kapasitas.",
+      "qr": "Atau pindai kode ini dengan kamera HP pembeli.",
+      "qrLabel": "Kode QR tautan penawaran",
+      "cabut": "Cabut tautan",
+      "cabutYakin": "Cabut tautan ini? Pembeli tidak bisa membukanya lagi. Anda bisa membagikan ulang kapan saja.",
+      "dicabut": "Tautan dicabut. Bagikan ulang bila perlu."
     },
     "pembeli": {
       "untukAnda": "Penawaran untuk Anda",
@@ -463,7 +481,7 @@
       "q2": "Boleh diserahkan dua kali?",
       "ya": "Ya, sisanya boleh Jumat, 4 Des",
       "tidak": "Tidak, harus sekaligus",
-      "privasi": "Jawaban disimpan untuk menyiapkan jadwal pesanan ini. Tidak ada kontak yang diminta.",
+      "privasi": "Jawaban disimpan di akun pembeli Anda untuk menyiapkan jadwal pesanan ini. Nomor HP tidak diminta.",
       "lihat": "Lihat pilihan jadwal",
       "pilihJudul": "Pilih jadwal serah",
       "kebutuhan": "Minimal {n} tas Kamis sore",
@@ -500,7 +518,7 @@
       "bengkel": "Bengkel",
       "status": "Status",
       "wib": "WIB",
-      "q1Isi": "Dari {n} {s}, berapa yang wajib ada pada {t}?",
+      "q1Isi": "Dari {n} {s} yang diminta untuk {t}, berapa yang wajib ada?",
       "wajibIsi": "Wajib ada {t}",
       "semuaIsi": "Semua {n} {s} wajib ada {t}",
       "yaIsi": "Ya, sisanya boleh {t}",
@@ -538,7 +556,9 @@
       "pelakuKepala": "Bengkel",
       "pelakuPemasok": "Bengkel",
       "pelakuMitra": "Bengkel mitra",
-      "lihatBukti": "Lihat Bukti Sepakat"
+      "lihatBukti": "Lihat Bukti Sepakat",
+      "jumlahTidakValid": "Jumlah itu tidak bisa dipakai: tenggat kedua harus tetap berisi. Coba angka yang lebih kecil.",
+      "kePesananSaya": "Buka Pesanan saya"
     },
     "cek": {
       "judul": "Cek Bukti Sepakat",
@@ -564,7 +584,9 @@
       "c4": "Belum ditandatangani perangkat pembeli",
       "diterbitkan": "Dikunci {t}",
       "tidakDitemukan": "Bukti Sepakat tidak ditemukan. Periksa tautan atau kode yang Anda terima.",
-      "gagal": "Belum bisa diperiksa. Coba lagi saat tersambung."
+      "gagal": "Belum bisa diperiksa. Coba lagi saat tersambung.",
+      "qr": "Pindai untuk memeriksa bukti ini di HP lain.",
+      "qrLabel": "Kode QR halaman Cek Bukti Sepakat"
     },
     "umum": {
       "kembaliBeranda": "Kotak Masuk",
@@ -588,8 +610,10 @@
         "lapor": "Rencana dan hasil harian per tahap, ±60 detik.",
         "dasbor": "Janji ditepati, lembur tercatat, pesanan lain tetap aman.",
         "mitra": "Catat tawaran kapasitas dari bengkel lain.",
-        "mulai": "Wizard 3 langkah untuk usaha yang baru mendaftar.",
-        "catat": "Catat permintaan baru lalu uji langsung dengan mesin."
+        "mulai": "Ubah nama, lokasi, jenis produksi, dan kapasitas awal (3 langkah).",
+        "catat": "Catat permintaan baru lalu uji langsung dengan mesin.",
+        "chat": "Percakapan dengan pembeli dan kirim penawaran.",
+        "cari": "Lihat direktori bengkel lain."
       }
     },
     "catat": {
@@ -612,7 +636,7 @@
       "hari": "Hari",
       "waktu": "Waktu",
       "jumlahTenggat": "Jumlah di tenggat ini",
-      "sisaOtomatis": "Sisa {n} tas otomatis masuk tenggat 2.",
+      "sisaOtomatis": "Sisa {n} {s} otomatis masuk tenggat 2.",
       "bolehGeser": "Pembeli bilang tenggat ini boleh digeser",
       "minimum": "Minimum wajib tenggat 1",
       "minimumBantu": "Bila pembeli sudah menyebutnya. Kosongkan bila belum — pembeli menjawab sendiri di tautan.",
@@ -641,10 +665,11 @@
       "ditahanIsi": "Kurang {k} tas dari minimum walau semua cara dicoba.",
       "semuaSiap": "Semua siap paling lambat {t} (dengan 1 hari apes).",
       "tuas": {
-        "L1": "Geser {n} tas ke tenggat 2",
+        "L1": "Geser {n} {s} ke tenggat 2 ({t})",
         "L2": "Syarat mulai maju ke {t}",
         "L3": "Mundurkan tenggat ke {t}",
-        "L4": "Lembur tercatat {j} jam"
+        "L4": "Lembur tercatat {j} jam",
+        "L6": "Dikerjakan {m}: {n} {s} (mutu tetap tanggung jawab Anda)"
       },
       "pelaku": {
         "pembeli": "Pembeli",
@@ -654,7 +679,7 @@
       },
       "sidik": "Sidik jari input",
       "galat": {
-        "TENGGAT_BUKAN_KELIPATAN_BATCH": "Jumlah tenggat pertama harus kelipatan 20 tas. Contoh: 360 atau 380.",
+        "TENGGAT_BUKAN_KELIPATAN_BATCH": "Jumlah tenggat pertama harus kelipatan {b} {s}.",
         "TOTAL_TENGGAT_TIDAK_COCOK": "Jumlah semua tenggat harus sama dengan sisa yang perlu diserahkan.",
         "TENGGAT_SLOT_SAMA": "Dua tenggat tidak boleh di hari dan waktu yang sama.",
         "TENGGAT_JUMLAH_TIDAK_POSITIF": "Jumlah di setiap tenggat harus lebih dari 0.",
@@ -666,13 +691,18 @@
         "umum": "Isian ini belum bisa diuji. Periksa angka dan tanggalnya.",
         "labelKosong": "Isi label pembeli. Nama samaran boleh.",
         "jumlahKosong": "Isi jumlah total lebih dari 0."
-      }
+      },
+      "produkOpsi": "{p} (kelipatan {b} {s})",
+      "syaratMaju": "Syarat mulai boleh disiapkan lebih awal oleh pembeli bila perlu",
+      "bolehGeser2": "Pembeli bilang tenggat 2 ini boleh digeser",
+      "judulRevisi": "Ubah jadwal janji",
+      "subRevisi": "Janji lama tetap berlaku sampai jadwal baru dikunci bersama pembeli. Jumlah pesanan tidak berubah."
     },
     "kapasitas": {
       "judul": "Kapasitas",
-      "sub": "Berapa yang bisa dikerjakan per tahap per hari untuk pesanan baru. Angka yang belum disahkan tidak bisa dipakai untuk penawaran.",
+      "sub": "Berapa yang bisa dikerjakan per tahap per hari. Angka yang belum disahkan tidak bisa dipakai untuk penawaran.",
       "tahap": "Tahap",
-      "satuan": "tas/hari",
+      "satuan": "Angka dalam {s} per hari.",
       "libur": "Libur",
       "samakan": "Sama untuk Senin–Jumat",
       "samakanKet": "Pakai angka Senin pertama untuk semua hari kerja",
@@ -683,18 +713,25 @@
       "konfirmIsi": "Anda mengesahkan {n} angka perkiraan. Angka ini menjadi sah dan bisa dipakai untuk penawaran.",
       "konfirmTombol": "Sahkan {n} angka",
       "disahkan": "{n} angka disahkan",
-      "minggu": "Minggu {a} – {b}",
-      "angkaUntuk": "Kapasitas {t}, {h}"
+      "minggu": "{a} – {b}",
+      "angkaUntuk": "Kapasitas {t}, {h}",
+      "istirahat": "Istirahat",
+      "sebelumnya": "2 minggu sebelumnya",
+      "berikutnya": "2 minggu berikutnya",
+      "terpakai": "Sudah dijanjikan {a} · sisa {b}",
+      "liburkan": "Tandai libur",
+      "jadikanKerja": "Jadikan hari kerja",
+      "dibawahJanji": "Angka itu lebih kecil dari yang sudah dijanjikan ke pesanan lain di hari itu. Pesanan lain tetap aman; ubah dengan angka yang lebih besar."
     },
     "pengaturan": {
       "judul": "Pengaturan produksi",
       "sub": "Hari apes dan batas lembur yang dipakai mesin untuk menguji setiap janji.",
       "apesJudul": "Hari apes",
-      "apesTanya": "Ingat hari terburuk bulan lalu. Tahap {t} kurang berapa tas dari biasanya?",
+      "apesTanya": "Ingat hari terburuk bulan lalu. Tahap {t} kurang berapa {s} dari biasanya?",
       "apesAcuan": "Acuan audit 30 pesanan belum ada.",
       "saranJudul": "Saran dari Lapor Harian",
       "saranIsi": "Saran: {n} {s} untuk {t}, dari {d} hari data, {r}.",
-      "saranKet": "Persentil ke-80 kekurangan harian. Berlaku hanya setelah Anda setujui.",
+      "saranKet": "Diambil dari catatan kekurangan harian: pada 8 dari 10 hari, kurangnya tidak lebih dari angka ini. Berlaku hanya setelah Anda setujui.",
       "saranRentang": "2–17 Nov",
       "pakaiSaran": "Pakai saran ini",
       "abaikan": "Abaikan",
@@ -704,7 +741,7 @@
       "izinkan": "Izinkan lembur di tahap {t}",
       "jamHari": "Jam per hari",
       "jamMinggu": "Jam per minggu",
-      "laju": "Tambahan tas per jam lembur",
+      "laju": "Tambahan {s} per jam lembur",
       "tarif1": "Tarif jam pertama",
       "tarif2": "Tarif jam berikutnya",
       "rpJam": "per jam, untuk seluruh tim tahap ini",
@@ -716,7 +753,8 @@
       "statusSah": "Sah",
       "statusUsul": "Belum disahkan",
       "tabProduksi": "Produksi",
-      "tabProfil": "Profil publik"
+      "tabProfil": "Profil publik",
+      "tabAkun": "Akun & data"
     },
     "dasbor": {
       "judul": "Dasbor kerja layak",
@@ -733,23 +771,28 @@
       "metrik": {
         "ditepati": {
           "label": "janji ditepati",
-          "def": "Tenggat jatuh tempo dengan hasil ≥ janji tepat waktu ÷ tenggat jatuh tempo yang punya data hasil."
+          "def": "Tenggat jatuh tempo dengan hasil ≥ janji tepat waktu ÷ tenggat jatuh tempo yang punya data hasil.",
+          "kosong": "Belum ada tenggat yang jatuh tempo"
         },
         "ditahan": {
           "label": "janji rawan yang ditahan",
-          "def": "Permintaan berstatus Rawan atau Belum bisa dijanjikan sebelum diubah menjadi cara yang aman. Ini bukan klaim lembur yang dicegah."
+          "def": "Permintaan berstatus Rawan atau Belum bisa dijanjikan sebelum diubah menjadi cara yang aman. Ini bukan klaim lembur yang dicegah.",
+          "kosong": "Belum ada"
         },
         "lembur": {
           "label": "lembur tercatat vs batas",
-          "def": "Total jam lembur yang disetujui dan menit lembur Lapor Harian, dibanding batas kebijakan bengkel."
+          "def": "Total jam lembur yang disetujui dan menit lembur Lapor Harian, dibanding batas kebijakan bengkel.",
+          "kosong": "Belum ada lembur tercatat"
         },
         "mitra": {
-          "label": "tas dibagi ke mitra",
-          "def": "Total unit dari cara 'dikerjakan mitra' yang disepakati."
+          "label": "unit dibagi ke mitra",
+          "def": "Total unit dari cara 'dikerjakan mitra' yang disepakati.",
+          "kosong": "Belum ada pesanan yang dibagi ke mitra"
         },
         "lain": {
           "label": "pesanan lain tetap aman",
-          "def": "Konfirmasi yang tidak mengubah janji pesanan lain ÷ semua konfirmasi. Harus 100%."
+          "def": "Konfirmasi yang tidak mengubah janji pesanan lain ÷ semua konfirmasi. Harus 100%.",
+          "kosong": "Belum ada janji yang dikunci"
         }
       }
     },
@@ -763,16 +806,17 @@
       "namaBantu": "Boleh samaran.",
       "jumlah": "Jumlah sanggup",
       "siap": "Siap diserahkan",
-      "harga": "Harga per tas",
+      "harga": "Harga per {s}",
       "berlaku": "Berlaku sampai",
       "simpan": "Simpan tawaran",
       "tersimpan": "Tawaran dicatat.",
       "terpakai": "terpakai {n} dari {m}",
       "belumDipakai": "belum dipakai",
       "kabari": "Kabari mitra",
-      "pesan": "Halo {nama}, kami catat tawaran Anda: {n} tas siap {siap}, {harga}/tas, berlaku sampai {berlaku}. Kami kabari lagi kalau jadi dipakai. — Konveksi Medan-A",
-      "label": "Dikerjakan bengkel mitra — kesanggupan dicatat oleh bengkel; mutu tetap tanggung jawab Konveksi Medan-A.",
-      "sekaliPakai": "Tawaran berkurang saat dipakai di janji yang dikunci, jadi tidak bisa dipakai dua kali."
+      "pesan": "Halo {nama}, kami catat tawaran Anda: {n} {s} siap {siap}, {harga}/{s}, berlaku sampai {berlaku}. Kami kabari lagi kalau jadi dipakai. — {usaha}",
+      "label": "Dikerjakan bengkel mitra — kesanggupan dicatat oleh bengkel; mutu tetap tanggung jawab {usaha}.",
+      "sekaliPakai": "Tawaran berkurang saat dipakai di janji yang dikunci, jadi tidak bisa dipakai dua kali.",
+      "namaKosong": "Isi nama bengkel mitra dulu. Nama samaran boleh."
     },
     "lapor": {
       "judul": "Lapor harian",
@@ -790,10 +834,14 @@
       "tersimpan": "Laporan {t} tersimpan",
       "sesuaiIsi": "Hasil sesuai rencana. Janji aktif tidak berubah.",
       "kurangIsi": "{t} kurang {n} {s} dari rencana. Laporan ini ikut dihitung untuk saran hari apes di Pengaturan produksi.",
-      "lebihIsi": "Hasil {n} tas di atas rencana.",
+      "lebihIsi": "Hasil {n} {s} di atas rencana.",
       "lemburCatat": "Lembur {m} menit tercatat untuk dasbor.",
       "lagi": "Lapor tahap lain",
-      "gagal": "Laporan belum tersimpan. Coba lagi."
+      "gagal": "Laporan belum tersimpan. Coba lagi.",
+      "produk": "Produk",
+      "hariIni": "hari ini",
+      "libur": "hari ini tidak ada rencana produksi (libur atau belum diisi)",
+      "janjiAman": "Semua janji aktif masih aman setelah laporan ini."
     },
     "setuju": {
       "judul": "Persetujuan lembur",
@@ -862,7 +910,7 @@
       "kota": "Kota/kabupaten usaha",
       "pilihKota": "Pilih kota",
       "alamat": "Alamat lengkap usaha",
-      "alamatBantu": "Nama jalan, nomor, kelurahan/desa, kecamatan. Tampil di profil bengkel agar pembeli bisa datang.",
+      "alamatBantu": "Nama jalan, nomor, kelurahan/desa, kecamatan. Tampil di profil bengkel bila profil publik Anda nyalakan.",
       "alamatContoh": "Jl. Jend. Sudirman No. 12, Kel. Purwokerto Lor, Kec. Purwokerto Timur",
       "galatKota": "Pilih kota tempat usaha Anda.",
       "galatAlamat": "Isi alamat lengkap (minimal 10 huruf)."
@@ -896,7 +944,7 @@
       "privasi": "Anda hanya melihat sanggup atau tidak. Angka kapasitas bengkel tidak pernah ditampilkan.",
       "minta": "Minta penawaran",
       "lihatProfil": "Lihat profil",
-      "ditepati": "janji ditepati",
+      "ditepati": "Janji ditepati",
       "ditepatiIsi": "{p}% dari {n} tenggat",
       "belumData": "Belum cukup data janji",
       "untukBengkel": "Punya bengkel? Daftar gratis",
@@ -1024,7 +1072,10 @@
       "jenisPembeliKet": "Cari bengkel, minta penawaran, dan chat.",
       "lihatSandi": "Tampilkan kata sandi",
       "sembunyiSandi": "Sembunyikan kata sandi",
-      "masukPembeliJudul": "Masuk sebagai pembeli"
+      "masukPembeliJudul": "Masuk sebagai pembeli",
+      "keluarYakin": "Keluar dari akun ini?",
+      "nama": "Nama Anda (opsional)",
+      "namaBantu": "Tampil ke bengkel saat chat. Boleh nama acara atau instansi."
     },
     "papan": {
       "nav": "Papan permintaan",
@@ -1050,7 +1101,8 @@
       "terkirimJudul": "Permintaan terpasang",
       "terkirimIsi": "Bengkel yang sanggup akan menghubungi Anda lewat WhatsApp. Permintaan tampil sampai tanggal wajib ada.",
       "penuh": "Permintaan ini sudah ditanggapi 5 bengkel.",
-      "terlaluSering": "Batas tanggapan hari ini sudah tercapai. Coba lagi besok."
+      "terlaluSering": "Batas tanggapan hari ini sudah tercapai. Coba lagi besok.",
+      "muatLagi": "Muat lagi ({n} permintaan)"
     },
     "chat": {
       "judul": "Pesan dengan {lawan}",
@@ -1077,7 +1129,7 @@
     },
     "saya": {
       "judul": "Pesanan saya",
-      "sub": "Semua permintaan, penawaran, dan percakapan Anda dengan bengkel tersimpan di sini.",
+      "sub": "Semua permintaan dan penawaran Anda dengan bengkel tersimpan di sini. Percakapan ada di menu Chat.",
       "pesananJudul": "Penawaran dari bengkel",
       "permintaanJudul": "Permintaan yang menunggu",
       "kosong": "Belum ada pesanan. Mulai dengan mencari bengkel yang sanggup.",
@@ -1102,7 +1154,8 @@
         "kedaluwarsa": "Kedaluwarsa"
       },
       "lihat": "Lihat di Pesanan saya",
-      "berakhir": "Tautan penawaran sudah berakhir. Hubungi bengkel untuk penawaran baru."
+      "berakhir": "Tautan penawaran sudah berakhir. Hubungi bengkel untuk penawaran baru.",
+      "lihatBukti": "Lihat Bukti Sepakat"
     },
     "perluMasuk": {
       "judul": "Masuk sebagai pembeli dulu",
@@ -1141,7 +1194,9 @@
       "pilihanJudul": "Pesan langsung ke UMKM yang menepati janji.",
       "pilihanSub": "Setiap bengkel menguji jadwalnya sebelum menyanggupi. Pilih, lihat profilnya, lalu minta penawaran.",
       "pilihanSemua": "Lihat semua bengkel",
-      "rekomendasiJudul": "Rekomendasi bengkel untuk Anda"
+      "rekomendasiJudul": "Rekomendasi bengkel untuk Anda",
+      "cekCta": "Cek siapa yang sanggup tenggat Anda",
+      "papanCta": "Pasang permintaan"
     },
     "ruangChat": {
       "judul": "Chat",
@@ -1150,7 +1205,7 @@
       "kosongUmkm": "Belum ada chat dari pembeli.",
       "pilih": "Pilih percakapan di kiri untuk mulai membalas.",
       "belumAdaPesan": "Belum ada pesan",
-      "penawaranDikirim": "📄 Penawaran dikirim",
+      "penawaranDikirim": "Penawaran dikirim",
       "anda": "Anda: ",
       "baru": "{n} pesan belum dibaca",
       "percakapanDengan": "Percakapan dengan {n}",
@@ -1168,7 +1223,7 @@
         "draf": "Disiapkan bengkel",
         "menunggu_pengesahan": "Disiapkan bengkel",
         "dibagikan": "Menunggu jawaban pembeli",
-        "diusulkan_pembeli": "Pembeli mengusulkan perubahan",
+        "diusulkan_pembeli": "Pilihan pembeli masuk, menunggu dikunci",
         "disepakati": "Terkunci",
         "ditolak": "Ditolak",
         "kedaluwarsa": "Kedaluwarsa"
@@ -1199,7 +1254,12 @@
         "TAUTAN_TIDAK_BERLAKU": "Tautan penawaran sudah tidak berlaku.",
         "belumAdaPembeli": "Pembeli belum masuk ke akunnya. Chat terbuka setelah pembeli membuka tautan penawaran dan masuk.",
         "DATA_BELUM_SAH": "Data produksi belum disahkan. Sahkan kapasitas dulu."
-      }
+      },
+      "penawaranTombol": "Penawaran",
+      "kosongPembeliPanjang": "Belum ada chat. Buka profil bengkel lalu tekan \"Chat penjual\", atau tekan \"Chat dengan bengkel\" di halaman penawaran.",
+      "kosongUmkmPanjang": "Belum ada chat dari pembeli. Pembeli bisa memulai chat dari profil publik bengkel Anda atau dari tautan penawaran.",
+      "keCari": "Cari bengkel",
+      "keProfil": "Atur profil publik"
     },
     "dasborPembeli": {
       "halo": "Halo, {n}",
@@ -1216,6 +1276,52 @@
       "kosongChat": "Belum ada chat.",
       "cari": "Cari bengkel",
       "cariSub": "Cari nama, produk, atau kota"
+    },
+    "serah": {
+      "judul": "Catat serah terima",
+      "tenggatKe": "Tenggat {n}",
+      "belum": "Belum dicatat",
+      "tepat": "Diserahkan {n} {s} · {t} · tepat janji",
+      "meleset": "Diserahkan {n} {s} · {t} · meleset dari janji",
+      "pilihTenggat": "Tenggat yang dicatat",
+      "jumlah": "Jumlah yang diserahkan",
+      "tanggal": "Tanggal siap diserahkan",
+      "waktu": "Waktu",
+      "alasan": "Alasan selisih",
+      "pilihAlasan": "Pilih alasan",
+      "alasanWajib": "Pilih alasan selisih dulu.",
+      "alasanIsi": {
+        "bahan": "Bahan terlambat",
+        "desain": "Desain terlambat",
+        "gangguan": "Gangguan di tahap produksi",
+        "mutu": "Masalah mutu",
+        "lainnya": "Lainnya"
+      },
+      "simpan": "Simpan serah terima"
+    },
+    "peringatan": {
+      "judul": "Peringatan dini: {n} janji perlu perhatian",
+      "isi": "Setelah Lapor Harian yang kurang dari rencana, janji ini tidak lagi aman diuji dengan 1 hari apes ({t}). Kabari pembeli lebih awal dan cari jalan aman bersama.",
+      "buka": "Buka pesanan",
+      "chat": "Kabari lewat chat",
+      "wa": "Kabari lewat WhatsApp",
+      "pesanWa": "Kami kabari lebih awal: pesanan {n} {s} untuk {t} berisiko terlambat karena produksi kami kurang dari rencana. Kami sedang menyiapkan jadwal pengganti yang aman. Mohon maaf dan terima kasih atas pengertiannya.",
+      "dan": "dan"
+    },
+    "akunData": {
+      "judul": "Akun & data",
+      "sub": "Unduh data Anda atau hapus akun. Sesuai UU Pelindungan Data Pribadi.",
+      "eksporJudul": "Unduh data saya",
+      "eksporIsi": "Semua data milik akun ini dalam satu berkas JSON: pesanan, penawaran, chat, dan pengaturan. Kata sandi tidak ikut.",
+      "ekspor": "Unduh data (JSON)",
+      "hapusJudul": "Hapus akun",
+      "hapusIsiUmkm": "Menghapus akun beserta usaha, kapasitas, pesanan, Bukti Sepakat, dan chat. Tidak bisa dibatalkan. Unduh data dulu bila perlu.",
+      "hapusIsiPembeli": "Menghapus akun beserta chat dan permintaan yang memuat nomor WhatsApp Anda. Pesanan di bengkel tetap tersimpan tanpa terhubung ke akun Anda. Tidak bisa dibatalkan.",
+      "ketikEmail": "Ketik email {e} untuk mengonfirmasi",
+      "hapus": "Hapus akun permanen",
+      "gagal": "Belum bisa diproses. Coba lagi.",
+      "sandi": "Kata sandi akun",
+      "sandiSalah": "Email atau kata sandi tidak cocok."
     }
   }
 }

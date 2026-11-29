@@ -6,9 +6,12 @@ import { PROFIL_YURISDIKSI_ID } from "@sepakat/engine";
 import id from "@/i18n/id.json";
 import { Bidang, IsianAngka, Kabar, Kartu, KepalaHalaman, tombolGaris, tombolUtama } from "@/components/ui/dasar";
 import { TabPengaturan } from "./TabPengaturan";
+import { LencanaTeks } from "@/components/ui/Lencana";
 import { Detak } from "./Detak";
 import { apiPemasok, GalatApi } from "@/lib/api";
 import { formatTanggal } from "@/lib/format";
+import { useAkun } from "@/lib/akun";
+import { PRODUK_SEKTOR } from "@/lib/cari/umum";
 import type { HasilPengaturanProduksi, HasilSaran } from "@/server/kontrak-pemasok";
 
 const t = id.app.pengaturan;
@@ -26,10 +29,14 @@ export function PengaturanProduksi() {
   const [kabar, setKabar] = useState("");
   const [sibuk, setSibuk] = useState(false);
 
+  // Saran Δ dari Lapor Harian produk utama usaha (QA-11), bukan selalu "tas".
+  const akunSaran = useAkun();
+  const usahaSaran = akunSaran.status === "ada" ? akunSaran.usaha : null;
+  const produkSaran = usahaSaran?.produkUtama ?? PRODUK_SEKTOR[usahaSaran?.sektor ?? "konveksi"][0];
   useEffect(() => {
     apiPemasok<HasilPengaturanProduksi>("/api/pengaturan-produksi").then((r) => setTahap(r.tahap)).catch(() => setKabar(id.app.pesanan.gagal));
-    apiPemasok<HasilSaran>("/api/lapor-harian/saran?keluargaProduk=tas").then((r) => setSaran(r.tahap)).catch(() => {});
-  }, []);
+    apiPemasok<HasilSaran>(`/api/lapor-harian/saran?keluargaProduk=${produkSaran}`).then((r) => setSaran(r.tahap)).catch(() => {});
+  }, [produkSaran]);
 
   const ubah = (idTahap: string, f: (x: Tahap) => Tahap) => {
     setTahap((d) => d?.map((x) => (x.idTahap === idTahap ? f(x) : x)) ?? null);
@@ -77,7 +84,7 @@ export function PengaturanProduksi() {
                 {t.statusSah}
               </span>
             ) : (
-              <span className="mt-1 rounded-full border border-dashed border-[var(--netral-400)] px-2.5 py-0.5 text-[13px] font-semibold text-muted">{t.statusUsul}</span>
+              <LencanaTeks status="perkiraan" teks={t.statusUsul} className="mt-1" />
             )
           ) : null
         }
@@ -91,9 +98,9 @@ export function PengaturanProduksi() {
           <Kartu className="grid gap-5">
             <h2 className="text-[17px] font-bold">{t.apesJudul}</h2>
             {tahap.map((x) => (
-              <Bidang key={x.idTahap} label={t.apesTanya.replace("{t}", x.nama)}>
+              <Bidang key={x.idTahap} label={t.apesTanya.replace("{t}", x.nama).replace("{s}", x.satuan)}>
                 <div className="max-w-[280px]">
-                  <IsianAngka nilai={x.delta} ubah={(n) => ubah(x.idTahap, (v) => ({ ...v, delta: n }))} label={t.apesTanya.replace("{t}", x.nama)} satuan={x.satuan} langkah={10} max={100000} />
+                  <IsianAngka nilai={x.delta} ubah={(n) => ubah(x.idTahap, (v) => ({ ...v, delta: n }))} label={t.apesTanya.replace("{t}", x.nama).replace("{s}", x.satuan)} satuan={x.satuan} langkah={10} max={100000} />
                 </div>
               </Bidang>
             ))}
@@ -129,14 +136,14 @@ export function PengaturanProduksi() {
               {x.lembur.aktif ? (
                 <div className="grid gap-4 sm:grid-cols-2">
                   {([
-                    ["jamPerHari", t.jamHari, "jam", 1, BATAS.hari ?? 4],
-                    ["jamPerMinggu", t.jamMinggu, "jam", 1, BATAS.minggu ?? 18],
-                    ["unitPerJam", t.laju, x.satuan, 5, 100000],
+                    ["jamPerHari", t.jamHari, id.app.kotak.jam, 1, BATAS.hari ?? 4],
+                    ["jamPerMinggu", t.jamMinggu, id.app.kotak.jam, 1, BATAS.minggu ?? 18],
+                    ["unitPerJam", t.laju.replace("{s}", x.satuan), x.satuan, 5, 100000],
                     ["tarifJamPertama", t.tarif1, "Rp", 5000, 10_000_000],
                     ["tarifJamBerikutnya", t.tarif2, "Rp", 5000, 10_000_000],
                   ] as const).map(([k, label, satuan, langkah, max]) => (
                     <Bidang key={k} label={label} bantu={k.startsWith("tarif") ? t.rpJam : undefined}>
-                      <IsianAngka nilai={x.lembur[k]} ubah={(n) => ubah(x.idTahap, (v) => ({ ...v, lembur: { ...v.lembur, [k]: n } }))} label={`${label} · ${x.nama}`} satuan={satuan} langkah={langkah} max={max} />
+                      <IsianAngka nilai={x.lembur[k]} ubah={(n) => ubah(x.idTahap, (v) => ({ ...v, lembur: { ...v.lembur, [k]: n } }))} label={`${label} · ${x.nama}`} satuan={satuan === "Rp" ? undefined : satuan} awalan={satuan === "Rp" ? "Rp" : undefined} langkah={langkah} max={max} />
                     </Bidang>
                   ))}
                 </div>
@@ -162,7 +169,7 @@ export function PengaturanProduksi() {
           </div>
         </>
       )}
-      <Kabar teks={kabar} />
+      <Kabar teks={kabar} galat={[id.app.pesanan.gagal, t.batasHukum].includes(kabar)} />
     </div>
   );
 }
