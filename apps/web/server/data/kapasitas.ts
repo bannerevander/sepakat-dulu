@@ -21,7 +21,7 @@ export async function bacaKapasitas(tx: Tx, workspace: string, dari: string, har
         select sum(a.jumlah) as jumlah from public.alokasi a
         left join public.kesepakatan k on k.id = a.kesepakatan_id
         where a.workspace_id = t.workspace_id and a.tahap_id = t.id and a.tanggal = tanggal.nilai
-          and (k.status = 'aktif' or a.kesepakatan_id is null)
+          and (k.status = 'aktif' or a.kesepakatan_id is null) and a.jenis not in ('lembur', 'cadangan_dilepas')
       ) a
     ) data
     where t.workspace_id = ${workspace} order by t.urutan
@@ -43,6 +43,19 @@ export async function tulisKapasitas(tx: Tx, workspace: string, { sel }: UbahKap
     limit 1
   `;
   if (hariTidakValid) throw new Galat("INPUT_TIDAK_VALID", 422);
+  // FR-ORD-03: angka baru (dikurangi cadangan) tidak boleh lebih kecil dari unit yang sudah dijanjikan pada sel itu.
+  const [bentrok] = await tx`
+    select 1 from ${data}
+    cross join lateral (
+      select coalesce(sum(a.jumlah), 0) as terpakai from public.alokasi a
+      left join public.kesepakatan k on k.id = a.kesepakatan_id
+      where a.workspace_id = ${workspace} and a.tahap_id = s."idTahap" and a.tanggal = s.tanggal
+        and a.jenis not in ('lembur', 'cadangan_dilepas') and (k.status = 'aktif' or a.kesepakatan_id is null)
+    ) a
+    where a.terpakai > 0 and (s."jenisHari" <> 'kerja' or s."kapasitasNormal" - s.cadangan < a.terpakai)
+    limit 1
+  `;
+  if (bentrok) throw new Galat("KAPASITAS_DI_BAWAH_JANJI", 409);
   const berubah = tx`(c.jenis_hari, c.kapasitas_normal, c.cadangan)
     is distinct from (excluded.jenis_hari, excluded.kapasitas_normal, excluded.cadangan)`;
   const hasil = await tx`

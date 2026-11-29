@@ -17,7 +17,11 @@ const skema = z.strictObject({
   sandi: z.string().min(6).max(128),
 });
 // D-26: daftar memilih jenis akun; bawaan UMKM agar klien lama tetap berjalan.
-const skemaDaftar = skema.extend({ jenis: z.enum(["umkm", "pembeli"]).default("umkm") });
+const skemaDaftar = skema.extend({
+  jenis: z.enum(["umkm", "pembeli"]).default("umkm"),
+  // Nama tampilan opsional pembeli (UX-14); kosong = tidak diisi.
+  nama: z.string().trim().max(60).refine((s) => !/[\u0000-\u001f\u007f]/.test(s)).optional().transform((n) => n || null),
+});
 type Jenis = "umkm" | "pembeli";
 
 async function ambilLaju(req: NextRequest) {
@@ -36,13 +40,13 @@ function masukkan(id: string, jenis: Jenis, siap = true) {
 
 export function daftar(req: NextRequest) {
   return jalankan(req, async () => {
-    const { email, sandi, jenis } = skemaDaftar.parse(await masukan(req));
+    const { email, sandi, jenis, nama } = skemaDaftar.parse(await masukan(req));
     await ambilLaju(req);
     const hash = await hashSandi(sandi);
     const [id, siap] = await db().begin(async (tx): Promise<[string, boolean]> => {
       // Email bengkel contoh dicadangkan untuk akun UMKM pengelolanya (R05-07).
       if (jenis === "pembeli" && (await tx`select 1 from public.akun_bengkel where email = ${email}`).length) throw new Galat("INPUT_TIDAK_VALID", 422);
-      const [a] = await tx<{ id: string; contoh: boolean }[]>`insert into public.akun (email, sandi_hash, jenis) values (${email}, ${hash}, ${jenis})
+      const [a] = await tx<{ id: string; contoh: boolean }[]>`insert into public.akun (email, sandi_hash, jenis, nama) values (${email}, ${hash}, ${jenis}, ${jenis === "pembeli" ? nama : null})
         on conflict (email) do nothing
         returning id, exists (select 1 from public.akun_contoh c where c.email = akun.email) as contoh`;
       if (!a) throw new Galat("EMAIL_TERPAKAI", 409);
@@ -88,10 +92,10 @@ export function saya(req: NextRequest) {
     const id = bacaAkun(req);
     if (!id) return { email: null };
     return db().begin(async (tx) => {
-      const [a] = await tx<{ email: string; jenis: Jenis; workspace: string | null }[]>`
-        select a.email, a.jenis, w.id as workspace from public.akun a left join public.workspaces w on w.akun_id = a.id where a.id = ${id}`;
+      const [a] = await tx<{ email: string; jenis: Jenis; nama: string | null; workspace: string | null }[]>`
+        select a.email, a.jenis, a.nama, w.id as workspace from public.akun a left join public.workspaces w on w.akun_id = a.id where a.id = ${id}`;
       if (!a) return { email: null };
-      return { email: a.email, jenis: a.jenis, usaha: a.workspace ? await bacaUsaha(tx, a.workspace) : null };
+      return { email: a.email, jenis: a.jenis, nama: a.nama, usaha: a.workspace ? await bacaUsaha(tx, a.workspace) : null };
     });
   });
 }

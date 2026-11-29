@@ -28,7 +28,7 @@ export const statistikProfil = (
   cross join lateral (
     select count(*)::integer as tempo,
       count(*) filter (where r.jumlah_aktual >= target.jumlah
-        and r.siap_pada < (target.batas::timestamp at time zone w.zona_waktu))::integer as tepat
+        and r.siap_pada < (target.batas at time zone w.zona_waktu))::integer as tepat
     from public.realisasi_tenggat r
     join public.kesepakatan k on k.id = r.kesepakatan_id and k.status in ('aktif', 'selesai')
     join public.opsi_penawaran o on o.id = k.opsi_id
@@ -37,7 +37,8 @@ export const statistikProfil = (
       select
         case when pg_input_is_valid(t.isi ->> 'tanggal', 'date')
           and t.isi ->> 'batas' in ('sebelum_produksi', 'setelah_produksi')
-          then (t.isi ->> 'tanggal')::date + (t.isi ->> 'batas' = 'setelah_produksi')::integer
+          -- Sore: sebelum hari berikutnya. Pagi: siap paling lambat pukul 12.00 hari itu (serah terima pagi dicatat 07.00).
+          then (t.isi ->> 'tanggal')::date + case when t.isi ->> 'batas' = 'setelah_produksi' then interval '1 day' else interval '12 hours' end
         end as batas,
         case when pg_input_is_valid(t.isi ->> 'jumlah', 'integer')
           then (t.isi ->> 'jumlah')::integer
@@ -47,7 +48,7 @@ export const statistikProfil = (
         end as tanggal
     ) target
     where r.workspace_id = w.id and target.jumlah > 0
-      and target.batas <= ${rentang ? sql`${rentang.sampai}::date` : sql`(statement_timestamp() at time zone w.zona_waktu)::date`}
+      and target.batas::date <= ${rentang ? sql`${rentang.sampai}::date` : sql`(statement_timestamp() at time zone w.zona_waktu)::date`}
       ${rentang ? sql`and target.tanggal >= ${rentang.dari}::date` : sql``}
   ) statistik
 `;
