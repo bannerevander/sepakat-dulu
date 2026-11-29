@@ -17,12 +17,14 @@ const persen = (r: { pembilang: number; penyebut: number } | null): [string, str
   r && r.penyebut > 0 ? [`${Math.round((r.pembilang / r.penyebut) * 100)}%`, `${formatAngka(r.pembilang)}/${formatAngka(r.penyebut)}`] : null;
 
 // FR-DASH-01: penyebut nol tampil "Belum ada …", bukan 0% atau 100% (design.md §9.13).
-function nilai(d: HasilDasbor): Record<KunciMetrik, [string, string] | null> {
+function nilai(d: HasilDasbor, r: Rentang): Record<KunciMetrik, [string, string] | null> {
+  // Batas kebijakan per minggu; rentang 30 hari dibandingkan dengan 4 minggu.
+  const minggu = r === "30" ? 4 : 1;
   const jam = d.lembur ? Math.round((d.lembur.menitPengecualian + d.lembur.menitRealisasi) / 60) : null;
   return {
     ditepati: persen(d.ditepati),
     ditahan: [formatAngka(d.ditahan), ""],
-    lembur: d.lembur && jam !== null ? [formatAngka(jam), `/${formatAngka(Math.round(d.lembur.batasMenitMingguan / 60))} jam`] : null,
+    lembur: d.lembur && jam !== null ? [formatAngka(jam), `/${formatAngka(Math.round((d.lembur.batasMenitMingguan * minggu) / 60))} ${id.app.kotak.jam}`] : null,
     mitra: d.unitMitra > 0 ? [formatAngka(d.unitMitra), ""] : null,
     lain: persen(d.pesananLainAman),
   };
@@ -38,7 +40,7 @@ function Ubin({ k, isi }: { k: KunciMetrik; isi: [string, string] | null }) {
           {isi[1] && <span className="ml-1 font-sans text-[13px] font-medium tracking-normal text-muted">{isi[1]}</span>}
         </p>
       ) : (
-        <p className="text-[14px] font-semibold text-muted">{t.belumAda}</p>
+        <p className="text-[14px] font-semibold text-muted">{m.kosong}</p>
       )}
       <p className="text-[14px] font-semibold">{m.label}</p>
       <details className="group text-[13px]">
@@ -53,7 +55,7 @@ function Ubin({ k, isi }: { k: KunciMetrik; isi: [string, string] | null }) {
 }
 
 export function Dasbor() {
-  const [r, setR] = useState<Rentang>("7");
+  const [r, setR] = useState<Rentang>("30");
   const [data, setData] = useState<Partial<Record<Rentang, HasilDasbor>>>({});
   const [gagal, setGagal] = useState(false);
 
@@ -82,7 +84,7 @@ export function Dasbor() {
       ) : (
         <>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5" aria-live="polite">
-            {(Object.keys(t.metrik) as KunciMetrik[]).map((k) => <Ubin key={k} k={k} isi={nilai(d)[k]} />)}
+            {(Object.keys(t.metrik) as KunciMetrik[]).map((k) => <Ubin key={k} k={k} isi={nilai(d, r)[k]} />)}
           </div>
           <Kartu className="grid gap-4">
             <div>

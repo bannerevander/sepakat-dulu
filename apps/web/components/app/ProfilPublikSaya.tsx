@@ -7,7 +7,7 @@ import id from "@/i18n/id.json";
 import { Bidang, IsianAngka, Kabar, Kartu, KepalaHalaman, isian, tombolGaris, tombolUtama } from "@/components/ui/dasar";
 import { GambarUsaha } from "./GambarUsaha";
 import { TabPengaturan } from "./TabPengaturan";
-import { PRODUK, type Produk } from "@/lib/cari/umum";
+import { PRODUK_SEKTOR, type Produk } from "@/lib/cari/umum";
 import { OpsiKota } from "@/components/ui/OpsiKota";
 import { apiPemasok } from "@/lib/api";
 import { useAkun } from "@/lib/akun";
@@ -38,7 +38,8 @@ async function perkecil(berkas: File): Promise<Blob> {
 export function ProfilPublikSaya() {
   const akun = useAkun();
   const [slug, setSlug] = useState("");
-  const [tampil, setTampil] = useState(true);
+  // FR-CARI-01: profil baru tersembunyi sampai pemilik menyalakannya.
+  const [tampil, setTampil] = useState(false);
   // null = belum diisi: tampilkan nama usaha sebagai nama tampil awal.
   const [isiNama, setNama] = useState<string | null>(null);
   const nama = isiNama ?? (akun.status === "ada" ? akun.usaha.nama : "");
@@ -128,7 +129,7 @@ export function ProfilPublikSaya() {
             // eslint-disable-next-line @next/next/no-img-element -- pratinjau lokal (blob:) sebelum muat ulang.
             <img src={pratinjau} alt={t.fotoAlt.replace("{nama}", nama)} className="aspect-[4/3] w-full object-cover" />
           ) : (
-            <GambarUsaha slug={slug} foto={slug && tampil ? foto : null} sektor={sektor} nama={nama} />
+            <GambarUsaha slug={slug} foto={foto} src={foto ? `/api/profil-publik/foto?v=${foto}` : undefined} sektor={sektor} nama={nama} />
           )}
         </div>
         {!foto && <p className="text-[13px] text-muted">{t.fotoKosong}</p>}
@@ -167,7 +168,7 @@ export function ProfilPublikSaya() {
         </Bidang>
         <fieldset className="grid gap-2">
           <legend className="mb-1 text-[15px] font-semibold">{t.produk}</legend>
-          {PRODUK.map((p) => (
+          {PRODUK_SEKTOR[sektor].map((p) => (
             <label key={p} className="flex min-h-11 cursor-pointer items-center gap-3">
               <input
                 type="checkbox"
@@ -202,7 +203,7 @@ export function ProfilPublikSaya() {
             <span className="text-[13px] text-muted">{t.belumSimpan}</span>
           )}
         </div>
-        <Kabar teks={kabar} />
+        <Kabar teks={kabar} galat={[t.galatSimpan, t.fotoGagal].includes(kabar)} />
       </Kartu>
     </div>
   );

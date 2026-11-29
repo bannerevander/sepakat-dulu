@@ -35,7 +35,7 @@ export function FormAkun({ mode }: { mode: "masuk" | "daftar" }) {
     const r = await fetch(`/api/akun/${mode}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: f.get("email"), sandi: f.get("sandi"), ...(daftar ? { jenis } : {}) }),
+      body: JSON.stringify({ email: f.get("email"), sandi: f.get("sandi"), ...(daftar ? { jenis, ...(jenis === "pembeli" ? { nama: f.get("nama") ?? "" } : {}) } : {}) }),
     }).catch(() => null);
     if (r?.ok) {
       const j = ((await r.json().catch(() => null)) as { jenis?: Jenis; siap?: boolean } | null) ?? {};
@@ -84,6 +84,11 @@ export function FormAkun({ mode }: { mode: "masuk" | "daftar" }) {
               </div>
             </fieldset>
           )}
+          {daftar && jenis === "pembeli" && (
+            <Bidang label={t.nama} htmlFor="a-nama" bantu={t.namaBantu}>
+              <input id="a-nama" name="nama" maxLength={60} autoComplete="name" className={isian} />
+            </Bidang>
+          )}
           <Bidang label={t.email} htmlFor="a-email">
             <input id="a-email" name="email" type="email" autoComplete="email" required className={isian} aria-invalid={!!galat} aria-describedby={galat ? "a-galat" : undefined} />
           </Bidang>
@@ -126,9 +131,11 @@ export function FormAkun({ mode }: { mode: "masuk" | "daftar" }) {
             </Link>
           </p>
         </form>
-        <Link href="/cari" className="justify-self-center text-[14px] font-semibold text-muted underline-offset-2 hover:text-foreground hover:underline">
-          {t.keCari}
-        </Link>
+        {!(daftar && jenis === "pembeli") && (
+          <Link href="/cari" className="justify-self-center text-[14px] font-semibold text-primary underline-offset-2 hover:underline">
+            {t.keCari} →
+          </Link>
+        )}
       </div>
     </main>
   );

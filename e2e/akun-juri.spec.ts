@@ -91,6 +91,8 @@ test("akun percobaan juri: uji → bagikan tautan bertoken → pembeli memilih �
 
   // Keluar: halaman pemasok kembali meminta Masuk.
   await page.goto("/beranda");
+  // Keluar meminta konfirmasi (UX-15).
+  page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Keluar" }).click();
   await expect(page).toHaveURL(/\/masuk/);
   await page.goto("/kapasitas");
@@ -158,6 +160,7 @@ test("chat terpisah dari Kotak Masuk: lencana Chat, dashboard pembeli, chat dari
   // Sudah masuk: halaman depan langsung ke dashboard. Keluar → halaman masuk → Kembali → halaman depan.
   await pb.goto("/");
   await expect(pb).toHaveURL(/\/pembeli$/, { timeout: 15_000 });
+  pb.once("dialog", (d) => d.accept());
   await pb.getByRole("button", { name: "Keluar" }).click();
   await expect(pb).toHaveURL(/\/masuk$/, { timeout: 15_000 });
   // Klik bisa jatuh sebelum hidrasi saat server dev sibuk: ulangi sampai pindah.

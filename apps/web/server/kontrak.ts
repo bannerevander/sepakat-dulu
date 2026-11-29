@@ -93,6 +93,7 @@ export type KodeGalatPenawaran =
   | "PERMINTAAN_PENUH"
   | "CHAT_PENUH"
   | "PERCAKAPAN_TIDAK_ADA"
+  | "KAPASITAS_DI_BAWAH_JANJI"
   | "KHUSUS_PEMBELI"
   | "KHUSUS_UMKM"
   | "TAUTAN_MILIK_AKUN_LAIN"
@@ -139,7 +140,12 @@ export type RingkasanPenawaran = {
     jenis: ResponsPembeli["jenis"];
     pilihan?: OpsiPembeli;
     usulan?: Extract<ResponsPembeli, { jenis: "usul" }>;
+    /** Hanya untuk usulan: false bila usulan tidak lolos Uji Hari Apes dengan kapasitas saat ini. */
+    usulanAman?: boolean;
     alasan?: string;
   } | null;
-  kesepakatan: (HasilKonfirmasi & { bukti: RingkasBukti | null }) | null;
+  kesepakatan: (HasilKonfirmasi & { bukti: RingkasBukti | null; status?: "aktif" | "selesai"; tenggat?: (SlotTenggat & { jumlah: number })[] }) | null;
+  /** FR-REAL-01: serah terima yang sudah dicatat per tenggat (urutan 1/2). */
+  realisasi?: RealisasiTenggat[];
 };
+export type RealisasiTenggat = SlotTenggat & { urutan: number; jumlah: number; alasan: string | null };

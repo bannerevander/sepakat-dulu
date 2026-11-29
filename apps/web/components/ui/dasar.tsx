@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowLeft, Minus, Plus } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import id from "@/i18n/id.json";
 
 // Kelas tombol design.md §9.1, dipakai bersama agar semua halaman seragam.
@@ -39,71 +39,7 @@ export function KepalaHalaman({ judul, sub, kembali = true, kanan }: { judul: st
 }
 
 /** Isian angka −/+ dengan langkah tetap (design.md §9.2). Nilai dibulatkan ke kelipatan saat ditinggalkan. */
-export function IsianAngka({
-  nilai,
-  ubah,
-  label,
-  satuan,
-  langkah = 1,
-  min = 0,
-  max = 99999,
-  id: idIsian,
-  kecil = false,
-  describedBy,
-}: {
-  nilai: number;
-  ubah: (n: number) => void;
-  label: string;
-  satuan?: string;
-  langkah?: number;
-  min?: number;
-  max?: number;
-  id?: string;
-  kecil?: boolean;
-  describedBy?: string;
-}) {
-  const jepit = (n: number) => Math.min(max, Math.max(min, Math.round(n / langkah) * langkah));
-  const tinggi = kecil ? "h-11" : "h-[52px]";
-  return (
-    <div className={`flex ${tinggi} items-stretch overflow-hidden rounded-[var(--radius-md)] border border-input bg-surface`}>
-      <button
-        type="button"
-        onClick={() => ubah(jepit(nilai - langkah))}
-        disabled={nilai <= min}
-        aria-label={`Kurangi ${langkah}${satuan ? ` ${satuan}` : ""}`}
-        className="grid w-12 place-items-center bg-sunken hover:bg-line disabled:text-disabled"
-      >
-        <Minus className="size-4" aria-hidden />
-      </button>
-      <label className="flex min-w-0 flex-1 items-center justify-center gap-1.5 border-x border-line px-1">
-        <span className="sr-only">{label}</span>
-        <input
-          id={idIsian}
-          type="number"
-          inputMode="numeric"
-          min={min}
-          max={max}
-          step={langkah}
-          value={Number.isFinite(nilai) ? nilai : ""}
-          aria-describedby={describedBy}
-          onChange={(e) => ubah(e.target.value === "" ? min : Math.min(max, Number(e.target.value)))}
-          onBlur={(e) => ubah(jepit(Number(e.target.value)))}
-          className={`num w-full min-w-0 bg-transparent text-center font-bold outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none ${kecil ? "text-[17px]" : "text-[22px]"}`}
-        />
-        {satuan && <span className="shrink-0 text-[14px] text-muted">{satuan}</span>}
-      </label>
-      <button
-        type="button"
-        onClick={() => ubah(jepit(nilai + langkah))}
-        disabled={nilai >= max}
-        aria-label={`Tambah ${langkah}${satuan ? ` ${satuan}` : ""}`}
-        className="grid w-12 place-items-center bg-sunken hover:bg-line disabled:text-disabled"
-      >
-        <Plus className="size-4" aria-hidden />
-      </button>
-    </div>
-  );
-}
+export { IsianAngka } from "./IsianAngka";
 
 /** Label di atas isian + teks bantu + galat (design.md §9.16). */
 export function Bidang({ label, htmlFor, bantu, galat, children }: { label: string; htmlFor?: string; bantu?: string; galat?: string; children: ReactNode }) {
@@ -144,9 +80,10 @@ export function Segmen<T extends string>({ pilihan, nilai, ubah, label }: { pili
 }
 
 /** Pesan status singkat yang diumumkan pembaca layar (design.md §9.15). */
-export function Kabar({ teks }: { teks: string }) {
+/** Pesan singkat setelah aksi. `galat` = merah + role alert (bukan warna sukses). */
+export function Kabar({ teks, galat = false }: { teks: string; galat?: boolean }) {
   return (
-    <p role="status" aria-live="polite" className={`text-[14px] font-semibold text-aman ${teks ? "" : "sr-only"}`}>
+    <p role={galat ? "alert" : "status"} aria-live={galat ? "assertive" : "polite"} className={`text-[14px] font-semibold ${galat ? "text-kurang" : "text-aman"} ${teks ? "" : "sr-only"}`}>
       {teks}
     </p>
   );

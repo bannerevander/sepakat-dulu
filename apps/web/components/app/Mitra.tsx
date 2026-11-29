@@ -6,7 +6,8 @@ import id from "@/i18n/id.json";
 import { Bidang, IsianAngka, Kabar, Kartu, KepalaHalaman, isian, tombolGaris, tombolUtama } from "@/components/ui/dasar";
 import { Detak } from "./Detak";
 import { apiPemasok } from "@/lib/api";
-import { HARI_KDEMO } from "@/lib/demo/mesin";
+import { useAkun } from "@/lib/akun";
+import { hariCari, hariIniWib, PRODUK_SEKTOR } from "@/lib/cari/umum";
 import { formatAngka, formatRupiah, formatTanggal } from "@/lib/format";
 import type { HasilMitra, TawaranMitra } from "@/server/kontrak-pemasok";
 
@@ -14,13 +15,21 @@ const t = id.app.mitra;
 const slot = (x: Pick<TawaranMitra, "tanggalSiap" | "slotSiap">) => `${formatTanggal(x.tanggalSiap)} ${x.slotSiap === "sebelum_produksi" ? id.app.umum.pagi : id.app.umum.sore}`;
 
 export function Mitra() {
+  const akun = useAkun();
+  const usaha = akun.status === "ada" ? akun.usaha : null;
+  // QA-07: pilihan tanggal = 10 hari kerja ke depan dari "hari ini" usaha; nama usaha & satuan dari akun.
+  const hari = hariCari(usaha?.hariIni ?? hariIniWib());
+  const namaUsaha = usaha?.nama ?? "";
+  const produk = usaha?.produkUtama ?? PRODUK_SEKTOR[usaha?.sektor ?? "konveksi"][0];
+  const satuan = (id.app.satuan as Record<string, string>)[produk] ?? "";
+  const batch = usaha?.batch && usaha.batch > 0 ? usaha.batch : 20;
   const [daftar, setDaftar] = useState<TawaranMitra[] | null>(null);
   const [buka, setBuka] = useState(false);
   const [nama, setNama] = useState("");
-  const [jumlah, setJumlah] = useState(60);
-  const [siap, setSiap] = useState(HARI_KDEMO[3]);
+  const [jumlah, setJumlah] = useState(batch * 3);
+  const [siap, setSiap] = useState(hari[3]);
   const [harga, setHarga] = useState(28_000);
-  const [berlaku, setBerlaku] = useState(HARI_KDEMO[2]);
+  const [berlaku, setBerlaku] = useState(hari[4]);
   const [galat, setGalat] = useState("");
   const [kabar, setKabar] = useState("");
   const [sibuk, setSibuk] = useState(false);
@@ -31,7 +40,7 @@ export function Mitra() {
   }, []);
 
   const pesan = (x: TawaranMitra) =>
-    t.pesan.replace("{nama}", x.namaSamaran).replace("{n}", formatAngka(x.jumlah)).replace("{siap}", slot(x)).replace("{harga}", formatRupiah(x.hargaPerUnit)).replace("{berlaku}", formatTanggal(x.berlakuSampai));
+    t.pesan.replace("{nama}", x.namaSamaran).replace("{n}", formatAngka(x.jumlah)).replace("{siap}", slot(x)).replace("{harga}", formatRupiah(x.hargaPerUnit)).replace("{berlaku}", formatTanggal(x.berlakuSampai)).replace("{usaha}", namaUsaha).replaceAll("{s}", satuan);
 
   const salin = async (x: TawaranMitra) => {
     try {
@@ -43,7 +52,7 @@ export function Mitra() {
   };
 
   const simpan = async () => {
-    if (!nama.trim()) return setGalat(t.namaBantu);
+    if (!nama.trim()) return setGalat(t.namaKosong);
     setSibuk(true);
     try {
       await apiPemasok("/api/mitra", {
@@ -89,9 +98,9 @@ export function Mitra() {
                 </span>
               </div>
               <dl className="num grid gap-1 text-[14px] sm:grid-cols-2">
-                <div className="flex gap-2"><dt className="w-[120px] shrink-0 text-muted">{t.jumlah}</dt><dd className="font-semibold">{formatAngka(x.jumlah)} {id.umum.tas}</dd></div>
+                <div className="flex gap-2"><dt className="w-[120px] shrink-0 text-muted">{t.jumlah}</dt><dd className="font-semibold">{formatAngka(x.jumlah)} {satuan}</dd></div>
                 <div className="flex gap-2"><dt className="w-[120px] shrink-0 text-muted">{t.siap}</dt><dd>{slot(x)}</dd></div>
-                <div className="flex gap-2"><dt className="w-[120px] shrink-0 text-muted">{t.harga}</dt><dd>{formatRupiah(x.hargaPerUnit)}</dd></div>
+                <div className="flex gap-2"><dt className="w-[120px] shrink-0 text-muted">{t.harga.replace("{s}", satuan)}</dt><dd>{formatRupiah(x.hargaPerUnit)}</dd></div>
                 <div className="flex gap-2"><dt className="w-[120px] shrink-0 text-muted">{t.berlaku}</dt><dd>{formatTanggal(x.berlakuSampai)}</dd></div>
               </dl>
               <button type="button" onClick={() => salin(x)} className="inline-flex h-11 w-fit items-center gap-2 rounded-xl text-[14px] font-semibold text-primary hover:underline">
@@ -111,19 +120,19 @@ export function Mitra() {
           </Bidang>
           <div className="grid gap-4 sm:grid-cols-2">
             <Bidang label={t.jumlah}>
-              <IsianAngka nilai={jumlah} ubah={setJumlah} label={t.jumlah} satuan={id.umum.tas} langkah={20} min={20} max={1000} />
+              <IsianAngka nilai={jumlah} ubah={setJumlah} label={t.jumlah} satuan={satuan} langkah={batch} min={batch} max={100000} />
             </Bidang>
-            <Bidang label={t.harga}>
-              <IsianAngka nilai={harga} ubah={setHarga} label={t.harga} satuan="Rp" langkah={1000} max={1_000_000} />
+            <Bidang label={t.harga.replace("{s}", satuan)}>
+              <IsianAngka nilai={harga} ubah={setHarga} label={t.harga.replace("{s}", satuan)} awalan="Rp" langkah={1000} max={1_000_000} />
             </Bidang>
             <Bidang label={t.siap} htmlFor="m-siap">
               <select id="m-siap" value={siap} onChange={(e) => setSiap(e.target.value)} className={isian}>
-                {HARI_KDEMO.map((h) => <option key={h} value={h}>{formatTanggal(h)} {id.app.umum.sore}</option>)}
+                {hari.map((h) => <option key={h} value={h}>{formatTanggal(h)} {id.app.umum.sore}</option>)}
               </select>
             </Bidang>
             <Bidang label={t.berlaku} htmlFor="m-berlaku">
               <select id="m-berlaku" value={berlaku} onChange={(e) => setBerlaku(e.target.value)} className={isian}>
-                {HARI_KDEMO.map((h) => <option key={h} value={h}>{formatTanggal(h)}</option>)}
+                {hari.map((h) => <option key={h} value={h}>{formatTanggal(h)}</option>)}
               </select>
             </Bidang>
           </div>
@@ -135,10 +144,10 @@ export function Mitra() {
       )}
 
       <div className="grid gap-2 rounded-xl bg-sunken p-4 text-[13px] text-muted">
-        <p>{t.label}</p>
+        <p>{t.label.replace("{usaha}", namaUsaha)}</p>
         <p>{t.sekaliPakai}</p>
       </div>
-      <Kabar teks={kabar} />
+      <Kabar teks={kabar} galat={kabar === id.app.pesanan.gagal} />
     </div>
   );
 }

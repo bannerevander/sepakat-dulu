@@ -141,12 +141,14 @@ export function pilihan(
   let lembur: PenempatanLemburSel[] = [];
   let tuas: OpsiJalanAman["tuas"] = [];
   let publik: OpsiPembeli;
+  let opsiMitra: OpsiJalanAman | null = null;
   if (r.jenis === "pilih") {
     const opsi = daftar.find((x) => x.publik.idOpsi === r.idOpsi);
     if (!opsi) throw new Galat("INPUT_TIDAK_VALID", 422);
     publik = opsi.publik;
     tuas = opsi.o.tuas;
     lembur = tuas.flatMap((l) => (l.kode === "L4" ? l.penempatan : []));
+    if (opsi.o.pakaiMitra) opsiMitra = opsi.o;
     const ekstra = input.tahap.map(() => input.hari.map(() => 0));
     for (const l of lembur)
       ekstra[l.indeksTahap][l.indeksHari] += l.tambahanUnit;
@@ -190,5 +192,13 @@ export function pilihan(
       pemilikTindakan: ["pembeli"],
     };
   }
-  return { publik, tuas, lembur, uji: ujiJanji(input) };
+  const uji = ujiJanji(input);
+  // L6: ujiJanji publik tidak memasukkan unit mitra; opsi dari cariJalanAman (input & sidik jari sama) sudah teruji aman.
+  if (opsiMitra)
+    return {
+      publik, tuas, lembur,
+      uji: { ...uji, status: "aman" as const, tenggat: opsiMitra.tenggat, reservasi: opsiMitra.reservasi, kartuBukti: opsiMitra.kartuBukti,
+        tanggalSemuaSiapNominal: opsiMitra.tanggalSemuaSiapNominal, tanggalSemuaSiapTerburuk: opsiMitra.tanggalSemuaSiapTerburuk },
+    };
+  return { publik, tuas, lembur, uji };
 }

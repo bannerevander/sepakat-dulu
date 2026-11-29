@@ -73,6 +73,7 @@ export type KodeGalatMesin =
   | "GAMMA_TIDAK_VALID"
   | "KEBIJAKAN_LEMBUR_TIDAK_VALID"
   | "TUAS_TIDAK_VALID"
+  | "TAWARAN_MITRA_TIDAK_VALID"
   | "PROFIL_YURISDIKSI_TIDAK_VALID";
 
 /** Detail galat validasi terstruktur (tanpa ketergantungan i18n di dalam mesin). */
@@ -230,6 +231,18 @@ export type KonfigTuas =
   | KonfigTuasL3
   | KonfigTuasL4;
 
+/** Tawaran kapasitas bengkel mitra untuk tuas L6 (FR-NET-00 Mitra-lite, §8.5). */
+export interface TawaranMitraInput {
+  id: string;
+  nama: string;
+  /** Sisa kuota yang masih bisa dipakai (sudah dikurangi terpakai, bilangan bulat >= 0). */
+  jumlah: number;
+  tanggalSiap: TanggalLokal;
+  batasSiap: BatasWaktuTenggat;
+  /** Harga per unit dalam rupiah (bilangan bulat >= 0). */
+  hargaPerUnit: number;
+}
+
 /** Masukan lengkap mesin hitung (§8.2). */
 export interface InputMesin {
   /** Tanggal lokal hari ini untuk batas L2 (tanpa Date.now()). */
@@ -267,6 +280,8 @@ export interface InputMesin {
   gamma: 1;
   /** Daftar tuas yang boleh dicoba oleh cariJalanAman. */
   tuasDiizinkan: KonfigTuas[];
+  /** Opsional: tawaran kapasitas bengkel mitra (Mitra-lite) yang boleh dipakai tuas L6 (§8.5, FR-NET-00). */
+  tawaranMitra?: TawaranMitraInput[];
   /** Opsional: profil yurisdiksi untuk batas keras lembur (default PROFIL_YURISDIKSI_ID). */
   profilYurisdiksi?: ProfilYurisdiksi;
 }
@@ -475,6 +490,17 @@ export type RincianTuas =
       penempatan: PenempatanLemburSel[];
       biaya: number;
       perluPengingatKonsumsi: boolean;
+    }
+  | {
+      kode: "L6";
+      pemilik: "pemasok";
+      idMitra: string;
+      namaMitra: string;
+      jumlahUnit: number;
+      tanggalSiap: TanggalLokal;
+      batasSiap: BatasWaktuTenggat;
+      hargaPerUnit: number;
+      biaya: number;
     };
 
 /** Satu opsi Jalan Aman yang lolos `ujiJanji` (§8.6). */

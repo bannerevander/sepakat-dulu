@@ -15,12 +15,14 @@ import type { HasilCari, ProfilPublik } from "@/lib/cari/bengkel";
 import { hariCari, HARI_PILIHAN, PRODUK, type Produk } from "@/lib/cari/umum";
 import { OpsiKota } from "@/components/ui/OpsiKota";
 import { formatTanggal } from "@/lib/format";
+import { useAkun } from "@/lib/akun";
 
 const t = id.app.cari;
 
 const d = id.app.direktori;
 
 export function CariBengkel({ daftar }: { daftar: ProfilPublik[] }) {
+  const akun = useAkun();
   const [produk, setProduk] = useState<Produk>("tas");
   const [jumlah, setJumlah] = useState("400");
   const [kota, setKota] = useState("");
@@ -82,6 +84,10 @@ export function CariBengkel({ daftar }: { daftar: ProfilPublik[] }) {
           <li className="rounded-full bg-surface/90 px-3 py-1 shadow-sm">{d.statKota.replace("{n}", String(new Set(daftar.map((b) => b.kota)).size))}</li>
           <li className="inline-flex items-center gap-1.5 rounded-full bg-surface/90 px-3 py-1 shadow-sm"><ShieldCheck className="size-4 text-aman-icon" aria-hidden />{d.statTepat}</li>
         </ul>
+        <div className="mt-6 flex flex-wrap gap-2">
+          <a href="#cek" className={`${tombolUtama} h-11 text-[15px]`}><CalendarClock className="size-4" aria-hidden />{d.cekCta}</a>
+          <a href="#papan" className={`${tombolGaris} h-11 bg-surface text-[15px]`}><Megaphone className="size-4" aria-hidden />{d.papanCta}</a>
+        </div>
       </section>
 
       <DirektoriBengkel daftar={daftar} />
@@ -154,6 +160,7 @@ export function CariBengkel({ daftar }: { daftar: ProfilPublik[] }) {
       </div>
 
       {/* D-20: kebutuhan yang belum terjawab bisa dipasang di papan permintaan terbuka. */}
+      <div id="papan" className="scroll-mt-20" />
       {pasang ? (
         <MintaPenawaran slug="" nama="" produk={[...PRODUK]} papan awal={{ produk, jumlah, kota, hari }} />
       ) : (
@@ -166,10 +173,10 @@ export function CariBengkel({ daftar }: { daftar: ProfilPublik[] }) {
         </section>
       )}
 
-      <Link href="/daftar" className="mt-2 inline-flex min-h-11 w-fit items-center gap-1.5 text-[14px] font-semibold text-primary hover:underline">
+      {akun.status !== "pembeli" && <Link href="/daftar" className="mt-2 inline-flex min-h-11 w-fit items-center gap-1.5 text-[14px] font-semibold text-primary hover:underline">
         {t.untukBengkel}
         <ArrowRight className="size-4" aria-hidden />
-      </Link>
+      </Link>}
     </HalamanTunggal>
   );
 }

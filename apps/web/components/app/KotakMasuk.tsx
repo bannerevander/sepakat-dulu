@@ -7,6 +7,7 @@ import id from "@/i18n/id.json";
 import { Lencana, type KunciStatus } from "@/components/ui/Lencana";
 import { IkonWhatsApp } from "@/components/ui/IkonWhatsApp";
 import { Detak } from "./Detak";
+import { DaftarPeringatan } from "./DaftarPeringatan";
 import { apiPemasok } from "@/lib/api";
 import { formatAngka, formatJumlah, formatTanggal } from "@/lib/format";
 import type { Produk } from "@/lib/cari/umum";
@@ -43,7 +44,7 @@ function barisPesanan(p: DataKotakMasuk["pesanan"][number]): Baris {
 // Permintaan dari Cari bengkel (FR-CARI-03): "Catat dan uji" membuka S-03 yang sudah terisi.
 function barisPermintaan(p: DataKotakMasuk["permintaan"][number]): Baris {
   const produk = p.produk as Produk;
-  const kueri = new URLSearchParams({ label: p.label, jumlah: String(p.jumlah), tanggal: p.tanggalWajib, permintaan: p.id });
+  const kueri = new URLSearchParams({ label: p.label, jumlah: String(p.jumlah), tanggal: p.tanggalWajib, produk: p.produk, permintaan: p.id });
   return {
     id: `permintaan-${p.id}`, pembeli: p.label, jumlah: p.jumlah, satuan: satuanDari(produk),
     ringkas: `${(id.app.produk as Record<string, string>)[produk] ?? ""} · ${wajib(p.tanggalWajib)}`,
@@ -84,6 +85,9 @@ export function KotakMasuk() {
       {/* Desktop lebar: daftar di kiri, ringkasan kerja layak di kolom kanan. */}
       <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start xl:gap-8">
       <div className="min-w-0">
+      <div className="mt-6">
+        <DaftarPeringatan />
+      </div>
       <div role="tablist" aria-label={t.judul} className="mt-6 grid grid-cols-2 rounded-xl bg-sunken p-1 text-[14px] font-semibold sm:inline-grid">
         {([["perlu", `${t.segPerlu} · ${perlu.length}`], ["menunggu", `${t.segMenunggu} · ${lain.length}`]] as const).map(([k, label]) => (
           <button
@@ -101,7 +105,7 @@ export function KotakMasuk() {
       <ul className="mt-4 overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface" aria-busy={!data && !gagal}>
         {!data && !gagal && <li className="flex items-center gap-2 p-6 text-[15px] text-muted"><Detak ukuran={20} berputar />{t.memuat}</li>}
         {gagal && <li role="alert" className="p-6 text-[15px] text-rawan">{t.gagal}</li>}
-        {data && daftar.length === 0 && <li className="p-6 text-[15px] text-muted">{t.kosong}</li>}
+        {data && daftar.length === 0 && <li className="p-6 text-[15px] text-muted">{semua.length === 0 ? t.kosongBaru : t.kosong}</li>}
         {daftar.map((p) => (
           <li key={p.id} className="border-t border-line first:border-t-0">
             <Link href={p.href} className="group grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5 px-4 py-4 transition-colors hover:bg-background sm:px-5">
@@ -129,7 +133,23 @@ export function KotakMasuk() {
         ))}
       </ul>
 
-      <div className="mt-4 flex flex-wrap gap-2">
+      {/* UX-9: UMKM yang belum punya pesanan mendapat langkah awal yang jelas. */}
+      {data && semua.length === 0 && (
+        <ol className="mt-4 grid gap-2 rounded-[var(--radius-lg)] border border-indigo-200 bg-tint p-4 text-[15px]">
+          <li className="font-bold text-tint-fg">{t.mulaiJudul}</li>
+          {([["/kapasitas", t.mulai1], ["/pengaturan", t.mulai2], ["/pengaturan/profil", t.mulai3], ["/pesanan/baru", t.mulai4]] as const).map(([href, teks], i) => (
+            <li key={href}>
+              <Link href={href} className="flex min-h-11 items-center gap-3 rounded-xl bg-surface px-3 font-semibold hover:bg-background">
+                <span className="num grid size-7 shrink-0 place-items-center rounded-full bg-primary text-[13px] text-primary-fg">{i + 1}</span>
+                {teks}
+                <ChevronRight className="ml-auto size-4 text-[var(--netral-400)]" aria-hidden />
+              </Link>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      <div className="mt-4 flex flex-wrap gap-2 lg:hidden">
         <Link href="/pesanan/baru" className="inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-5 font-semibold text-primary-fg hover:bg-primary-hover">
           <PackagePlus className="size-5" aria-hidden />
           {id.app.nav.catat}
@@ -145,14 +165,14 @@ export function KotakMasuk() {
           </h2>
           <span className="rounded-md border border-jingga-200 bg-accent-tint px-2 text-[12px] font-semibold leading-5 text-accent-fg">{t.proksi}</span>
         </div>
-        <div className="num mt-3 grid grid-cols-3 gap-3 xl:grid-cols-1">
+        <div className="num mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 xl:grid-cols-1">
           {ubin.map(([a, b, c]) => (
-            <div key={c} className="rounded-[var(--radius-md)] border border-line bg-surface p-3 sm:p-4">
+            <div key={c} className="flex items-center gap-3 rounded-[var(--radius-md)] border border-line bg-surface p-3 sm:block sm:p-4">
               <p className={`font-display leading-none tracking-[-0.02em] text-navy ${a === t.belumAdaUbin ? "text-[20px]" : "text-[28px]"}`}>
                 {a}
                 {b && <span className="font-sans text-[13px] font-medium tracking-normal text-muted">{b}</span>}
               </p>
-              <p className="mt-1.5 text-[12px] leading-4 text-muted sm:text-[13px]">{c}</p>
+              <p className="text-[13px] leading-4 text-muted sm:mt-1.5">{c}</p>
             </div>
           ))}
         </div>

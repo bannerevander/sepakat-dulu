@@ -9,8 +9,10 @@ import { Lencana } from "@/components/ui/Lencana";
 import { IkonWhatsApp } from "@/components/ui/IkonWhatsApp";
 import { UndanganLembur } from "./UndanganLembur";
 import { TombolChat } from "./TombolChat";
-import { IsianAngka, Kartu, tombolUtama } from "@/components/ui/dasar";
+import { IsianAngka, Kartu, tombolGaris, tombolUtama } from "@/components/ui/dasar";
 import { Detak } from "./Detak";
+import { KodeQR } from "@/components/ui/KodeQR";
+import { CatatSerah } from "./CatatSerah";
 import { apiPemasok, GalatApi } from "@/lib/api";
 import { useAkun } from "@/lib/akun";
 import { formatAngka, formatRupiah, formatTanggal } from "@/lib/format";
@@ -26,11 +28,17 @@ type InfoPesanan = DataKotakMasuk["pesanan"][number];
 const slot = (s: SlotTenggat) => `${formatTanggal(s.tanggal, true)} ${s.batas === "sebelum_produksi" ? id.app.umum.pagi : id.app.umum.sore}`;
 const pelaku = (p: PemilikTindakan[]) => [...new Set(p.map((x) => tc.pelaku[x]))].join(", ");
 
-function judulTuas(r: RincianTuas, satuan: string) {
-  if (r.kode === "L1") return tc.tuas.L1.replace("{n}", formatAngka(r.jumlahUnit)).replace("tas", satuan);
+function judulTuas(r: RincianTuas, satuan: string, tenggat2?: SlotTenggat) {
+  if (r.kode === "L1") return tc.tuas.L1.replace("{n}", formatAngka(r.jumlahUnit)).replace("{s}", satuan).replace("{t}", tenggat2 ? slot(tenggat2) : "");
   if (r.kode === "L2") return tc.tuas.L2.replace("{t}", formatTanggal(r.tanggalBaru));
   if (r.kode === "L3") return tc.tuas.L3.replace("{t}", slot({ tanggal: r.tanggalBaru, batas: r.batasBaru }));
-  return tc.tuas.L4.replace("{j}", String(r.totalJam));
+  if (r.kode === "L4") {
+    // UX-22: sebut tahap dan hari lembur, bukan hanya total jam.
+    const rinci = [...new Set(r.penempatan.map((p) => `${p.namaTahap} ${formatTanggal(p.tanggal, true)}`))].join(", ");
+    return tc.tuas.L4.replace("{j}", String(r.totalJam)) + (rinci ? ` · ${rinci}` : "");
+  }
+  if (r.kode === "L6") return tc.tuas.L6.replace("{m}", r.namaMitra).replace("{n}", formatAngka(r.jumlahUnit)).replace("{s}", satuan);
+  return "";
 }
 
 const kunciTautan = (idp: string) => `sd-tautan-${idp}`;
@@ -139,7 +147,26 @@ export function DetailPesanan({ id: idp }: { id: string }) {
 
   const perluAtestasi = !!st?.perluAtestasi;
   const atestasiLengkap = atestasi[0] && atestasi[1];
-  const bolehKunci = !!st?.respons && st.respons.jenis !== "tolak" && (!perluAtestasi || atestasiLengkap);
+  const usulanTidakAman = st?.respons?.jenis === "usul" && st.respons.usulanAman === false;
+  const bolehKunci = !!st?.respons && st.respons.jenis !== "tolak" && !usulanTidakAman && (!perluAtestasi || atestasiLengkap);
+
+  // FR-BUY-01: cabut tautan yang salah kirim; pembeli tidak bisa membukanya lagi, UMKM bisa membagikan ulang.
+  const cabut = async () => {
+    if (!window.confirm(tb.cabutYakin)) return;
+    setSibuk(true);
+    try {
+      await apiPemasok(`/api/penawaran/${idp}/tautan`, { method: "DELETE" });
+      sessionStorage.removeItem(kunciTautan(idp));
+      setTautan(null);
+      setLembar(false);
+      setPesan(tb.dicabut);
+      await muat();
+    } catch {
+      setPesan(t.gagal);
+    } finally {
+      setSibuk(false);
+    }
+  };
 
   const kunciJanji = async () => {
     if (!st?.respons || !bolehKunci || sibuk) return;
@@ -181,6 +208,7 @@ export function DetailPesanan({ id: idp }: { id: string }) {
 
   const b0 = uji?.tenggat[0];
   const terkunci = !!st?.kesepakatan;
+  const tenggatJanji = st?.kesepakatan?.tenggat ?? st?.respons?.pilihan?.tenggat;
   const status = terkunci ? "terkunci" : st?.respons && st.respons.jenis !== "tolak" ? "diterima" : st?.status === "dibagikan" ? "menungguPembeli" : tampilUji && uji ? (uji.statusAsli === "butuh_data_kalender" ? "perkiraan" : uji.statusAsli) : "belumDiuji";
   const tahapUji = b0?.skenarioTerburuk?.namaTahap ?? b0?.tahapPembatas.namaTahap ?? "";
   const deltaUji = Math.max(0, ...Object.values(uji?.delta ?? {}));
@@ -278,8 +306,8 @@ export function DetailPesanan({ id: idp }: { id: string }) {
               <Kartu>
                 {uji.perluPerubahan ? (
                   <>
-                    <div className="flex items-baseline justify-between gap-2">
-                      <h2 className="text-[17px] font-bold">{t.caraJudul}</h2>
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                      <h2 className="text-[17px] font-bold">{t.caraJudul.replace("{n}", String(uji.opsi.length))}</h2>
                       <span className="text-[13px] text-muted">{t.caraKet}</span>
                     </div>
                     <ul className="mt-3 grid gap-2.5">
@@ -287,7 +315,7 @@ export function DetailPesanan({ id: idp }: { id: string }) {
                         <li key={o.urutan} className="anim-naik rounded-xl border border-line p-3.5" style={{ animationDelay: `${120 + i * 45}ms` }}>
                           <div className="flex items-center gap-3">
                             <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-tint text-[14px] font-extrabold text-tint-fg">{String.fromCharCode(65 + i)}</span>
-                            <b className="text-[15px]">{o.tuas.map((r) => judulTuas(r, satuan)).join(" + ")}</b>
+                            <b className="text-[15px]">{o.tuas.map((r) => judulTuas(r, satuan, o.tenggat[1])).join(" + ")}</b>
                             <Lencana status="aman" className="ml-auto" />
                           </div>
                           <dl className="num mt-2.5 grid gap-1 pl-11 text-[13px]">
@@ -305,15 +333,21 @@ export function DetailPesanan({ id: idp }: { id: string }) {
                 )}
               </Kartu>
             )}
-            {tampilUji && uji.status !== "aman" && uji.tanggalSemuaSiapTerburuk.status === "siap" && (
+            {/* QA-02: kartu "Belum bisa dijanjikan" selalu tampil saat tidak aman, dengan atau tanpa perkiraan tanggal. */}
+            {tampilUji && uji.status !== "aman" && (
               <Kartu className="grid gap-2">
                 <Lencana status="ditahan" className="w-fit" />
-                <p className="text-[15px]">{t.semuaSiapIsi.replace("{t}", slot(uji.tanggalSemuaSiapTerburuk))}</p>
+                <p className="text-[15px]">
+                  {uji.tanggalSemuaSiapTerburuk.status === "siap"
+                    ? t.semuaSiapIsi.replace("{t}", slot(uji.tanggalSemuaSiapTerburuk))
+                    : t.semuaSiapLewat}
+                </p>
               </Kartu>
             )}
           </div>
 
-          <div className="grid gap-5 lg:sticky lg:top-16">
+          {/* UX-13: di HP, kartu janji terkunci / pilihan pembeli tampil lebih dulu. */}
+          <div className={`grid gap-5 lg:sticky lg:top-16 ${terkunci || st.respons ? "order-first lg:order-none" : ""}`}>
             {!terkunci && !st.respons && (
               <Kartu>
                 {uji.inputSah ? (
@@ -353,6 +387,12 @@ export function DetailPesanan({ id: idp }: { id: string }) {
               <Kartu className="border-2 border-primary">
                 <p className="text-[16px] font-bold">{t.pilihanMasuk}</p>
                 {st.respons.jenis === "usul" && <p className="mt-1 text-[14px] text-muted">{t.usulanPembeli}</p>}
+                {usulanTidakAman && (
+                  <p role="status" className="mt-3 flex gap-2 rounded-xl border border-rawan-line bg-rawan-bg p-3 text-[14px] font-semibold text-rawan">
+                    <TriangleExclamationPoint className="mt-0.5 size-4 shrink-0 text-rawan-icon" aria-hidden />
+                    {t.usulanTidakAman}
+                  </p>
+                )}
                 {st.respons.pilihan && (
                   <dl className="num mt-3 grid gap-1.5 text-[14px]">
                     {st.respons.pilihan.tenggat.map((x) => (
@@ -411,18 +451,33 @@ export function DetailPesanan({ id: idp }: { id: string }) {
                         <span className="text-muted">{id.app.cek.sidik}</span>
                         <span className="rounded bg-sunken px-1.5 font-mono font-semibold tracking-wider">{st.kesepakatan.bukti.sidikJari8}</span>
                       </div>
+                      <div className="flex items-center gap-3 border-t border-line px-3.5 py-3">
+                        <KodeQR teks={`${typeof window !== "undefined" ? window.location.origin : ""}/cek/${st.kesepakatan.bukti.hash}`} label={id.app.cek.qrLabel} ukuran={96} className="shrink-0 border border-line" />
+                        <p className="text-[12px] text-muted">{id.app.cek.qr}</p>
+                      </div>
                     </div>
                     <Link href={`/cek/${st.kesepakatan.bukti.hash}`} className={`${tombolUtama} h-11 w-full text-[15px]`}>
                       <CircleCheck className="size-4" aria-hidden />
                       {t.lihatBukti}
                     </Link>
-                    <a href={`https://wa.me/?text=${encodeURIComponent(teksSaksi(st.kesepakatan.bukti))}`} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-line-strong text-[14px] font-semibold hover:bg-background">
+                    <a href={`https://wa.me/?text=${encodeURIComponent(teksSaksi(st.kesepakatan.bukti))}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-line-strong px-3 py-2 text-center text-[14px] font-semibold hover:bg-background">
                       <IkonWhatsApp className="size-5" />
                       {t.kirimSaksi}
                     </a>
                   </>
                 )}
               </Kartu>
+            )}
+            {terkunci && info && st.kesepakatan?.status !== "selesai" && !(st.realisasi?.length) && (tenggatJanji?.length ?? 0) > 0 && (
+              <Link
+                href={`/pesanan/baru?${new URLSearchParams({ revisi: idp, label: info.label, jumlah: String(info.jumlah), produk: info.produk })}`}
+                className={`${tombolGaris} h-11 text-[14px]`}
+              >
+                {t.revisi}
+              </Link>
+            )}
+            {terkunci && tenggatJanji && (
+              <CatatSerah idPenawaran={idp} tenggat={tenggatJanji} realisasi={st.realisasi ?? []} satuan={satuan} selesai={muat} />
             )}
           </div>
         </div>
@@ -437,7 +492,13 @@ export function DetailPesanan({ id: idp }: { id: string }) {
             </button>
           </div>
           <p className="mt-3 text-[13px] font-semibold text-muted">{tb.pratinjau}</p>
-          <pre className="mt-1.5 whitespace-pre-wrap break-all rounded-xl bg-[#E7FFDB] p-3.5 font-sans text-[14px] leading-[1.55] text-foreground">{pesanWa}</pre>
+          <pre className="mt-1.5 whitespace-pre-wrap rounded-xl [overflow-wrap:anywhere] bg-[#E7FFDB] p-3.5 font-sans text-[14px] leading-[1.55] text-foreground">{pesanWa}</pre>
+          {tautan && urlPembeli && (
+            <div className="mt-4 flex items-center gap-4 rounded-xl border border-line p-3">
+              <KodeQR teks={urlPembeli} label={tb.qrLabel} ukuran={132} className="shrink-0 border border-line" />
+              <p className="text-[14px] text-muted">{tb.qr}</p>
+            </div>
+          )}
           <div className="mt-4 grid gap-2.5">
             <a href={`https://wa.me/?text=${encodeURIComponent(pesanWa)}`} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-primary font-semibold text-primary-fg hover:bg-primary-hover">
               <IkonWhatsApp className="size-5" />
@@ -455,6 +516,12 @@ export function DetailPesanan({ id: idp }: { id: string }) {
             )}
           </div>
           {tautan && <p className="mt-2 text-center text-[12px] text-muted">{t.berlakuIsi.replace("{t}", formatTanggal(tautan.kedaluwarsaPada.slice(0, 10)))}</p>}
+          {tautan && (
+            <button type="button" onClick={cabut} aria-disabled={sibuk} className="mx-auto mt-1 flex h-11 items-center gap-1.5 px-3 text-[13px] font-semibold text-kurang hover:underline">
+              <X className="size-3.5" aria-hidden />
+              {tb.cabut}
+            </button>
+          )}
           <p role="status" aria-live="polite" className="mt-1 text-center text-[13px] font-semibold text-aman">{salin}</p>
         </div>
       </dialog>
