@@ -13,8 +13,7 @@ const t = id.app;
 
 async function keluar() {
   await fetch("/api/akun/keluar", { method: "POST" }).catch(() => null);
-  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-  window.location.assign("/masuk");
+  window.location.replace("/masuk");
 }
 
 /** Bilah akun desktop: usaha + email, keluar. Satu peran UMKM per akun (D-24). HP memakai satu header saja. */
