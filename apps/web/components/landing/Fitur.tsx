@@ -6,16 +6,17 @@ import { Reveal } from "./Reveal";
 
 const t = id.fitur;
 
-function Kartu({ ikon, nama, isi, className = "", children, delay = 0 }: { ikon: ReactNode; nama: string; isi: string; className?: string; children?: ReactNode; delay?: number }) {
+// samping: kartu lebar menaruh ilustrasi di kanan teks (sm+) agar tidak menyisakan ruang kosong.
+function Kartu({ ikon, nama, isi, className = "", children, delay = 0, samping = false }: { ikon: ReactNode; nama: string; isi: string; className?: string; children?: ReactNode; delay?: number; samping?: boolean }) {
   return (
     <Reveal delay={delay} className={className}>
-      <article className="group flex h-full flex-col overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface transition-[border-color,box-shadow] duration-300 hover:border-indigo-200 hover:shadow-[0_18px_40px_-28px_rgb(33_53_136/0.45)]">
-        <div className="p-6 pb-0">
+      <article className={`group h-full overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface transition-[border-color,box-shadow] duration-300 hover:border-indigo-200 hover:shadow-[0_18px_40px_-28px_rgb(33_53_136/0.45)] ${samping ? "flex flex-col sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,340px)]" : "flex flex-col"}`}>
+        <div className={`p-6 pb-0 ${samping ? "sm:pb-6" : ""}`}>
           <span className="grid size-10 place-items-center rounded-xl bg-tint text-primary">{ikon}</span>
           <h3 className="mt-4 text-[19px] font-bold tracking-[-0.01em]">{nama}</h3>
           <p className="mt-2 max-w-[32rem] text-[15px] leading-[1.6] text-muted">{isi}</p>
         </div>
-        {children && <div className="mt-auto p-6 pt-6">{children}</div>}
+        {children && <div className={`mt-auto p-6 pt-6 ${samping ? "sm:mt-0 sm:self-center sm:pl-0" : ""}`}>{children}</div>}
       </article>
     </Reveal>
   );
@@ -83,8 +84,8 @@ export function Fitur() {
             </div>
           </Kartu>
 
-          <Kartu className="lg:col-span-4" delay={80} ikon={<ReceiptText className="size-5" aria-hidden />} nama={t.item.bukti.nama} isi={t.item.bukti.isi}>
-            <div className="max-w-[360px] overflow-hidden rounded-2xl border-[1.5px] border-primary bg-surface shadow-[var(--shadow-cap)] transition-transform duration-300 group-hover:-translate-x-0.5 group-hover:-translate-y-0.5">
+          <Kartu className="lg:col-span-4" delay={80} samping ikon={<ReceiptText className="size-5" aria-hidden />} nama={t.item.bukti.nama} isi={t.item.bukti.isi}>
+            <div className="w-full max-w-[360px] overflow-hidden rounded-2xl border-[1.5px] border-primary bg-surface shadow-[var(--shadow-cap)] transition-transform duration-300 group-hover:-translate-x-0.5 group-hover:-translate-y-0.5">
               <div className="flex items-center gap-2 border-b border-aman-line bg-aman-bg px-4 py-2.5 text-[14px] font-bold text-aman">
                 <ShieldCheck className="size-5 text-aman-icon" aria-hidden />
                 {t.item.bukti.utuh}
