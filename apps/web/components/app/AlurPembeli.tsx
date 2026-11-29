@@ -9,7 +9,7 @@ import { Lencana } from "@/components/ui/Lencana";
 import { IsianAngka, tombolGaris, tombolUtama } from "@/components/ui/dasar";
 import { Detak } from "./Detak";
 import { TautanTidakBerlaku } from "./HalamanTunggal";
-import { ChatPenawaran } from "./ChatPenawaran";
+import { TombolChat } from "./TombolChat";
 import { PerluMasukPembeli } from "./PerluMasukPembeli";
 import { TombolKembali } from "./TombolKembali";
 import { useAkun } from "@/lib/akun";
@@ -233,7 +233,7 @@ export function AlurPembeli({ token }: { token: string }) {
       </header>
 
       <main id="isi" className="mx-auto max-w-[520px] px-4 pb-40 pt-5">
-        <TombolKembali cadangan={akun.status === "pembeli" ? "/saya" : "/"} className="mb-2" />
+        <TombolKembali cadangan={akun.status === "pembeli" ? "/pembeli/pesanan" : "/"} className="mb-2" />
         {pesan && (
           <p role="alert" className="mb-4 flex gap-2 rounded-xl border border-rawan-line bg-rawan-bg p-3 text-[14px] font-semibold text-rawan">
             <TriangleExclamationPoint className="mt-0.5 size-4 shrink-0 text-rawan-icon" aria-hidden />
@@ -247,12 +247,8 @@ export function AlurPembeli({ token }: { token: string }) {
           </div>
         )}
 
-        {/* D-22: tanya langsung ke bengkel; penanda pesan baru terlihat di atas. */}
-        {ringkas && akun.status === "pembeli" && (
-          <div className="mb-4">
-            <ChatPenawaran url={`${dasar}/chat`} sisi="pembeli" lawan={ringkas.namaUsaha} judul="div" />
-          </div>
-        )}
+        {/* D-28: tanya langsung ke bengkel lewat menu Chat. */}
+        {ringkas && akun.status === "pembeli" && <TombolChat mulai={{ token }} label={id.app.ruangChat.chatBengkel} className="mb-4" />}
 
         {!ringkas ? (
           <p role="status" className="flex items-center gap-2 text-[15px] text-muted">

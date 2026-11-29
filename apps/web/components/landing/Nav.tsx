@@ -20,7 +20,7 @@ export function Nav() {
   const [tergulir, setTergulir] = useState(false);
   const akun = useAkun();
   // Sudah masuk: satu tombol ke ruang akun (D-26) menggantikan Masuk + Daftar.
-  const ruang = akun.status === "pembeli" ? ["/saya", t.saya] : akun.status === "ada" ? ["/beranda", t.kotakMasuk] : null;
+  const ruang = akun.status === "pembeli" ? ["/pembeli", t.saya] : akun.status === "ada" ? ["/beranda", t.kotakMasuk] : null;
   useEffect(() => {
     const cek = () => setTergulir(window.scrollY > 8);
     cek();

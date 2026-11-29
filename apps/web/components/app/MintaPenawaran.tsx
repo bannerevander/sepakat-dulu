@@ -67,7 +67,7 @@ export function MintaPenawaran({ slug, nama, produk: daftarProduk, papan = false
         </h2>
         <p className="text-[15px]">{papan ? tp.terkirimIsi : t.terkirimIsi.replace("{b}", nama)}</p>
         <div className="flex flex-wrap gap-2">
-          <Link href="/saya" className={`${tombolUtama} h-11 text-[15px]`}>{id.app.saya.lihat}</Link>
+          <Link href="/pembeli/pesanan" className={`${tombolUtama} h-11 text-[15px]`}>{id.app.saya.lihat}</Link>
           <Link href="/cari" className={`${tombolGaris} h-11 text-[15px]`}>
             <ArrowLeft className="size-4" aria-hidden />
             {t.cariLagi}

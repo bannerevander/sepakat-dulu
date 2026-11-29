@@ -7,6 +7,7 @@ import id from "@/i18n/id.json";
 import { HalamanTunggal } from "@/components/app/HalamanTunggal";
 import { MintaPenawaran } from "@/components/app/MintaPenawaran";
 import { GambarUsaha } from "@/components/app/GambarUsaha";
+import { TombolChat } from "@/components/app/TombolChat";
 import { profil } from "@/server/data/profil-publik";
 import { teksDitepati } from "@/lib/cari/umum";
 import { formatAngka } from "@/lib/format";
@@ -41,6 +42,7 @@ async function ProfilBengkel({ params }: { params: Promise<{ slug: string }> }) 
           {b.kota} · {id.app.sektor[b.sektor]}
         </p>
         <p className="text-[15px]">{b.deskripsi}</p>
+        {!b.contoh && <TombolChat mulai={{ slug: b.slug }} label={id.app.ruangChat.chatPenjual} className="mt-2 justify-items-start" />}
       </div>
       <dl className="num grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-[var(--radius-md)] border border-line bg-surface p-4">
