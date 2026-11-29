@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import id from "@/i18n/id.json";
 import { BengkelPilihan } from "@/components/landing/BengkelPilihan";
 import { Nav } from "@/components/landing/Nav";
+import { AlihkanAkun } from "@/components/landing/AlihkanAkun";
 import { Hero } from "@/components/landing/Hero";
 import { Masalah } from "@/components/landing/Masalah";
 import { CaraKerja } from "@/components/landing/CaraKerja";
@@ -15,6 +16,7 @@ export default function Beranda() {
       <a href="#isi" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:shadow">
         {id.umum.lewatiKeIsi}
       </a>
+      <AlihkanAkun />
       <Nav />
       <main id="isi">
         <Hero />

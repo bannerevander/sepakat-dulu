@@ -6,8 +6,6 @@ import {
   CloudLightning,
   Hourglass,
   Lock,
-  Pause,
-  Play,
   ReceiptText,
   Route,
   ShieldCheck,
@@ -54,10 +52,10 @@ export function HeroVisual() {
   const rm = useReducedMotion();
   const [fase, setFase] = useState<FaseHero>("kunci");
   const [mode3d, setMode3d] = useState(false);
-  const [jeda, setJeda] = useState(false);
   const [terlihat, setTerlihat] = useState(true);
   const [putaran, setPutaran] = useState(0);
-  const berjalan = !rm && !jeda && terlihat;
+  // Animasi berjalan terus (tanpa tombol jeda); tetap diam bila pengguna memilih kurangi gerak.
+  const berjalan = !rm && terlihat;
 
   // Adegan 3D: dimuat setelah halaman tampil, gagal dengan anggun ke logo vektor.
   useEffect(() => {
@@ -154,7 +152,6 @@ export function HeroVisual() {
     if (rm) return;
     if (adegan.current) adegan.current.trigger();
     else setPutaran((p) => p + 1);
-    setJeda(false);
   };
 
   const faseTampil: FaseHero = rm ? "kunci" : fase;
@@ -196,18 +193,6 @@ export function HeroVisual() {
           } fase-${faseTampil}`}
           dangerouslySetInnerHTML={{ __html: LOGO_SVG }}
         />
-      )}
-
-      {!rm && (
-        <button
-          type="button"
-          onClick={() => setJeda((j) => !j)}
-          aria-pressed={jeda}
-          aria-label={jeda ? t.putar : t.jeda}
-          className="absolute right-0 top-[4%] grid size-11 place-items-center rounded-full border border-line bg-surface/90 text-muted shadow-sm transition-colors hover:text-foreground lg:right-[2%] lg:top-[22%]"
-        >
-          {jeda ? <Play className="size-4" aria-hidden /> : <Pause className="size-4" aria-hidden />}
-        </button>
       )}
 
       <span aria-hidden className="absolute left-0 top-[4%] rounded-md border border-jingga-200 bg-accent-tint px-1.5 text-[11px] font-semibold leading-[18px] text-accent-fg lg:hidden">
