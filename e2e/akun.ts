@@ -45,6 +45,6 @@ export async function daftarPembeli(page: Page, ke = "") {
   await page.getByRole("button", { name: "Tampilkan kata sandi" }).click();
   await expect(sandi).toHaveAttribute("type", "text");
   await page.getByRole("button", { name: "Daftar", exact: true }).click();
-  await expect(page).toHaveURL(ke ? (u) => u.pathname + u.search === ke : /\/saya$/, { timeout: 30_000 });
+  await expect(page).toHaveURL(ke ? (u) => u.pathname + u.search === ke : /\/pembeli$/, { timeout: 30_000 });
   return email;
 }

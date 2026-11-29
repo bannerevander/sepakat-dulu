@@ -8,7 +8,7 @@ import id from "@/i18n/id.json";
 import { Lencana } from "@/components/ui/Lencana";
 import { IkonWhatsApp } from "@/components/ui/IkonWhatsApp";
 import { UndanganLembur } from "./UndanganLembur";
-import { ChatPenawaran } from "./ChatPenawaran";
+import { TombolChat } from "./TombolChat";
 import { IsianAngka, Kartu, tombolUtama } from "@/components/ui/dasar";
 import { Detak } from "./Detak";
 import { apiPemasok, GalatApi } from "@/lib/api";
@@ -209,9 +209,9 @@ export function DetailPesanan({ id: idp }: { id: string }) {
         </p>
       )}
 
-      {/* D-22: chat dengan pembeli setelah penawaran dibagikan (pembeli memegang tautan). */}
-      {st && ["dibagikan", "diusulkan_pembeli", "disepakati", "ditolak", "kedaluwarsa"].includes(st.status) && (
-        <ChatPenawaran url={`/api/penawaran/${idp}/chat`} sisi="pemasok" lawan={info?.label ?? id.app.chat.pembeli} hanyaBaca={st.status === "kedaluwarsa"} />
+      {/* D-28: chat dengan pembeli ada di menu Chat; penawaran juga bisa dikirim dari sana. */}
+      {st && info && ["dibagikan", "diusulkan_pembeli", "disepakati", "ditolak", "kedaluwarsa"].includes(st.status) && (
+        <TombolChat mulai={{ idPesanan: info.id }} label={id.app.ruangChat.chatPembeli} className="justify-items-start" />
       )}
 
       {!uji || !st ? (
