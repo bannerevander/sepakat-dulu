@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import id from "@/i18n/id.json";
 import { CariBengkel } from "@/components/app/CariBengkel";
+import { semuaProfil } from "@/server/data/profil-publik";
 
 export const metadata: Metadata = {
   title: id.app.cari.judul,
@@ -13,7 +15,13 @@ export const metadata: Metadata = {
 export default function HalamanCari() {
   return (
     <Suspense>
-      <CariBengkel />
+      <Isi />
     </Suspense>
   );
+}
+
+// Direktori bengkel dibaca per kunjungan (profil bisa berubah kapan saja), hanya kolom publik (H-06).
+async function Isi() {
+  await connection();
+  return <CariBengkel daftar={await semuaProfil()} />;
 }

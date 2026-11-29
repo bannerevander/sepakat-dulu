@@ -167,13 +167,13 @@ export function HeroVisual() {
       ref={wadah}
       onPointerMove={gerak}
       onPointerLeave={keluar}
-      className="hero-visual relative order-first mx-auto w-full max-w-[620px] sm:order-none sm:aspect-square"
+      className="hero-visual relative order-first mx-auto w-full max-w-[620px] lg:order-none lg:aspect-square"
     >
       <p className="sr-only">{t.deskripsiVisual}</p>
 
       {/* HP: pola "visual di atas" (gaya Duolingo/Revolut) — adegan tampil pertama, satu pil status melayang
           menggantikan kartu-kartu. sm+: kartu melayang di sekitar adegan seperti semula. */}
-      <div className="relative mx-auto aspect-[5/4] w-full max-w-[380px] sm:absolute sm:inset-0 sm:aspect-auto sm:max-w-none">
+      <div className="relative mx-auto aspect-[5/4] w-full max-w-[380px] md:max-w-[480px] lg:absolute lg:inset-0 lg:aspect-auto lg:max-w-none">
 
       {/* lantai lembut di bawah objek */}
       {!mode3d && (
@@ -204,16 +204,16 @@ export function HeroVisual() {
           onClick={() => setJeda((j) => !j)}
           aria-pressed={jeda}
           aria-label={jeda ? t.putar : t.jeda}
-          className="absolute right-0 top-[4%] grid size-11 place-items-center rounded-full border border-line bg-surface/90 text-muted shadow-sm transition-colors hover:text-foreground sm:right-[2%] sm:top-[22%]"
+          className="absolute right-0 top-[4%] grid size-11 place-items-center rounded-full border border-line bg-surface/90 text-muted shadow-sm transition-colors hover:text-foreground lg:right-[2%] lg:top-[22%]"
         >
           {jeda ? <Play className="size-4" aria-hidden /> : <Pause className="size-4" aria-hidden />}
         </button>
       )}
 
-      <span aria-hidden className="absolute left-0 top-[4%] rounded-md border border-jingga-200 bg-accent-tint px-1.5 text-[11px] font-semibold leading-[18px] text-accent-fg sm:hidden">
+      <span aria-hidden className="absolute left-0 top-[4%] rounded-md border border-jingga-200 bg-accent-tint px-1.5 text-[11px] font-semibold leading-[18px] text-accent-fg lg:hidden">
         {id.umum.dataSimulasi}
       </span>
-      <div aria-hidden className="absolute inset-x-0 bottom-0 flex justify-center sm:hidden">
+      <div aria-hidden className="absolute inset-x-0 bottom-0 flex justify-center lg:hidden">
         <div
           key={faseTampil === "diam" ? "kunci" : faseTampil}
           className={`anim-ganti inline-flex max-w-[94%] items-center gap-2 rounded-full border px-3.5 py-2 text-[13px] font-semibold shadow-[var(--shadow-float)] ${g.kelas}`}
@@ -225,7 +225,7 @@ export function HeroVisual() {
       </div>
 
       {/* Kartu cerita: mengikuti fase adegan, bergeser sedikit mengikuti kursor */}
-      <div aria-hidden className={`kartu-parallax pointer-events-none absolute hidden w-[min(270px,48%)] sm:block [--dx:16px] [--dy:12px] left-0 top-[2%] ${mode3d ? "sm:left-[-3%] sm:top-[4%]" : "sm:left-[-2%] sm:top-[60%]"}`}>
+      <div aria-hidden className={`kartu-parallax pointer-events-none absolute hidden w-[min(270px,48%)] lg:block [--dx:16px] [--dy:12px] left-0 top-[2%] ${mode3d ? "lg:left-[-3%] lg:top-[4%]" : "lg:left-[-2%] lg:top-[60%]"}`}>
         <div className="anim-naik rounded-[18px] border border-line bg-surface/95 p-3.5 shadow-[var(--shadow-float)] [animation-delay:450ms]">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-foreground">
@@ -247,7 +247,7 @@ export function HeroVisual() {
         </div>
       </div>
 
-      <div aria-hidden className="kartu-parallax pointer-events-none absolute right-[0%] top-[9%] hidden sm:block [--dx:-22px] [--dy:-14px]">
+      <div aria-hidden className="kartu-parallax pointer-events-none absolute right-[0%] top-[9%] hidden lg:block [--dx:-22px] [--dy:-14px]">
         <div className="anim-naik flex items-center gap-2 rounded-full border border-line bg-surface/95 py-1.5 pl-2 pr-3 text-[12px] font-semibold shadow-[var(--shadow-float)] [animation-delay:650ms]">
           <ShieldCheck className="size-4 text-aman-icon" aria-hidden />
           <span className="text-muted">{t.kartuLain}</span>
@@ -257,7 +257,7 @@ export function HeroVisual() {
 
       <div
         aria-hidden
-        className={`kartu-parallax pointer-events-none absolute hidden w-[min(240px,42%)] sm:block transition-[opacity,translate] bottom-[-7%] right-[4%] ${mode3d ? "" : "sm:bottom-[4%] sm:right-[-2%]"} duration-500 ease-[var(--ease-emphasized)] [--dx:-12px] [--dy:10px] ${
+        className={`kartu-parallax pointer-events-none absolute hidden w-[min(240px,42%)] lg:block transition-[opacity,translate] bottom-[-7%] right-[4%] ${mode3d ? "" : "lg:bottom-[4%] lg:right-[-2%]"} duration-500 ease-[var(--ease-emphasized)] [--dx:-12px] [--dy:10px] ${
           sudahKunci ? "opacity-100" : "translate-y-3 opacity-0"
         }`}
       >
