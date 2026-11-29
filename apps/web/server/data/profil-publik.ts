@@ -73,6 +73,22 @@ export async function profil(slug: string): Promise<ProfilPublik | null> {
   return baris ? proyeksiProfil(baris) : null;
 }
 
+// Direktori bengkel (D-27): semua profil yang tampil, hanya kolom publik (H-06, tanpa kapasitas).
+// Bengkel nyata lebih dulu, lalu yang paling sering menepati janji.
+export async function semuaProfil(): Promise<ProfilPublik[]> {
+  const sql = db();
+  const baris = await sql<BarisProfil[]>`
+    select ${kolomProfil(sql)}
+    from public.profil_publik p
+    join public.workspaces w on w.id = p.workspace_id
+    ${statistikProfil(sql)}
+    where p.tampil and w.sesi_demo_id is null
+    order by w.demo, statistik.tepat desc, p.nama_tampil
+    limit 60
+  `;
+  return baris.map(proyeksiProfil).filter((b): b is ProfilPublik => b !== null);
+}
+
 // S-23 (FR-CARI-01): profil publik milik workspace akun sendiri. Sektor mengikuti template workspace.
 export const ubahProfilSaya = z.strictObject({
   tampil: z.boolean(),

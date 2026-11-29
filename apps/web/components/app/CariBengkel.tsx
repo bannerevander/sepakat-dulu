@@ -2,47 +2,24 @@
 
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
-import { ArrowRight, Info, Megaphone, MapPin, Search, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { ArrowRight, CalendarClock, Info, Megaphone, Search, ShieldCheck, SlidersHorizontal, Store } from "lucide-react";
 import id from "@/i18n/id.json";
 import { Bidang, isian, tombolGaris, tombolUtama } from "@/components/ui/dasar";
 import { Detak } from "./Detak";
-import { GambarUsaha } from "./GambarUsaha";
+import { DirektoriBengkel } from "./DirektoriBengkel";
+import { KartuBengkel } from "./KartuBengkel";
 import { MintaPenawaran } from "./MintaPenawaran";
 import { HalamanTunggal } from "./HalamanTunggal";
 import { cariBengkel } from "@/app/cari/aksi";
 import type { HasilCari, ProfilPublik } from "@/lib/cari/bengkel";
-import { hariCari, HARI_PILIHAN, KOTA, PRODUK, teksDitepati, type Produk } from "@/lib/cari/umum";
+import { hariCari, HARI_PILIHAN, KOTA, PRODUK, type Produk } from "@/lib/cari/umum";
 import { formatTanggal } from "@/lib/format";
 
 const t = id.app.cari;
 
-// Kartu bergaya marketplace (D-20): foto/ilustrasi di atas, ringkasan publik di bawah. Tanpa angka kapasitas (H-06).
-function KartuBengkel({ b, kueri }: { b: ProfilPublik; kueri: string }) {
-  return (
-    <li className="relative flex flex-col overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface transition-shadow hover:shadow-[var(--shadow-cap)]">
-      <GambarUsaha slug={b.slug} foto={b.foto} sektor={b.sektor} nama={b.nama} />
-      {b.contoh && <span className="absolute left-3 top-3 rounded-full border border-jingga-200 bg-accent-tint px-2 py-0.5 text-[12px] font-semibold text-accent-fg">{t.contohLabel}</span>}
-      <div className="grid flex-1 content-start gap-1 p-4">
-        <p className="text-[16px] font-bold leading-6">{b.nama}</p>
-        <p className="flex flex-wrap items-center gap-x-2 text-[13px] text-muted">
-          <MapPin className="size-3.5" aria-hidden />
-          {b.kota} · {id.app.sektor[b.sektor]} · {b.produk.map((p) => id.app.produk[p]).join(", ")}
-        </p>
-        <p className="num text-[13px]">
-          {b.ditepati ? <><b>{teksDitepati(b.ditepati)}</b> {t.ditepati}</> : <span className="text-muted">{t.belumData}</span>}
-        </p>
-      </div>
-      <div className="px-4 pb-4">
-        <Link href={`/bengkel/${b.slug}?${kueri}`} className={`${b.contoh ? tombolGaris : tombolUtama} h-11 w-full text-[15px] after:absolute after:inset-0`}>
-          {b.contoh ? t.lihatContoh : t.minta}
-          <ArrowRight className="size-4" aria-hidden />
-        </Link>
-      </div>
-    </li>
-  );
-}
+const d = id.app.direktori;
 
-export function CariBengkel() {
+export function CariBengkel({ daftar }: { daftar: ProfilPublik[] }) {
   const [produk, setProduk] = useState<Produk>("tas");
   const [jumlah, setJumlah] = useState("400");
   const [kota, setKota] = useState("");
@@ -72,18 +49,18 @@ export function CariBengkel() {
     });
 
   const kelompok = (k: "sanggup" | "penyesuaian") => {
-    const daftar = hasil?.[k] ?? [];
-    if (!daftar.length) return null;
+    const kelompokIni = hasil?.[k] ?? [];
+    if (!kelompokIni.length) return null;
     const Ikon = k === "sanggup" ? ShieldCheck : SlidersHorizontal;
     return (
       <section aria-labelledby={`k-${k}`} className="grid gap-2.5">
         <h3 id={`k-${k}`} className={`flex items-center gap-2 text-[16px] font-bold ${k === "sanggup" ? "text-aman" : "text-tint-fg"}`}>
           <Ikon className={`size-5 ${k === "sanggup" ? "text-aman-icon" : "text-primary"}`} aria-hidden />
-          {k === "sanggup" ? t.sanggup : t.penyesuaian} · {daftar.length}
+          {k === "sanggup" ? t.sanggup : t.penyesuaian} · {kelompokIni.length}
         </h3>
         <p className="-mt-1 text-[13px] text-muted">{k === "sanggup" ? t.sanggupKet : t.penyesuaianKet}</p>
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {daftar.map((b) => <KartuBengkel key={b.slug} b={b} kueri={kueri} />)}
+          {kelompokIni.map((b) => <KartuBengkel key={b.slug} b={b} href={`/bengkel/${b.slug}?${kueri}`} aksi={b.contoh ? undefined : t.minta} />)}
         </ul>
       </section>
     );
@@ -91,8 +68,31 @@ export function CariBengkel() {
 
   return (
     <HalamanTunggal judul={id.meta.nama} lebar="penuh" akun kembali="/">
-      <h1 className="font-display text-[clamp(1.7rem,4vw,2.4rem)] leading-[1.05] tracking-[-0.03em] text-navy">{t.judul}</h1>
-      <p className="text-[15px] text-muted">{t.sub}</p>
+      {/* D-27: hero pembeli + direktori ala marketplace, lalu cek kesanggupan untuk tenggat tertentu. */}
+      <section className="latar-pembeli relative isolate overflow-hidden rounded-[var(--radius-lg)] border border-line px-5 py-8 sm:px-8 sm:py-10">
+        <p className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/90 px-3 py-1 text-[13px] font-semibold text-muted">
+          <Store className="size-4 text-primary" aria-hidden />
+          {d.heroEyebrow}
+        </p>
+        <h1 className="mt-4 max-w-[640px] font-display text-[clamp(1.9rem,4.6vw,3rem)] leading-[1.02] tracking-[-0.03em] text-navy">{d.heroJudul}</h1>
+        <p className="mt-3 max-w-[560px] text-[16px] leading-[1.6] text-muted">{d.heroSub}</p>
+        <ul className="num mt-5 flex flex-wrap gap-2 text-[13px] font-semibold">
+          <li className="rounded-full bg-surface/90 px-3 py-1 shadow-sm">{d.statBengkel.replace("{n}", String(daftar.length))}</li>
+          <li className="rounded-full bg-surface/90 px-3 py-1 shadow-sm">{d.statKota.replace("{n}", String(new Set(daftar.map((b) => b.kota)).size))}</li>
+          <li className="inline-flex items-center gap-1.5 rounded-full bg-surface/90 px-3 py-1 shadow-sm"><ShieldCheck className="size-4 text-aman-icon" aria-hidden />{d.statTepat}</li>
+        </ul>
+      </section>
+
+      <DirektoriBengkel daftar={daftar} />
+
+      <section id="cek" aria-labelledby="judul-cek" className="mt-4 grid gap-3 border-t border-line pt-8">
+        <p className="inline-flex items-center gap-2 text-[13px] font-bold uppercase tracking-[0.08em] text-accent-fg">
+          <CalendarClock className="size-4" aria-hidden />
+          {d.cekEyebrow}
+        </p>
+        <h2 id="judul-cek" className="font-display text-[clamp(1.5rem,3.4vw,2rem)] leading-[1.1] tracking-[-0.02em] text-navy">{d.cekJudul}</h2>
+        <p className="max-w-[640px] text-[15px] text-muted">{d.cekSub}</p>
+      </section>
 
       <form
         noValidate
