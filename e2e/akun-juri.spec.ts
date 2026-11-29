@@ -154,5 +154,18 @@ test("chat terpisah dari Kotak Masuk: lencana Chat, dashboard pembeli, chat dari
   await expect(pb).toHaveURL(/\/pembeli\/chat$/);
   await pb.getByRole("link", { name: /Bisa, tanpa biaya tambahan\./ }).click();
   await expect(pb.getByRole("log").getByText("Bisa, tanpa biaya tambahan.")).toBeVisible();
+
+  // Sudah masuk: halaman depan langsung ke dashboard. Keluar → halaman masuk → Kembali → halaman depan.
+  await pb.goto("/");
+  await expect(pb).toHaveURL(/\/pembeli$/, { timeout: 15_000 });
+  await pb.getByRole("button", { name: "Keluar" }).click();
+  await expect(pb).toHaveURL(/\/masuk$/, { timeout: 15_000 });
+  // Klik bisa jatuh sebelum hidrasi saat server dev sibuk: ulangi sampai pindah.
+  await expect(async () => {
+    if (new URL(pb.url()).pathname === "/masuk") await pb.getByRole("button", { name: "Kembali" }).click({ timeout: 2_000 });
+    await expect(pb).toHaveURL(/\/$/, { timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
+  await expect(pb.getByRole("heading", { level: 1 })).toContainText("Uji dulu,");
+  await expect(pb.getByRole("button", { name: /Jeda animasi/ })).toHaveCount(0);
   await ctx.close();
 });

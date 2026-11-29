@@ -53,7 +53,8 @@ export function FormAkun({ mode }: { mode: "masuk" | "daftar" }) {
   return (
     <main className="grid min-h-dvh place-items-center bg-background px-4 py-10">
       <div className="grid w-full max-w-[440px] gap-6">
-        <TombolKembali cadangan="/" className="-mb-4" />
+        {/* Selalu ke halaman depan: setelah keluar, riwayat sebelumnya adalah dashboard yang kini wajib masuk lagi. */}
+        <TombolKembali cadangan="/" langsung className="-mb-4" />
         <Link href="/" aria-label={id.app.strip.keBeranda} className="justify-self-center rounded-lg">
           <Merek />
         </Link>
