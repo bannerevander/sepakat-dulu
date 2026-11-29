@@ -5,11 +5,12 @@ import { useCallback, useEffect, useState } from "react";
 import { ChevronDown, CircleCheck, CircleDashed, Hourglass, Info, OctagonX, ShieldCheck } from "lucide-react";
 import id from "@/i18n/id.json";
 import { TombolKembali } from "./TombolKembali";
-import { formatAngka, formatTanggal } from "@/lib/format";
+import { KodeQR } from "@/components/ui/KodeQR";
+import { formatAngka, formatTanggalTahun } from "@/lib/format";
 import type { GalatPenawaran, HasilVerifikasiBukti, SlotTenggat } from "@/server/kontrak";
 
 const t = id.app.cek;
-const slot = (s: SlotTenggat) => `${formatTanggal(s.tanggal, true)} ${s.batas === "sebelum_produksi" ? id.app.pembeli.pagi : id.app.pembeli.sore}`;
+const slot = (s: SlotTenggat) => `${formatTanggalTahun(s.tanggal)} ${s.batas === "sebelum_produksi" ? id.app.pembeli.pagi : id.app.pembeli.sore}`;
 
 // S-13 (FR-PROOF-03): pemeriksaan publik tanpa login; server menghitung ulang hash, tanda tangan, dan rantai.
 export function CekBukti({ hash }: { hash: string }) {
@@ -76,7 +77,11 @@ export function CekBukti({ hash }: { hash: string }) {
                   ))}
                 </div>
                 <div className="flex items-center justify-between gap-3"><span className="text-muted">{t.sidik}</span><span className="rounded bg-sunken px-2 py-0.5 font-mono font-semibold tracking-wider">{v.sidikJari8}</span></div>
-                {v.ringkasan.diterbitkanPada && <p className="text-[12px] text-muted">{t.diterbitkan.replace("{t}", formatTanggal(v.ringkasan.diterbitkanPada.slice(0, 10)))}</p>}
+                <div className="flex items-center gap-3 rounded-xl border border-line p-3">
+                  <KodeQR teks={`${typeof window !== "undefined" ? window.location.origin : ""}/cek/${hash}`} label={t.qrLabel} ukuran={104} className="shrink-0 border border-line" />
+                  <p className="text-[13px] text-muted">{t.qr}</p>
+                </div>
+                {v.ringkasan.diterbitkanPada && <p className="text-[12px] text-muted">{t.diterbitkan.replace("{t}", formatTanggalTahun(v.ringkasan.diterbitkanPada.slice(0, 10)))}</p>}
                 <ul className="grid gap-2">
                   {cek.map((c) => (
                     <li key={c.teks} className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 ${c.ok ? "border-line" : "border-kurang-line bg-kurang-bg text-kurang"}`}>

@@ -131,6 +131,9 @@ export function Kaki() {
             <li><a href="#cara-kerja" className="hover:text-foreground">{n.caraKerja}</a></li>
             <li><a href="#coba" className="hover:text-foreground">{n.coba}</a></li>
             <li><a href="#fitur" className="hover:text-foreground">{n.fitur}</a></li>
+            <li><a href="/cari" className="hover:text-foreground">{n.cari}</a></li>
+            <li><a href="/masuk" className="hover:text-foreground">{n.masuk}</a></li>
+            <li><a href="/daftar" className="hover:text-foreground">{n.daftar}</a></li>
           </ul>
         </div>
       </div>

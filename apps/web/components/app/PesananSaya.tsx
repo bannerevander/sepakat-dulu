@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ChevronRight, Megaphone, Search } from "lucide-react";
+import { ChevronRight, Megaphone, ReceiptText, Search } from "lucide-react";
+import { LencanaTeks } from "@/components/ui/Lencana";
+import type { KunciStatus } from "@/components/ui/Lencana";
 import id from "@/i18n/id.json";
 import { Detak } from "./Detak";
 import { formatJumlah, formatTanggal } from "@/lib/format";
@@ -11,6 +13,11 @@ import { tombolUtama } from "@/components/ui/dasar";
 import type { DataPesananSaya } from "@/server/pembeli/akun-pembeli";
 
 const t = id.app.saya;
+// Status pesanan dari sisi pembeli → gaya lencana (ikon + teks + warna).
+const GAYA_STATUS: Record<string, KunciStatus> = {
+  draf: "perkiraan", menunggu_pengesahan: "perkiraan", dibagikan: "menungguPembeli", diusulkan_pembeli: "diterima",
+  disepakati: "terkunci", ditolak: "ditahan", kedaluwarsa: "ditahan",
+};
 const satuan = (p: string) => (id.app.satuan as Record<string, string>)[p] ?? "";
 const namaProduk = (p: string) => (id.app.produk as Record<string, string>)[p] ?? p;
 
@@ -69,11 +76,17 @@ export function PesananSaya() {
                     <span className="text-[16px] font-bold">{p.bengkel} · <span className="num">{formatJumlah(p.jumlah, satuan(p.produk))}</span></span>
                     {p.bisaDibuka ? <ChevronRight className="row-span-2 size-5 text-[var(--netral-400)]" aria-hidden /> : <span className="row-span-2" />}
                     <span className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
-                      <span className="rounded-full border border-line-strong px-2 py-0.5 font-semibold text-foreground">{(t.status as Record<string, string>)[p.status] ?? p.status}</span>
+                      <LencanaTeks status={GAYA_STATUS[p.status] ?? "perkiraan"} teks={(t.status as Record<string, string>)[p.status] ?? p.status} />
                       {p.tanggalWajib && <span className="num">{t.wajib.replace("{t}", formatTanggal(p.tanggalWajib))}</span>}
                       {!p.bisaDibuka && <span>{["draf", "menunggu_pengesahan"].includes(p.status) ? t.menungguBengkel : t.berakhir}</span>}
                     </span>
                   </button>
+                  {p.buktiHash && (
+                    <Link href={`/cek/${p.buktiHash}`} className="mx-4 mb-4 inline-flex min-h-10 items-center gap-1.5 text-[14px] font-semibold text-primary hover:underline sm:mx-5">
+                      <ReceiptText className="size-4" aria-hidden />
+                      {t.lihatBukti}
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>

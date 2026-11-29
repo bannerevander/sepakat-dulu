@@ -7,6 +7,7 @@ import id from "@/i18n/id.json";
 import { Kabar, KepalaHalaman, isian, tombolGaris, tombolUtama } from "@/components/ui/dasar";
 import { apiPemasok, GalatApi } from "@/lib/api";
 import { PRODUK, type Produk } from "@/lib/cari/umum";
+import { OpsiKota } from "@/components/ui/OpsiKota";
 import { formatAngka, formatTanggal } from "@/lib/format";
 import type { BarisPapan } from "@/server/data/papan";
 
@@ -16,6 +17,8 @@ const t = id.app.papan;
 export function Papan() {
   const [daftar, setDaftar] = useState<BarisPapan[] | null>(null);
   const [produk, setProduk] = useState<"" | Produk>("");
+  const [kota, setKota] = useState("");
+  const [batas, setBatas] = useState(12);
   const [sibuk, setSibuk] = useState<string | null>(null);
   const [kabar, setKabar] = useState("");
 
@@ -36,7 +39,8 @@ export function Papan() {
     }
   };
 
-  const tampil = daftar?.filter((x) => !produk || x.produk === produk) ?? [];
+  const cocok = daftar?.filter((x) => (!produk || x.produk === produk) && (!kota || x.kota === kota)) ?? [];
+  const tampil = cocok.slice(0, batas);
   const namaProduk = (p: string) => (id.app.produk as Record<string, string>)[p] ?? p;
   const satuan = (p: string) => (id.app.satuan as Record<string, string>)[p] ?? "";
 
@@ -49,6 +53,11 @@ export function Papan() {
           <option value="">{t.semuaProduk}</option>
           {PRODUK.map((p) => <option key={p} value={p}>{namaProduk(p)}</option>)}
         </select>
+        <label className="sr-only" htmlFor="papan-kota">{id.app.cari.kota}</label>
+        <select id="papan-kota" value={kota} onChange={(e) => setKota(e.target.value)} className={`${isian} max-w-[240px]`}>
+          <option value="">{id.app.cari.semuaKota}</option>
+          <OpsiKota />
+        </select>
         <p className="flex items-center gap-1.5 text-[13px] text-muted">
           <ShieldCheck className="size-4 text-aman-icon" aria-hidden />
           {t.privasi}
@@ -58,7 +67,7 @@ export function Papan() {
       {daftar && !tampil.length && <p className="rounded-[var(--radius-lg)] border border-line bg-surface p-5 text-[15px]">{t.kosong}</p>}
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {tampil.map((r) => {
-          const kueri = new URLSearchParams({ label: r.label, jumlah: String(r.jumlah), tanggal: r.tanggalWajib, ...(r.idPermintaanMasuk ? { permintaan: r.idPermintaanMasuk } : {}) });
+          const kueri = new URLSearchParams({ label: r.label, jumlah: String(r.jumlah), tanggal: r.tanggalWajib, produk: r.produk, ...(r.idPermintaanMasuk ? { permintaan: r.idPermintaanMasuk } : {}) });
           return (
             <li key={r.id} className="flex flex-col gap-3 rounded-[var(--radius-lg)] border border-line bg-surface p-4">
               <div className="flex items-start gap-3">
@@ -89,7 +98,12 @@ export function Papan() {
           );
         })}
       </ul>
-      <Kabar teks={kabar} />
+      {cocok.length > tampil.length && (
+        <button type="button" onClick={() => setBatas((b) => b + 12)} className="inline-flex h-11 items-center justify-self-center rounded-xl border border-line-strong px-4 text-[15px] font-semibold hover:bg-background">
+          {t.muatLagi.replace("{n}", String(cocok.length - tampil.length))}
+        </button>
+      )}
+      <Kabar teks={kabar} galat={[t.gagal, t.penuh, t.terlaluSering, t.tanggapGagal].includes(kabar)} />
     </div>
   );
 }

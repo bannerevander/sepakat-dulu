@@ -3,6 +3,12 @@ import id from "@/i18n/id.json";
 // Konstanta publik pencarian (aman dipakai di browser: tanpa kapasitas).
 export const PRODUK = ["tas", "kaos", "seragam", "buku", "kemasan"] as const;
 export type Produk = (typeof PRODUK)[number];
+/** Produk yang bisa dicatat per sektor workspace (QA-03): percetakan tidak memakai produk konveksi dan sebaliknya. */
+export const PRODUK_SEKTOR: Record<"konveksi" | "percetakan" | "lain", readonly Produk[]> = {
+  konveksi: ["tas", "kaos", "seragam"],
+  percetakan: ["buku", "kemasan"],
+  lain: PRODUK,
+};
 // Kota/kabupaten pusat UMKM produksi di seluruh Indonesia, dikelompokkan per provinsi (barat ke timur).
 export const KOTA_PER_PROVINSI = {
   Aceh: ["Banda Aceh", "Lhokseumawe"],

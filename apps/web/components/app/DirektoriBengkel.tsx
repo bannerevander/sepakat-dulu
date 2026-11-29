@@ -61,18 +61,18 @@ export function DirektoriBengkel({ daftar }: { daftar: ProfilPublik[] }) {
             ))}
           </div>
           <div className="ml-auto flex w-full flex-wrap gap-2 sm:w-auto">
-            <label className="relative min-w-0 flex-1 sm:flex-none">
+            <label className="relative min-w-0 basis-full sm:basis-auto sm:flex-none">
               <span className="sr-only">{d.produkLabel}</span>
               <Package className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-              <select value={produk} onChange={(e) => setProduk(e.target.value as "" | Produk)} className={`${isian} h-10 pl-9 text-[14px] sm:w-[180px]`}>
+              <select value={produk} onChange={(e) => setProduk(e.target.value as "" | Produk)} className={`${isian} h-10 pl-9 text-[14px] sm:w-[200px]`}>
                 <option value="">{d.semuaProduk}</option>
                 {PRODUK.map((p) => <option key={p} value={p}>{id.app.produk[p]}</option>)}
               </select>
             </label>
-            <label className="relative min-w-0 flex-1 sm:flex-none">
+            <label className="relative min-w-0 basis-full sm:basis-auto sm:flex-none">
               <span className="sr-only">{d.lokasiLabel}</span>
               <MapPin className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-              <select value={kota} onChange={(e) => setKota(e.target.value)} className={`${isian} h-10 pl-9 text-[14px] sm:w-[170px]`}>
+              <select value={kota} onChange={(e) => setKota(e.target.value)} className={`${isian} h-10 pl-9 text-[14px] sm:w-[200px]`}>
                 <option value="">{id.app.cari.semuaKota}</option>
                 <OpsiKota />
               </select>

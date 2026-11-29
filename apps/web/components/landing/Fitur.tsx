@@ -30,7 +30,7 @@ export function Fitur() {
         <div className="mt-12 grid gap-4 lg:grid-cols-6">
           <Kartu className="lg:col-span-4" ikon={<ClockPlus className="size-5" aria-hidden />} nama={t.item.lembur.nama} isi={t.item.lembur.isi}>
             <div className="rounded-2xl border border-line bg-background p-4">
-              <div className="flex items-baseline justify-between text-[13px]">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[13px]">
                 <span className="font-semibold text-foreground">{t.item.lembur.meter}</span>
                 <span className="num font-bold text-foreground">
                   2 <span className="font-medium text-muted">{t.item.lembur.batas}</span>

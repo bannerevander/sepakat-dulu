@@ -20,12 +20,12 @@ export default function Beranda() {
       <Nav />
       <main id="isi">
         <Hero />
-        {/* Rekomendasi bengkel untuk pembeli (D-27), dibaca per kunjungan. */}
+        <Masalah />
+        <CaraKerja />
+        {/* Rekomendasi bengkel untuk pembeli (D-27), dibaca per kunjungan; setelah cerita inti (UX-18). */}
         <Suspense>
           <BengkelPilihan />
         </Suspense>
-        <Masalah />
-        <CaraKerja />
         <CobaSendiri />
         <Fitur />
         <UntukSiapa />

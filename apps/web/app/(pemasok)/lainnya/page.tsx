@@ -1,21 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Megaphone, BarChart3, CalendarDays, ChevronRight, ClipboardList, Handshake, PackagePlus, Rocket, Search, SlidersHorizontal } from "lucide-react";
+import { Megaphone, MessageCircle, BarChart3, CalendarDays, ChevronRight, ClipboardList, Handshake, PackagePlus, Rocket, Search, SlidersHorizontal } from "lucide-react";
 import id from "@/i18n/id.json";
 import { KepalaHalaman } from "@/components/ui/dasar";
 
 const t = id.app;
 export const metadata: Metadata = { title: t.lainnya.judul, robots: { index: false } };
 
+// Halaman yang tidak ada di tab bawah HP lebih dulu (UX-25).
 const DAFTAR = [
-  ["/pesanan/baru", t.nav.catat, t.lainnya.item.catat, PackagePlus],
+  ["/chat", t.nav.chat, t.lainnya.item.chat, MessageCircle],
   ["/papan", t.nav.papan, t.papan.lainnya, Megaphone],
-  ["/kapasitas", t.nav.kapasitas, t.lainnya.item.kapasitas, CalendarDays],
-  ["/pengaturan", t.nav.pengaturan, t.lainnya.item.pengaturan, SlidersHorizontal],
   ["/lapor", t.nav.lapor, t.lainnya.item.lapor, ClipboardList],
   ["/dasbor", t.nav.dasbor, t.lainnya.item.dasbor, BarChart3],
   ["/mitra", t.nav.mitra, t.lainnya.item.mitra, Handshake],
-  ["/cari", t.nav.cari, t.cari.sub, Search],
+  ["/pengaturan", t.nav.pengaturan, t.lainnya.item.pengaturan, SlidersHorizontal],
+  ["/pesanan/baru", t.nav.catat, t.lainnya.item.catat, PackagePlus],
+  ["/kapasitas", t.nav.kapasitas, t.lainnya.item.kapasitas, CalendarDays],
+  ["/cari", t.nav.cari, t.lainnya.item.cari, Search],
   ["/mulai", t.nav.mulai, t.lainnya.item.mulai, Rocket],
 ] as const;
 
