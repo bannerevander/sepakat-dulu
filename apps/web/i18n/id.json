@@ -1310,7 +1310,7 @@
     },
     "akunData": {
       "judul": "Akun & data",
-      "sub": "Unduh data Anda atau hapus akun. Sesuai UU Pelindungan Data Pribadi.",
+      "sub": "Ganti kata sandi, unduh data Anda, atau hapus akun. Sesuai UU Pelindungan Data Pribadi.",
       "eksporJudul": "Unduh data saya",
       "eksporIsi": "Semua data milik akun ini dalam satu berkas JSON: pesanan, penawaran, chat, dan pengaturan. Kata sandi tidak ikut.",
       "ekspor": "Unduh data (JSON)",
@@ -1321,7 +1321,22 @@
       "hapus": "Hapus akun permanen",
       "gagal": "Belum bisa diproses. Coba lagi.",
       "sandi": "Kata sandi akun",
-      "sandiSalah": "Email atau kata sandi tidak cocok."
+      "sandiSalah": "Email atau kata sandi tidak cocok.",
+      "sandiJudul": "Ganti kata sandi",
+      "sandiIsi": "Masukkan kata sandi lama, lalu kata sandi baru dua kali.",
+      "sandiLama": "Kata sandi lama",
+      "sandiBaru": "Kata sandi baru",
+      "sandiBantu": "Minimal 6 karakter.",
+      "sandiUlang": "Ulangi kata sandi baru",
+      "sandiSimpan": "Simpan kata sandi baru",
+      "sandiDiganti": "Kata sandi sudah diganti. Perangkat lain yang sedang masuk tetap masuk sampai Anda menekan Keluar di sana.",
+      "sandiLamaSalah": "Kata sandi lama tidak cocok.",
+      "sandiPendek": "Isi kata sandi lama dan kata sandi baru minimal 6 karakter.",
+      "sandiBeda": "Kata sandi baru dan ulangannya tidak sama.",
+      "sandiSama": "Kata sandi baru harus berbeda dari kata sandi lama.",
+      "sandiTerlaluSering": "Terlalu banyak percobaan. Tunggu 15 menit lalu coba lagi.",
+      "sesiHabis": "Sesi Anda sudah berakhir. Silakan masuk lagi.",
+      "sandiTidakSah": "Kata sandi baru tidak bisa dipakai. Pakai huruf, angka, atau simbol, minimal 6 karakter, dan berbeda dari yang lama."
     }
   }
 }

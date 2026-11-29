@@ -78,3 +78,25 @@ test("Kapasitas: hari bisa diliburkan lalu dijadikan hari kerja lagi; pindah 2 m
   // Hari kerja baru berstatus perkiraan sampai disahkan lagi.
   await expect(page.getByRole("button", { name: /^Sahkan \d+ angka yang tampil$/ })).toBeVisible({ timeout: 15_000 });
 });
+
+test("Ganti kata sandi: sandi lama salah ditolak; sesudah diganti, masuk lagi dengan sandi baru", async ({ page }) => {
+  test.setTimeout(90_000);
+  const email = await daftar(page, { contoh: true });
+  await page.goto("/pengaturan/akun");
+  await page.getByLabel("Kata sandi lama").fill("salah123");
+  await page.getByLabel("Kata sandi baru", { exact: true }).fill("baru12345");
+  await page.getByLabel("Ulangi kata sandi baru").fill("baru12345");
+  await page.getByRole("button", { name: "Simpan kata sandi baru" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Kata sandi lama tidak cocok." })).toBeVisible({ timeout: 15_000 });
+  await page.getByLabel("Kata sandi lama").fill("rahasia123");
+  await page.getByRole("button", { name: "Simpan kata sandi baru" }).click();
+  await expect(page.getByText("Kata sandi sudah diganti.", { exact: false })).toBeVisible({ timeout: 15_000 });
+
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Keluar" }).click();
+  await expect(page).toHaveURL(/\/masuk/);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Kata sandi", { exact: true }).fill("baru12345");
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
+  await expect(page).toHaveURL(/\/beranda$/, { timeout: 30_000 });
+});
