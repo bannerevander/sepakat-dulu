@@ -47,7 +47,7 @@ describe("Cari bengkel yang sanggup (FR-CARI-02)", () => {
   });
 
   it("menolak masukan nakal", () => {
-    expect(periksaKebutuhan({ produk: "narkoba", jumlah: -5, kota: "Jakarta", hari: 99 })).toEqual({ ok: false, galat: ["PRODUK", "JUMLAH", "KOTA", "TANGGAL"] });
+    expect(periksaKebutuhan({ produk: "narkoba", jumlah: -5, kota: "Atlantis", hari: 99 })).toEqual({ ok: false, galat: ["PRODUK", "JUMLAH", "KOTA", "TANGGAL"] });
     expect(periksaKebutuhan({ produk: "tas", jumlah: 1.5, hari: 3 }).ok).toBe(false);
   });
 });
