@@ -24,6 +24,7 @@ import {
   type Tx,
 } from "../konfirmasi/workspace";
 import { daftarOpsi, pilihan, tabel } from "./kelayakan";
+import { bacaRealisasi } from "@/server/data/realisasi";
 import { ikatPesanan } from "./akun-pembeli";
 
 const hashToken = (token: string) =>
@@ -177,6 +178,7 @@ export async function beriRespons(
 async function responsTerakhir(
   tx: Tx,
   id: string,
+  cekUsulan = false,
 ): Promise<RingkasanPenawaran["respons"]> {
   const [r] =
     await tx`select r.id,r.jenis,r.persetujuan from respons_pembeli r join tautan_pembeli l on l.id=r.tautan_id
@@ -199,9 +201,19 @@ async function responsTerakhir(
       jumlah,
     })),
   };
+  // QA-06: usulan pembeli bisa tidak aman; UMKM tidak boleh ditawari tombol kunci untuk usulan itu.
+  let usulanAman: boolean | undefined;
+  if (cekUsulan && jawaban.data.jenis === "usul") {
+    try {
+      usulanAman = pilihan(await bacaInput(tx, id), jawaban.data).uji.status === "aman";
+    } catch {
+      usulanAman = false;
+    }
+  }
   return {
     idRespons: r.id,
     jenis: r.jenis,
+    usulanAman,
     pilihan: opsi,
     usulan: jawaban.data.jenis === "usul" ? jawaban.data : undefined,
     alasan: jawaban.data.jenis === "tolak" ? jawaban.data.alasan : undefined,
@@ -264,9 +276,10 @@ export async function ringkasanPenawaran(
   return sql.begin(async (tx) => {
     await pemilikWorkspace(tx, id, akun);
     const [p] =
-      await tx`select p.status,l.jawaban_minimum,k.id,k.hash_kuitansi, p.berlaku_sampai<=clock_timestamp() as lewat
-      from penawaran p left join tautan_pembeli l on l.penawaran_id=p.id left join kesepakatan k on k.penawaran_id=p.id where p.id=${id}`;
-    const respons = await responsTerakhir(tx, id);
+      await tx`select p.status,l.jawaban_minimum,k.id,k.hash_kuitansi,k.status as status_janji,
+        (select o.tenggat from opsi_penawaran o where o.id=k.opsi_id) as tenggat_janji, p.berlaku_sampai<=clock_timestamp() as lewat
+      from penawaran p left join tautan_pembeli l on l.penawaran_id=p.id left join kesepakatan k on k.penawaran_id=p.id and k.status in ('aktif','selesai') where p.id=${id}`;
+    const respons = await responsTerakhir(tx, id, p.status === "diusulkan_pembeli");
     const status =
       p.lewat && !["disepakati", "ditolak"].includes(p.status)
         ? "kedaluwarsa"
@@ -287,7 +300,8 @@ export async function ringkasanPenawaran(
       minimumTercatat: p.jawaban_minimum,
       respons,
       perluAtestasi: !p.id && !!respons?.pilihan?.pakaiLembur,
-      kesepakatan: p.id ? { idPenawaran: id, idKesepakatan: p.id, bukti: buktiDari(p.hash_kuitansi) } : null,
+      kesepakatan: p.id ? { idPenawaran: id, idKesepakatan: p.id, bukti: buktiDari(p.hash_kuitansi), status: p.status_janji, tenggat: p.tenggat_janji } : null,
+      realisasi: p.id ? await bacaRealisasi(tx, id) : [],
     };
   });
 }

@@ -47,6 +47,8 @@ export interface PesananSaya {
   status: string;
   bisaDibuka: boolean;
   pesanBaru: number;
+  /** Hash Bukti Sepakat untuk pesanan terkunci: halaman /cek tidak kedaluwarsa (UX-16). */
+  buktiHash: string | null;
 }
 export interface PermintaanSaya { id: string; bengkel: string | null; produk: string; jumlah: number; tanggalWajib: string; ditanggapi: number }
 export interface DataPesananSaya { pesanan: PesananSaya[]; permintaan: PermintaanSaya[] }
@@ -62,6 +64,8 @@ export async function bacaPesananSaya(sql: postgres.Sql, akun: string): Promise<
       case when n.berlaku_sampai <= clock_timestamp() and n.status in ('dibagikan', 'diusulkan_pembeli') then 'kedaluwarsa'
         else n.status end as status,
       coalesce(l.id is not null and ${bisaDibuka(sql)}, false) as "bisaDibuka",
+      (select k.hash_kuitansi from public.kesepakatan k where k.pesanan_id = o.id and k.status in ('aktif', 'selesai')
+        order by k.dibuat_pada desc limit 1) as "buktiHash",
       (select count(*) from public.pesan_chat c left join public.chat_dibaca d on d.penawaran_id = c.penawaran_id
         where c.penawaran_id = n.id and c.pengirim = 'pemasok' and c.dibuat_pada > coalesce(d.pembeli_pada, '-infinity'))::integer as "pesanBaru"
     from public.pesanan o

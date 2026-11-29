@@ -39,6 +39,7 @@ export async function terbitkanBukti(tx: Tx, k: Keadaan, o: ReturnType<typeof pi
     from penawaran p join pesanan ps on ps.id=p.pesanan_id join workspaces w on w.id=p.workspace_id
     join tahap t on t.workspace_id=w.id where p.id=${k.id} order by t.urutan desc limit 1`;
   if (!o.uji.kartuBukti) throw new Galat("DATA_BELUM_SAH", 409);
+  const mitra = o.tuas.flatMap((l) => (l.kode === "L6" ? [l] : []));
   const hashSebelumnya = await kepalaRantai(tx, k.ws);
   const kuitansi = {
     versiSkema: "sepakat-dulu/bukti/1",
@@ -50,9 +51,13 @@ export async function terbitkanBukti(tx: Tx, k: Keadaan, o: ReturnType<typeof pi
     tenggat: o.publik.tenggat,
     aturanSerah: k.input.aturanSerah,
     syarat: [{ jenis: "prasyarat", batasWaktu: p.prasyarat.toISOString() }],
-    biaya: o.lembur.length && o.publik.biaya ? [{ jenis: "lembur", jumlahRupiah: o.publik.biaya, penanggung: "pemasok" }] : [],
+    biaya: [
+      ...(o.lembur.length && o.publik.biaya ? [{ jenis: "lembur", jumlahRupiah: o.lembur.reduce((n, l) => n + l.biaya, 0), penanggung: "pemasok" }] : []),
+      ...mitra.map((m) => ({ jenis: "mitra", jumlahRupiah: m.biaya, penanggung: "pemasok" })),
+    ],
     lembur: o.lembur.map(({ kunciTahap: tahap, tanggal, jam, biaya }) => ({ tahap, tanggal, jam, biaya })),
-    mitra: [],
+    // FR-NET-00: porsi yang dikerjakan bengkel mitra (nama samaran yang dicatat pemilik).
+    mitra: mitra.map(({ namaMitra: nama, jumlahUnit: jumlah, tanggalSiap, batasSiap }) => ({ nama, jumlah, tanggalSiap, batasSiap })),
     ujiHariApes: { delta: k.input.delta, gamma: k.input.gamma, sidikJariInput: o.uji.kartuBukti.sidikJariInput },
     hashPersetujuan, tandaPembeli: null, kidPembeli: null,
     diterbitkanPada: new Date().toISOString(), hashSebelumnya, kidWorkspace: kid,

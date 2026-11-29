@@ -78,15 +78,34 @@ export async function bacaInput(tx: Tx, id: string, perkiraan = false) {
     .map((t) => t.tanggal)
     .sort()
     .at(-1)!;
-  const akhir = r.akhirHorizon ?? terakhirDiminta;
+  let akhir = r.akhirHorizon ?? terakhirDiminta;
   if (akhir < terakhirDiminta) belumSah();
+  // QA-02: tanpa akhir khusus, horizon diperpanjang sampai 10 hari setelah tenggat terakhir selama kapasitas tiap
+  // harinya sah, agar Jalan Aman bisa memundurkan tenggat (L3) dan memperkirakan kapan semua siap.
+  if (!r.akhirHorizon) {
+    const lanjut = await tx`select d::date::text as tanggal, count(c.tahap_id)::int as n, count(distinct c.jenis_hari)::int as jenis,
+        coalesce(bool_and(c.disahkan_pada is not null or (c.jenis_hari <> 'kerja' and c.kapasitas_normal = 0)), false) as sah
+      from generate_series(${terakhirDiminta}::date + 1, ${terakhirDiminta}::date + 10, interval '1 day') d
+      left join kapasitas_harian c on c.workspace_id=${ws} and c.tanggal=d::date
+      where extract(isodow from d)<=${p.pola_hari_kerja} or c.tanggal is not null
+      group by d order by d`;
+    for (const h of lanjut) {
+      if (h.n !== tahap.length || h.jenis !== 1 || !h.sah) break;
+      akhir = String(h.tanggal);
+    }
+  }
   const kalender = await tx`select d::date::text as tanggal from
     generate_series(${awal}::date::timestamp,least(${akhir}::date,${awal}::date+62)::timestamp,interval '1 day') d
     where extract(isodow from d)<=${p.pola_hari_kerja} or d::date in ${tx(r.tenggat.map((t) => t.tanggal))}
     or exists
     (select 1 from kapasitas_harian c where c.workspace_id=${ws} and c.tanggal=d::date)
     order by d limit 32`;
-  const hari = kalender.map((d) => String(d.tanggal));
+  let hari = kalender.map((d) => String(d.tanggal));
+  // Perpanjangan horizon tidak boleh membuat kalender melewati batas 31 hari mesin: potong kembali bila perlu.
+  if (!r.akhirHorizon && hari.length > 31 && hari[30] >= terakhirDiminta) {
+    hari = hari.slice(0, 31);
+    akhir = hari[30];
+  }
   if (!perkiraan && (!hari.length || hari.length > 31 || !hari.includes(akhir))) belumSah();
   const sel =
     await tx`select c.tahap_id,c.tanggal::text,c.jenis_hari,c.disahkan_pada,c.kapasitas_normal,c.cadangan,
@@ -105,8 +124,13 @@ export async function bacaInput(tx: Tx, id: string, perkiraan = false) {
     return jenis && tahap.every((t) => cells.get(t.id + "/" + d)?.jenis_hari === jenis)
       ? jenis : "tidak_diketahui";
   });
+  // QA-01: hari istirahat/libur berkapasitas 0 (dibuat wizard) tidak perlu disahkan; hari kerja tetap wajib sah.
   const kalenderSah = hari.every((d, i) =>
-    jenisHari[i] !== "tidak_diketahui" && tahap.every((t) => cells.get(t.id + "/" + d)?.disahkan_pada));
+    jenisHari[i] !== "tidak_diketahui" &&
+    tahap.every((t) => {
+      const c = cells.get(t.id + "/" + d);
+      return c?.disahkan_pada || (c && c.jenis_hari !== "kerja" && c.kapasitas_normal === 0);
+    }));
   const bebas = tahap.map((t) =>
     hari.map((d) => {
       const c = cells.get(t.id + "/" + d);
@@ -147,6 +171,21 @@ export async function bacaInput(tx: Tx, id: string, perkiraan = false) {
         ),
       };
     });
+  // FR-NET-00: tawaran kapasitas dari bengkel lain yang masih berlaku dan bersisa (dipakai tuas L6).
+  const mitra = await tx<{ id: string; nama: string; jumlah: number; tanggal: string; batas: "sebelum_produksi" | "setelah_produksi"; harga: number }[]>`
+    select id::text, nama_samaran as nama,
+      -- R07-09: revisi janji boleh memakai lagi kuota yang dipegang janji lamanya sendiri.
+      (jumlah - terpakai + coalesce((select sum((t ->> 'jumlahUnit')::int) from public.kesepakatan k
+        join public.opsi_penawaran o on o.id = k.opsi_id cross join lateral jsonb_array_elements(o.tuas) t
+        where k.id = ${p.lama ?? null}::uuid and t ->> 'kode' = 'L6' and t ->> 'idMitra' = tawaran_mitra.id::text), 0))::int as jumlah,
+      tanggal_siap::text as tanggal,
+      slot_siap as batas, harga_per_unit as harga
+    from public.tawaran_mitra
+    where workspace_id = ${ws} and berlaku_sampai >= ${p.hari_ini}::date and tanggal_siap >= ${p.hari_ini}::date
+      and jumlah > terpakai - coalesce((select sum((t ->> 'jumlahUnit')::int) from public.kesepakatan k
+        join public.opsi_penawaran o on o.id = k.opsi_id cross join lateral jsonb_array_elements(o.tuas) t
+        where k.id = ${p.lama ?? null}::uuid and t ->> 'kode' = 'L6' and t ->> 'idMitra' = tawaran_mitra.id::text), 0)
+    order by id limit 20`;
   const lengkap =
     r.aturanSerah === "wajib_lengkap" ||
     p.jawaban_bertahap === false ||
@@ -178,6 +217,9 @@ export async function bacaInput(tx: Tx, id: string, perkiraan = false) {
     gamma: 1,
     delta: Object.fromEntries(tahap.map((t) => [t.kunci, t.delta ?? 0])),
     profilYurisdiksi: PROFIL_YURISDIKSI_ID,
+    ...(mitra.length
+      ? { tawaranMitra: mitra.map((m) => ({ id: m.id, nama: m.nama, jumlah: m.jumlah, tanggalSiap: m.tanggal, batasSiap: m.batas, hargaPerUnit: m.harga })) }
+      : {}),
     tuasDiizinkan: [
       ...(!lengkap ? [{ kode: "L1" as const }] : []),
       ...(r.prasyaratBisaDimajukan ? [{ kode: "L2" as const }] : []),
@@ -198,6 +240,7 @@ export async function bacaInput(tx: Tx, id: string, perkiraan = false) {
   const sidikJari = sha256Hex(
     kanonikalisasiJson({
       mesin: hitungSidikJariInput(input),
+      mitra: input.tawaranMitra ?? [],
       tuas: input.tuasDiizinkan,
       id,
       versi: p.versi,

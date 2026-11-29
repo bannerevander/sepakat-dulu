@@ -109,9 +109,9 @@ export async function konfirmasi(
       throw new Galat("ATESTASI_DIPERLUKAN", 422);
     const sebelum = await alokasiLain(tx, k);
     const opt = o.publik;
-    await tx`insert into opsi_penawaran(id,workspace_id,penawaran_id,urutan,tuas,tenggat,biaya,pemilik_tindakan,pakai_lembur,kartu_bukti)
+    await tx`insert into opsi_penawaran(id,workspace_id,penawaran_id,urutan,tuas,tenggat,biaya,pemilik_tindakan,pakai_lembur,pakai_mitra,kartu_bukti)
       select ${opt.idOpsi},${ws},${id},coalesce(max(urutan),0)+1,${JSON.stringify(o.tuas)}::text::jsonb,
-      ${JSON.stringify(opt.tenggat)}::text::jsonb,${opt.biaya},${tx.array(opt.pemilikTindakan)}::text[],${opt.pakaiLembur},
+      ${JSON.stringify(opt.tenggat)}::text::jsonb,${opt.biaya},${tx.array(opt.pemilikTindakan)}::text[],${opt.pakaiLembur},${o.tuas.some((l) => l.kode === "L6")},
       ${JSON.stringify(o.uji.kartuBukti)}::text::jsonb from opsi_penawaran where penawaran_id=${id}`;
     const [janji] =
       await tx`insert into kesepakatan(workspace_id,pesanan_id,penawaran_id,opsi_id,respons_id)
@@ -125,6 +125,13 @@ export async function konfirmasi(
       await tx`delete from pengecualian_lembur where workspace_id=${ws} and kesepakatan_id=${k.lama}
         and tanggal>=${k.input.hariIni}`;
       await tx`update kesepakatan set status='diganti' where id=${k.lama}`;
+      // Kuota Mitra-lite yang dipakai janji lama dikembalikan.
+      await tx`update tawaran_mitra m set terpakai = greatest(0, m.terpakai - x.unit)
+        from (select t ->> 'idMitra' as id, sum((t ->> 'jumlahUnit')::int) as unit
+          from kesepakatan k join opsi_penawaran o on o.id = k.opsi_id
+          cross join lateral jsonb_array_elements(o.tuas) t
+          where k.id = ${k.lama} and t ->> 'kode' = 'L6' group by 1) x
+        where m.workspace_id = ${ws} and m.id::text = x.id and m.tanggal_siap >= ${k.input.hariIni}::date`;
     }
     const rows = [];
     for (const [s, row] of reservasi.reservasi.entries())
@@ -150,6 +157,13 @@ export async function konfirmasi(
         }
       }
     if (rows.length) await tx`insert into alokasi ${tx(rows)}`;
+    // FR-NET-00: unit yang dikerjakan mitra mengurangi sisa tawaran; gagal bila kuota sudah habis dipakai.
+    for (const l of o.tuas)
+      if (l.kode === "L6") {
+        const [ok] = await tx`update tawaran_mitra set terpakai = terpakai + ${l.jumlahUnit}, diubah_pada = now()
+          where workspace_id = ${ws} and id::text = ${l.idMitra} and terpakai + ${l.jumlahUnit} <= jumlah returning id`;
+        if (!ok) throw new Galat("DATA_BERUBAH", 409, []);
+      }
     if (at && o.lembur.length) {
       for (const l of o.lembur)
         await tx`insert into pengecualian_lembur(workspace_id,kesepakatan_id,tahap_id,tanggal,jam,biaya,
