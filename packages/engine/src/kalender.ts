@@ -136,6 +136,24 @@ export function nilaiSlotLokal(
   return indeksHari * 2 + (batas === "sebelum_produksi" ? 0 : 1);
 }
 
+/**
+ * Membandingkan dua slot tanggal lokal (YYYY-MM-DD, lalu sebelum_produksi < setelah_produksi).
+ * Mengembalikan < 0 bila A lebih awal dari B, 0 bila sama, > 0 bila A lebih akhir dari B.
+ */
+export function bandingkanSlotTanggal(
+  tanggalA: TanggalLokal,
+  batasA: BatasWaktuTenggat,
+  tanggalB: TanggalLokal,
+  batasB: BatasWaktuTenggat,
+): number {
+  if (tanggalA !== tanggalB) {
+    return tanggalA < tanggalB ? -1 : 1;
+  }
+  const nilaiA = batasA === "sebelum_produksi" ? 0 : 1;
+  const nilaiB = batasB === "sebelum_produksi" ? 0 : 1;
+  return nilaiA - nilaiB;
+}
+
 export function normalisasiJenisHari(
   jumlahHari: number,
   jenisHari?: JenisHari[],
