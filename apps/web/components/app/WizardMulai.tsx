@@ -9,6 +9,7 @@ import { apiPemasok, GalatApi } from "@/lib/api";
 import { useAkun, type Usaha } from "@/lib/akun";
 import { Detak } from "./Detak";
 import { HalamanTunggal } from "./HalamanTunggal";
+import { OpsiKota } from "@/components/ui/OpsiKota";
 
 const t = id.app.mulai;
 type Sektor = "konveksi" | "percetakan";
@@ -34,6 +35,8 @@ function Wizard({ usaha }: { usaha: Usaha }) {
   const [langkah, setLangkah] = useState(1);
   const [nama, setNama] = useState(usaha.nama === "Usaha saya" ? "" : usaha.nama);
   const [zona, setZona] = useState(usaha.zonaWaktu);
+  const [kota, setKota] = useState(usaha.kota ?? "");
+  const [alamat, setAlamat] = useState(usaha.alamat ?? "");
   const [sektor, setSektor] = useState<Sektor>(sektorAwal);
   const [kap, setKap] = useState<number[]>(KAP_AWAL[sektorAwal]);
   const [pola, setPola] = useState<"5" | "6">(usaha.polaHariKerja === 5 ? "5" : "6");
@@ -43,7 +46,7 @@ function Wizard({ usaha }: { usaha: Usaha }) {
   const simpan = async () => {
     setSibuk(true);
     try {
-      await apiPemasok("/api/usaha", { method: "PUT", json: { nama: nama.trim(), zonaWaktu: zona, sektor, polaHariKerja: Number(pola), kapasitas: kap } });
+      await apiPemasok("/api/usaha", { method: "PUT", json: { nama: nama.trim(), zonaWaktu: zona, sektor, polaHariKerja: Number(pola), kapasitas: kap, kota, alamat: alamat.trim() } });
       setGalat("");
       setLangkah(4);
       requestAnimationFrame(() => judul.current?.focus());
@@ -58,6 +61,8 @@ function Wizard({ usaha }: { usaha: Usaha }) {
 
   const ke = (n: number) => {
     if (langkah === 1 && n > 1 && !nama.trim()) return setGalat(t.galatNama);
+    if (langkah === 1 && n > 1 && !kota) return setGalat(t.galatKota);
+    if (langkah === 1 && n > 1 && alamat.trim().length < 10) return setGalat(t.galatAlamat);
     if (n === 4) return simpan();
     setGalat("");
     setLangkah(n);
@@ -84,8 +89,17 @@ function Wizard({ usaha }: { usaha: Usaha }) {
 
           {langkah === 1 && (
             <>
-              <Bidang label={t.nama} htmlFor="w-nama" galat={galat}>
-                <input id="w-nama" value={nama} onChange={(e) => setNama(e.target.value)} placeholder={t.namaContoh} className={isian} aria-invalid={!!galat} aria-describedby={galat ? "w-nama-galat" : undefined} />
+              <Bidang label={t.nama} htmlFor="w-nama" galat={galat === t.galatNama ? galat : undefined}>
+                <input id="w-nama" value={nama} onChange={(e) => setNama(e.target.value)} placeholder={t.namaContoh} className={isian} aria-invalid={galat === t.galatNama} aria-describedby={galat === t.galatNama ? "w-nama-galat" : undefined} />
+              </Bidang>
+              <Bidang label={t.kota} htmlFor="w-kota" galat={galat === t.galatKota ? galat : undefined}>
+                <select id="w-kota" value={kota} onChange={(e) => setKota(e.target.value)} className={isian} aria-invalid={galat === t.galatKota} aria-describedby={galat === t.galatKota ? "w-kota-galat" : undefined}>
+                  <option value="">{t.pilihKota}</option>
+                  <OpsiKota />
+                </select>
+              </Bidang>
+              <Bidang label={t.alamat} htmlFor="w-alamat" bantu={t.alamatBantu} galat={galat === t.galatAlamat ? galat : undefined}>
+                <textarea id="w-alamat" value={alamat} maxLength={300} rows={3} onChange={(e) => setAlamat(e.target.value)} placeholder={t.alamatContoh} className={`${isian.replace("h-12", "min-h-24")} py-2.5`} aria-invalid={galat === t.galatAlamat} aria-describedby={galat === t.galatAlamat ? "w-alamat-galat" : undefined} />
               </Bidang>
               <Bidang label={t.zona} htmlFor="w-zona">
                 <select id="w-zona" value={zona} onChange={(e) => setZona(e.target.value)} className={isian}>

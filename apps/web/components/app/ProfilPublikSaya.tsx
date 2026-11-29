@@ -7,13 +7,14 @@ import id from "@/i18n/id.json";
 import { Bidang, IsianAngka, Kabar, Kartu, KepalaHalaman, isian, tombolGaris, tombolUtama } from "@/components/ui/dasar";
 import { GambarUsaha } from "./GambarUsaha";
 import { TabPengaturan } from "./TabPengaturan";
-import { KOTA, PRODUK, type Produk } from "@/lib/cari/umum";
+import { PRODUK, type Produk } from "@/lib/cari/umum";
+import { OpsiKota } from "@/components/ui/OpsiKota";
 import { apiPemasok } from "@/lib/api";
 import { useAkun } from "@/lib/akun";
 
 const t = id.app.profilPublik;
 
-type Profil = { slug: string; tampil: boolean; nama: string; kota: string; produk: Produk[]; minimum: number; deskripsi: string; foto: number | null };
+type Profil = { slug: string; tampil: boolean; nama: string; kota: string; alamat: string; produk: Produk[]; minimum: number; deskripsi: string; foto: number | null };
 
 // Diperkecil di browser (maks. 1200×900) agar unggahan ringan di HP dan di bawah batas server 300 KB.
 async function perkecil(berkas: File): Promise<Blob> {
@@ -41,7 +42,8 @@ export function ProfilPublikSaya() {
   // null = belum diisi: tampilkan nama usaha sebagai nama tampil awal.
   const [isiNama, setNama] = useState<string | null>(null);
   const nama = isiNama ?? (akun.status === "ada" ? akun.usaha.nama : "");
-  const [kota, setKota] = useState<string>(KOTA[0]);
+  const [kota, setKota] = useState<string>("Medan");
+  const [alamat, setAlamat] = useState("");
   const [produk, setProduk] = useState<Produk[]>([]);
   const [deskripsi, setDeskripsi] = useState("");
   const [minimum, setMinimum] = useState(0);
@@ -59,6 +61,7 @@ export function ProfilPublikSaya() {
         setTampil(p.tampil);
         setNama(p.nama);
         setKota(p.kota);
+        setAlamat(p.alamat);
         setProduk(p.produk);
         setDeskripsi(p.deskripsi);
         setMinimum(p.minimum);
@@ -101,7 +104,7 @@ export function ProfilPublikSaya() {
   const simpan = async () => {
     setSibuk(true);
     try {
-      const r = await apiPemasok<{ slug: string }>("/api/profil-publik", { method: "PUT", json: { tampil, nama: nama.trim(), kota, produk, minimum, deskripsi: deskripsi.trim() } });
+      const r = await apiPemasok<{ slug: string }>("/api/profil-publik", { method: "PUT", json: { tampil, nama: nama.trim(), kota, alamat: alamat.trim(), produk, minimum, deskripsi: deskripsi.trim() } });
       setSlug(r.slug);
       setKabar(t.tersimpan);
     } catch {
@@ -156,8 +159,11 @@ export function ProfilPublikSaya() {
         </Bidang>
         <Bidang label={t.kota} htmlFor="p-kota">
           <select id="p-kota" value={kota} onChange={(e) => setKota(e.target.value)} className={isian}>
-            {KOTA.map((k) => <option key={k}>{k}</option>)}
+            <OpsiKota />
           </select>
+        </Bidang>
+        <Bidang label={t.alamat} htmlFor="p-alamat" bantu={t.alamatBantu}>
+          <textarea id="p-alamat" value={alamat} maxLength={300} rows={3} onChange={(e) => setAlamat(e.target.value)} placeholder={id.app.mulai.alamatContoh} className={`${isian.replace("h-12", "min-h-24")} py-2.5`} />
         </Bidang>
         <fieldset className="grid gap-2">
           <legend className="mb-1 text-[15px] font-semibold">{t.produk}</legend>

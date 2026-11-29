@@ -129,3 +129,31 @@ test("Cari bengkel: bengkel contoh berlabel; papan permintaan → tanggapi → K
   await expect(p2.getByLabel("Label pembeli")).toHaveValue(label);
   await umkm.close();
 });
+
+test("daftar UMKM: kota + alamat lengkap diisi di Siapkan usaha, terbawa ke Profil publik; bengkel Purwokerto bisa dicari", async ({ page }) => {
+  test.setTimeout(60_000);
+  await daftar(page);
+  await page.getByLabel("Nama usaha").fill("Konveksi Uji Purwokerto");
+  await page.getByRole("button", { name: "Lanjut" }).click();
+  await expect(page.getByText("Pilih kota tempat usaha Anda.")).toBeVisible();
+  await page.getByLabel("Kota/kabupaten usaha").selectOption("Purwokerto");
+  await page.getByRole("button", { name: "Lanjut" }).click();
+  await expect(page.getByText("Isi alamat lengkap (minimal 10 huruf).")).toBeVisible();
+  await page.getByLabel("Alamat lengkap usaha").fill("Jl. Uji Coba No. 1, Kec. Purwokerto Utara");
+  await page.getByRole("button", { name: "Lanjut" }).click();
+  await page.getByRole("button", { name: "Lanjut" }).click();
+  await page.getByRole("button", { name: "Simpan dan mulai" }).click();
+  await expect(page.getByRole("heading", { name: "Konveksi Uji Purwokerto siap dipakai" })).toBeVisible({ timeout: 15_000 });
+
+  await page.goto("/pengaturan/profil");
+  await expect(page.getByLabel("Kota", { exact: true })).toHaveValue("Purwokerto");
+  await expect(page.getByLabel("Alamat lengkap", { exact: true })).toHaveValue("Jl. Uji Coba No. 1, Kec. Purwokerto Utara");
+
+  // Bengkel contoh di kota penyelenggara lomba tampil di direktori dengan alamat di profilnya.
+  await page.goto("/cari");
+  await page.getByRole("combobox").filter({ hasText: "Semua kota" }).first().selectOption("Purwokerto");
+  await expect(page.getByText("Konveksi Purwokerto-D", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Konveksi Medan-A", { exact: true })).toHaveCount(0);
+  await page.goto("/bengkel/konveksi-purwokerto-d");
+  await expect(page.getByText(/Kec\. Purwokerto Utara/)).toBeVisible();
+});

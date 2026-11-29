@@ -60,17 +60,19 @@ export function proyeksiProfil(b: BarisProfil): ProfilPublik | null {
   return { slug, nama, kota, sektor, produk, minimum, deskripsi, contoh, foto, ditepati: tempo >= 5 ? [tepat, tempo] : null };
 }
 
-export async function profil(slug: string): Promise<ProfilPublik | null> {
+// Halaman profil bengkel saja yang memuat alamat lengkap; daftar/pencarian tetap kolom publik ringkas.
+export async function profil(slug: string): Promise<(ProfilPublik & { alamat: string | null }) | null> {
   if (!slugPublik.safeParse(slug).success) return null;
   const sql = db();
-  const [baris] = await sql<BarisProfil[]>`
-    select ${kolomProfil(sql)}
+  const [baris] = await sql<(BarisProfil & { alamat: string | null })[]>`
+    select ${kolomProfil(sql)}, p.alamat
     from public.profil_publik p
     join public.workspaces w on w.id = p.workspace_id
     ${statistikProfil(sql)}
     where p.slug = ${slug} and p.tampil and w.sesi_demo_id is null
   `;
-  return baris ? proyeksiProfil(baris) : null;
+  const publik = baris ? proyeksiProfil(baris) : null;
+  return publik ? { ...publik, alamat: baris.alamat } : null;
 }
 
 // Direktori bengkel (D-27): semua profil yang tampil, hanya kolom publik (H-06, tanpa kapasitas).
@@ -97,13 +99,14 @@ export const ubahProfilSaya = z.strictObject({
   produk: z.array(z.enum(PRODUK)).min(1).max(PRODUK.length).refine((p) => new Set(p).size === p.length),
   minimum: z.number().int().min(0).max(10_000),
   deskripsi: z.string().trim().max(120),
+  alamat: z.string().trim().max(300).optional(),
 });
 export type UbahProfilSaya = z.infer<typeof ubahProfilSaya>;
 
 export async function bacaProfilSaya(tx: Tx, workspace: string) {
   const [p] = await tx<(UbahProfilSaya & { slug: string; foto: number | null })[]>`
     select p.slug, p.tampil, (select f.versi from public.foto_usaha f where f.workspace_id = p.workspace_id) as foto, p.nama_tampil as nama, p.kota, p.keluarga_produk as produk,
-      p.minimum_pesanan as minimum, p.deskripsi
+      p.minimum_pesanan as minimum, p.deskripsi, coalesce(p.alamat, '') as alamat
     from public.profil_publik p where p.workspace_id = ${workspace}`;
   return p ?? null;
 }
@@ -119,7 +122,8 @@ export async function simpanProfilSaya(tx: Tx, workspace: string, p: UbahProfilS
   // Slug tetap setelah dibuat agar tautan yang sudah dibagikan tidak putus.
   if (lama) {
     await tx`update public.profil_publik set nama_tampil = ${p.nama}, kota = ${p.kota}, sektor = ${sektor},
-      keluarga_produk = ${p.produk}::text[], minimum_pesanan = ${p.minimum}, deskripsi = ${p.deskripsi}, tampil = ${p.tampil}
+      keluarga_produk = ${p.produk}::text[], minimum_pesanan = ${p.minimum}, deskripsi = ${p.deskripsi}, tampil = ${p.tampil},
+      alamat = ${p.alamat === undefined ? tx`alamat` : tx`${p.alamat || null}`}
       where workspace_id = ${workspace}`;
     return { tersimpan: true as const, slug: lama.slug };
   }
@@ -128,8 +132,8 @@ export async function simpanProfilSaya(tx: Tx, workspace: string, p: UbahProfilS
   const dasar = slugDari(p.nama);
   for (const slug of [dasar, `${dasar}-${workspace.slice(0, 6)}`, `${dasar}-${workspace.replaceAll("-", "")}`]) {
     const [baru] = await tx<{ slug: string }[]>`
-      insert into public.profil_publik (workspace_id, slug, nama_tampil, kota, sektor, keluarga_produk, minimum_pesanan, deskripsi, tampil)
-      values (${workspace}, ${slug}, ${p.nama}, ${p.kota}, ${sektor}, ${p.produk}::text[], ${p.minimum}, ${p.deskripsi}, ${p.tampil})
+      insert into public.profil_publik (workspace_id, slug, nama_tampil, kota, sektor, keluarga_produk, minimum_pesanan, deskripsi, tampil, alamat)
+      values (${workspace}, ${slug}, ${p.nama}, ${p.kota}, ${sektor}, ${p.produk}::text[], ${p.minimum}, ${p.deskripsi}, ${p.tampil}, ${p.alamat || null})
       on conflict do nothing returning slug`;
     if (baru) return { tersimpan: true as const, slug: baru.slug };
   }
