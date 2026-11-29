@@ -1098,6 +1098,35 @@
       "milikLain": "Penawaran ini sudah terhubung ke akun pembeli lain.",
       "masukDulu": "Masuk atau daftar sebagai pembeli dulu untuk melanjutkan.",
       "keluarMasuk": "Keluar, lalu masuk sebagai pembeli"
+    },
+    "direktori": {
+      "heroEyebrow": "Marketplace bengkel UMKM",
+      "heroJudul": "Temukan bengkel UMKM yang sanggup",
+      "heroSub": "Cari konveksi, sablon, dan percetakan di sekitar Medan. Lihat rekam jejak janjinya, lalu minta penawaran langsung.",
+      "statBengkel": "{n} bengkel",
+      "statKota": "{n} kota",
+      "statTepat": "Jadwal diuji 1 hari apes",
+      "cariLabel": "Cari nama bengkel atau produk",
+      "cariPlaceholder": "Cari nama bengkel, produk, atau kota…",
+      "kategoriLabel": "Kategori",
+      "semuaKategori": "Semua",
+      "produkLabel": "Produk",
+      "semuaProduk": "Semua produk",
+      "lokasiLabel": "Lokasi",
+      "judul": "Bengkel",
+      "jumlah": "{n} bengkel ditemukan",
+      "reset": "Hapus saringan",
+      "kosong": "Belum ada bengkel yang cocok dengan saringan ini.",
+      "lihat": "Lihat bengkel",
+      "minimum": "Min. {n}",
+      "cekEyebrow": "Punya tenggat?",
+      "cekJudul": "Cek siapa yang tetap sanggup",
+      "cekSub": "Tulis kebutuhan Anda. Kami menguji jadwal setiap bengkel dengan 1 hari apes, lalu hanya menampilkan yang tetap sanggup.",
+      "pilihanEyebrow": "Bengkel pilihan",
+      "pilihanJudul": "Pesan langsung ke UMKM yang menepati janji.",
+      "pilihanSub": "Setiap bengkel menguji jadwalnya sebelum menyanggupi. Pilih, lihat profilnya, lalu minta penawaran.",
+      "pilihanSemua": "Lihat semua bengkel",
+      "rekomendasiJudul": "Rekomendasi bengkel untuk Anda"
     }
   }
 }

@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import id from "@/i18n/id.json";
+import { BengkelPilihan } from "@/components/landing/BengkelPilihan";
 import { Nav } from "@/components/landing/Nav";
 import { Hero } from "@/components/landing/Hero";
 import { Masalah } from "@/components/landing/Masalah";
@@ -16,6 +18,10 @@ export default function Beranda() {
       <Nav />
       <main id="isi">
         <Hero />
+        {/* Rekomendasi bengkel untuk pembeli (D-27), dibaca per kunjungan. */}
+        <Suspense>
+          <BengkelPilihan />
+        </Suspense>
         <Masalah />
         <CaraKerja />
         <CobaSendiri />

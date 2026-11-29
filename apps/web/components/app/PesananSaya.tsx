@@ -7,6 +7,8 @@ import { useEffect, useState } from "react";
 import { ChevronRight, LogOut, Megaphone, MessageCircle, Search } from "lucide-react";
 import id from "@/i18n/id.json";
 import { Detak } from "./Detak";
+import { KartuBengkel } from "./KartuBengkel";
+import type { ProfilPublik } from "@/lib/cari/bengkel";
 import { TombolKembali } from "./TombolKembali";
 import { useAkun } from "@/lib/akun";
 import { formatJumlah, formatTanggal } from "@/lib/format";
@@ -24,7 +26,7 @@ async function keluar() {
 }
 
 /** D-26: Pesanan saya untuk akun pembeli — penawaran (dengan chat) dan permintaan yang menunggu. */
-export function PesananSaya() {
+export function PesananSaya({ rekomendasi = [] }: { rekomendasi?: ProfilPublik[] }) {
   const akun = useAkun();
   const router = useRouter();
   const [data, setData] = useState<DataPesananSaya | null>(null);
@@ -53,7 +55,7 @@ export function PesananSaya() {
   return (
     <div className="min-h-dvh bg-background">
       <header className="sticky top-0 z-[var(--z-nav)] border-b border-line bg-surface/95 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-[880px] items-center gap-3 px-4">
+        <div className="mx-auto flex h-14 max-w-[1080px] items-center gap-3 px-4">
           <Link href="/" aria-label={id.app.strip.keBeranda} className="shrink-0 rounded-lg">
             <Image src="/brand/logo.png" alt="" width={32} height={32} className="size-8" priority />
           </Link>
@@ -70,7 +72,7 @@ export function PesananSaya() {
         </div>
       </header>
 
-      <main id="isi" className="mx-auto grid max-w-[880px] gap-6 px-4 py-6">
+      <main id="isi" className="mx-auto grid max-w-[1080px] gap-6 px-4 py-6">
         <div>
           <TombolKembali cadangan="/" className="mb-2" />
           <h1 className="font-display text-[clamp(1.8rem,4vw,2.4rem)] leading-none tracking-[-0.03em] text-navy">{t.judul}</h1>
@@ -137,6 +139,17 @@ export function PesananSaya() {
                   </span>
                 </li>
               ))}
+            </ul>
+          </section>
+        )}
+        {!!rekomendasi.length && (
+          <section aria-labelledby="judul-rekomendasi" className="grid gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="judul-rekomendasi" className="text-[17px] font-bold">{id.app.direktori.rekomendasiJudul}</h2>
+              <Link href="/cari" className="inline-flex min-h-10 items-center gap-1 text-[14px] font-semibold text-primary hover:underline">{id.app.direktori.pilihanSemua}</Link>
+            </div>
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {rekomendasi.map((b) => <KartuBengkel key={b.slug} b={b} href={`/bengkel/${b.slug}`} />)}
             </ul>
           </section>
         )}
