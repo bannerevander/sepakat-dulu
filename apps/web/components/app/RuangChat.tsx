@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Check, CheckCheck, FileText, MessageCircle, Package, Send, X } from "lucide-react";
+import { ArrowLeft, Check, CheckCheck, FileText, MessageCircle, Package, Send, Store, X } from "lucide-react";
 import id from "@/i18n/id.json";
 import { tombolGaris, tombolUtama } from "@/components/ui/dasar";
 import { formatAngka } from "@/lib/format";
@@ -200,6 +200,7 @@ export function RuangChat({ sisi, dasar }: { sisi: Sisi; dasar: string }) {
         {daftar?.map((c) => {
           const online = statusOnline(c.terakhirAktif, kini) === t.online;
           const pratinjau = c.jenisTerakhir === "penawaran" ? t.penawaranDikirim : c.pratinjau ?? t.belumAdaPesan;
+          const ikonPenawaran = c.jenisTerakhir === "penawaran";
           return (
             <li key={c.id}>
               <Link
@@ -215,6 +216,7 @@ export function RuangChat({ sisi, dasar }: { sisi: Sisi; dasar: string }) {
                   </span>
                   <span className="flex items-center justify-between gap-2">
                     <span className={`truncate text-[13px] ${c.belumDibaca ? "font-semibold text-foreground" : "text-muted"}`}>
+                      {ikonPenawaran && <FileText className="mr-1 inline size-3.5 align-[-2px]" aria-hidden />}
                       {c.dariSaya && c.pratinjau !== null ? t.anda : ""}{pratinjau}
                     </span>
                     {c.belumDibaca > 0 && (
@@ -233,20 +235,20 @@ export function RuangChat({ sisi, dasar }: { sisi: Sisi; dasar: string }) {
   );
 
   const percakapanEl = idAktif ? (
-    <section className="flex min-h-0 flex-col" aria-label={isi ? t.percakapanDengan.replace("{n}", isi.lawan) : t.judul}>
+    <section className="flex min-h-0 min-w-0 flex-col" aria-label={isi ? t.percakapanDengan.replace("{n}", isi.lawan) : t.judul}>
       <header className="flex items-center gap-3 border-b border-line px-3 py-2.5 sm:px-4">
         <Link href={dasar} className="grid size-10 place-items-center rounded-lg hover:bg-background lg:hidden" aria-label={t.kembali}>
           <ArrowLeft className="size-5" aria-hidden />
         </Link>
         {isi && <Avatar nama={isi.lawan} slug={isi.slug} foto={isi.foto} online={statusOnline(isi.terakhirAktif, kini) === t.online} />}
-        <span className="min-w-0">
+        <span className="min-w-0 flex-1">
           <span className="block truncate text-[16px] font-bold">{isi?.lawan ?? t.memuat}</span>
           <span className={`block text-[12px] ${statusOnline(isi?.terakhirAktif ?? null, kini) === t.online ? "font-semibold text-aman" : "text-muted"}`}>
             {statusOnline(isi?.terakhirAktif ?? null, kini)}
           </span>
         </span>
         {isi?.sisi === "pembeli" && isi.slug && (
-          <Link href={`/bengkel/${isi.slug}`} className="ml-auto hidden h-9 items-center rounded-lg border border-line-strong px-3 text-[13px] font-semibold hover:bg-background sm:inline-flex">{t.lihatBengkel}</Link>
+          <Link href={`/bengkel/${isi.slug}`} aria-label={t.lihatBengkel} className="ml-auto inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-line-strong px-2.5 text-[13px] font-semibold hover:bg-background sm:px-3"><Store className="size-4" aria-hidden /><span className="hidden sm:inline">{t.lihatBengkel}</span></Link>
         )}
       </header>
       <div role="log" aria-live="polite" aria-label={t.riwayat} tabIndex={0} className="min-h-0 flex-1 overflow-y-auto bg-background px-3 py-4 sm:px-5">
@@ -256,7 +258,7 @@ export function RuangChat({ sisi, dasar }: { sisi: Sisi; dasar: string }) {
             const saya = m.dari === isi.sisi;
             const dibaca = saya && !!isi.dibacaLawan && new Date(m.pada) <= new Date(isi.dibacaLawan);
             return (
-              <li key={m.id} className={`grid max-w-[82%] gap-1 rounded-2xl px-3.5 py-2.5 text-[15px] shadow-sm ${saya ? "justify-self-end rounded-br-md" : "justify-self-start rounded-bl-md"} ${saya && m.jenis === "teks" ? "bg-primary text-primary-fg" : "border border-line bg-surface"}`}>
+              <li key={m.id} className={`grid min-w-0 max-w-[82%] gap-1 rounded-2xl px-3.5 py-2.5 text-[15px] shadow-sm ${saya ? "justify-self-end rounded-br-md" : "justify-self-start rounded-bl-md"} ${saya && m.jenis === "teks" ? "bg-primary text-primary-fg" : "border border-line bg-surface"}`}>
                 <span className="sr-only">{saya ? t.anda : `${isi.lawan}: `}</span>
                 {m.jenis === "penawaran" ? (
                   <KartuPenawaranChat m={m} />
@@ -306,8 +308,9 @@ export function RuangChat({ sisi, dasar }: { sisi: Sisi; dasar: string }) {
         {galat && <p role="alert" className="text-[13px] font-semibold text-kurang">{galat}</p>}
         <div className="flex items-end gap-2">
           {sisi === "pemasok" && (
-            <button type="button" onClick={bukaPilihan} className="grid size-11 shrink-0 place-items-center rounded-xl border border-line-strong text-primary hover:bg-background" aria-label={t.kirimPenawaran} title={t.kirimPenawaran}>
+            <button type="button" onClick={bukaPilihan} className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-line-strong px-3 text-[14px] font-semibold text-primary hover:bg-background" aria-label={t.kirimPenawaran} title={t.kirimPenawaran}>
               <FileText className="size-5" aria-hidden />
+              <span className="hidden sm:inline">{t.penawaranTombol}</span>
             </button>
           )}
           <label htmlFor="ruang-chat-isi" className="sr-only">{t.tulis}</label>
@@ -324,7 +327,7 @@ export function RuangChat({ sisi, dasar }: { sisi: Sisi; dasar: string }) {
               }
             }}
             placeholder={t.tulis}
-            className="max-h-32 min-h-11 flex-1 resize-none rounded-xl border border-input bg-surface px-3.5 py-2.5 text-[16px] outline-none focus-visible:border-primary"
+            className="max-h-32 min-h-11 min-w-0 flex-1 resize-none rounded-xl border border-input bg-surface px-3.5 py-2.5 text-[16px] outline-none focus-visible:border-primary"
           />
           <button type="submit" disabled={sibuk} aria-disabled={!teks.trim()} className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary text-primary-fg hover:bg-primary-hover aria-disabled:bg-sunken aria-disabled:text-disabled" aria-label={t.kirim}>
             <Send className="size-5" aria-hidden />
@@ -336,7 +339,12 @@ export function RuangChat({ sisi, dasar }: { sisi: Sisi; dasar: string }) {
     <section className="hidden place-items-center p-8 text-center lg:grid">
       <span className="grid justify-items-center gap-3 text-muted">
         <MessageCircle className="size-10 text-primary/60" aria-hidden />
-        <span className="max-w-[280px] text-[15px]">{t.pilih}</span>
+        <span className="max-w-[300px] text-[15px]">{daftar?.length === 0 ? (sisi === "pembeli" ? t.kosongPembeliPanjang : t.kosongUmkmPanjang) : t.pilih}</span>
+        {daftar?.length === 0 && (
+          <Link href={sisi === "pembeli" ? "/cari" : "/pengaturan/profil"} className={`${tombolGaris} h-11 text-[14px]`}>
+            {sisi === "pembeli" ? t.keCari : t.keProfil}
+          </Link>
+        )}
       </span>
     </section>
   );

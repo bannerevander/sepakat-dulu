@@ -12,6 +12,8 @@ import { useAkun } from "@/lib/akun";
 const t = id.app;
 
 async function keluar() {
+  // UX-15: tombol keluar dekat tombol lain di HP; minta konfirmasi agar tidak keluar tanpa sengaja.
+  if (!window.confirm(t.akun.keluarYakin)) return;
   await fetch("/api/akun/keluar", { method: "POST" }).catch(() => null);
   window.location.replace("/masuk");
 }
@@ -60,14 +62,14 @@ const PEMBELI = {
   pesanan: { href: "/pembeli/pesanan", label: t.nav.pesananPembeli, ikon: ShoppingBag },
   chat: { href: "/pembeli/chat", label: t.nav.chat, ikon: MessageCircle },
 };
-const NAV_PEMBELI = [PEMBELI.beranda, PEMBELI.cari, PEMBELI.pesanan, PEMBELI.chat];
+export const NAV_PEMBELI = [PEMBELI.beranda, PEMBELI.cari, PEMBELI.pesanan, PEMBELI.chat];
 // "Catat pesanan" sudah jadi tombol utama di bawah sidebar, jadi tidak diulang sebagai item.
 const SIDEBAR = [SEMUA.beranda, SEMUA.chat, SEMUA.papan, SEMUA.kapasitas, SEMUA.lapor, SEMUA.dasbor, SEMUA.mitra, SEMUA.pengaturan];
 const TAB = [SEMUA.beranda, SEMUA.catat, SEMUA.kapasitas, SEMUA.lainnya];
-const LAINNYA = ["/lainnya", "/dasbor", "/mitra", "/pengaturan", "/mulai", "/papan"];
+const LAINNYA = ["/lainnya", "/dasbor", "/mitra", "/pengaturan", "/mulai", "/papan", "/lapor"];
 
 /** Jumlah chat belum dibaca untuk lencana navigasi; sekalian menjaga "terakhir online" tetap segar. */
-function useBelumDibaca(aktif: boolean) {
+export function useBelumDibaca(aktif: boolean) {
   const [n, setN] = useState(0);
   useEffect(() => {
     if (!aktif) return;
@@ -86,7 +88,7 @@ function useBelumDibaca(aktif: boolean) {
   return n;
 }
 
-function Lencana({ n, kecil, teks = true }: { n: number; kecil?: boolean; teks?: boolean }) {
+export function LencanaChat({ n, kecil, teks = true }: { n: number; kecil?: boolean; teks?: boolean }) {
   if (!n) return null;
   return (
     <span className={`num grid min-w-5 place-items-center rounded-full bg-primary px-1.5 font-bold text-primary-fg ${kecil ? "absolute -right-2 -top-1.5 h-[18px] text-[10px]" : "ml-auto h-5 text-[11px]"}`}>
@@ -112,14 +114,14 @@ export function AppShell({ children, sisi = "pemasok" }: { children: ReactNode; 
   if (!siap || (akun.status !== "ada" && akun.status !== "pembeli")) {
     return <div role="status" aria-live="polite" className="grid min-h-dvh place-items-center bg-background text-[15px] text-muted">{t.akun.memuat}</div>;
   }
-  const nama = akun.status === "ada" ? akun.usaha.nama : akun.email;
+  const nama = akun.status === "ada" ? akun.usaha.nama : (akun.nama ?? akun.email);
   const peran = pembeli ? t.strip.pembeli : t.strip.umkm;
   const sidebar = pembeli ? NAV_PEMBELI : SIDEBAR;
   const tab = pembeli ? NAV_PEMBELI : TAB;
   const chatHref = pembeli ? PEMBELI.chat.href : SEMUA.chat.href;
   // Detail pesanan termasuk Kotak Masuk; "Catat" hanya menyala di formulir pesanan baru.
   const aktif = (href: string) =>
-    href === "/pembeli" ? path === "/pembeli" : href === "/beranda" ? path.startsWith("/beranda") || (path.startsWith("/pesanan/") && path !== "/pesanan/baru") : path.startsWith(href);
+    href === "/pembeli" ? path === "/pembeli" : href === "/cari" ? path.startsWith("/cari") || path.startsWith("/bengkel/") : href === "/beranda" ? path.startsWith("/beranda") || (path.startsWith("/pesanan/") && path !== "/pesanan/baru") : path.startsWith(href);
   // Halaman di bawah "Lainnya" menyalakan tab Lainnya di HP.
   const aktifTab = (href: string) => (href === "/lainnya" ? LAINNYA.some((h) => path.startsWith(h)) : aktif(href));
   return (
@@ -144,7 +146,7 @@ export function AppShell({ children, sisi = "pemasok" }: { children: ReactNode; 
                 >
                   <Ikon className="size-5" aria-hidden />
                   {label}
-                  {href === chatHref && <Lencana n={belum} />}
+                  {href === chatHref && <LencanaChat n={belum} />}
                 </Link>
               ))}
             </nav>
@@ -166,7 +168,7 @@ export function AppShell({ children, sisi = "pemasok" }: { children: ReactNode; 
             {!pembeli && (
               <Link href={chatHref} aria-label={t.nav.chat} className="relative grid size-11 shrink-0 place-items-center rounded-xl border border-line-strong text-foreground hover:bg-background">
                 <MessageCircle className="size-5" aria-hidden />
-                <Lencana n={belum} kecil />
+                <LencanaChat n={belum} kecil />
               </Link>
             )}
             <button type="button" onClick={keluar} aria-label={t.akun.keluar} className="grid size-11 shrink-0 place-items-center rounded-xl border border-line-strong text-foreground hover:bg-background">
@@ -187,7 +189,7 @@ export function AppShell({ children, sisi = "pemasok" }: { children: ReactNode; 
                   >
                     <span className="relative">
                       <Ikon className="size-5" aria-hidden />
-                      {href === chatHref && <Lencana n={belum} kecil teks={false} />}
+                      {href === chatHref && <LencanaChat n={belum} kecil teks={false} />}
                     </span>
                     {label}
                     {href === chatHref && !!belum && <span className="sr-only">, {id.app.ruangChat.baru.replace("{n}", String(belum))}</span>}

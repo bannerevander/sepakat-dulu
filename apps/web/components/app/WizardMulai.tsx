@@ -74,7 +74,12 @@ function Wizard({ usaha }: { usaha: Usaha }) {
   return (
     <HalamanTunggal judul={t.judul} kembali={langkah === 1 ? "/beranda" : undefined}>
       {langkah <= 3 && (
-        <p className="num text-[13px] text-muted">{t.langkah.replace("{n}", String(langkah))}</p>
+        <div className="flex items-center gap-3 text-[13px] text-muted">
+          <div className="flex w-24 gap-1" aria-hidden>
+            {[1, 2, 3].map((i) => <span key={i} className={`h-1 flex-1 rounded-full ${i <= langkah ? "bg-primary" : "bg-line"}`} />)}
+          </div>
+          <span className="num">{t.langkah.replace("{n}", String(langkah))}</span>
+        </div>
       )}
       {langkah <= 3 ? (
         <form

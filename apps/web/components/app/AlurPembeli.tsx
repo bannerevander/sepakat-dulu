@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, CirclePause, ClipboardPen, Info, Lock, MailCheck, OctagonX, ShieldCheck, TriangleExclamationPoint, X } from "lucide-react";
@@ -121,7 +122,11 @@ export function AlurPembeli({ token }: { token: string }) {
         setMinimum(r.minimumTercatat ?? r.tenggatDiminta[0]?.jumlah ?? r.jumlah);
         setBertahap(r.bolehBertahap);
       })
-      .catch((e) => (e instanceof GalatApi && e.kode === "TAUTAN_TIDAK_BERLAKU" ? setTidakBerlaku(true) : setPesan(t.gagal)));
+      .catch((e) => {
+        if (e instanceof GalatApi && e.kode === "TAUTAN_TIDAK_BERLAKU") return setTidakBerlaku(true);
+        // QA-09: tautan milik pembeli lain → pesan jelas, bukan "belum tersambung".
+        setPesan(e instanceof GalatApi && e.kode === "TAUTAN_MILIK_AKUN_LAIN" ? id.app.perluMasuk.milikLain : t.gagal);
+      });
   }, [dasar]);
 
   // Status menunggu bengkel: perbarui sendiri sampai janji terkunci.
@@ -153,6 +158,7 @@ export function AlurPembeli({ token }: { token: string }) {
     if (e instanceof GalatApi && e.kode === "MASUK_DIPERLUKAN") return setPesan(id.app.perluMasuk.masukDulu);
     if (e instanceof GalatApi && e.kode === "KHUSUS_PEMBELI") return setPesan(id.app.perluMasuk.umkm);
     if (e instanceof GalatApi && e.kode === "TAUTAN_MILIK_AKUN_LAIN") return setPesan(id.app.perluMasuk.milikLain);
+    if (e instanceof GalatApi && e.kode === "INPUT_TIDAK_VALID") return setPesan(t.jumlahTidakValid);
     setPesan(e instanceof GalatApi && e.kode === "TERLALU_SERING" ? t.terlaluSering : t.gagal);
   };
 
@@ -251,7 +257,7 @@ export function AlurPembeli({ token }: { token: string }) {
         {ringkas && akun.status === "pembeli" && <TombolChat mulai={{ token }} label={id.app.ruangChat.chatBengkel} className="mb-4" />}
 
         {!ringkas ? (
-          <p role="status" className="flex items-center gap-2 text-[15px] text-muted">
+          pesan ? null : <p role="status" className="flex items-center gap-2 text-[15px] text-muted">
             <Detak ukuran={20} berputar />
             {t.memuat}
           </p>
@@ -290,6 +296,9 @@ export function AlurPembeli({ token }: { token: string }) {
               </ul>
             )}
             <p className="max-w-[26rem] text-[15px] text-muted">{t.menungguKunci}</p>
+            {akun.status === "pembeli" && (
+              <Link href="/pembeli/pesanan" className="inline-flex h-11 items-center justify-self-center rounded-xl border border-line-strong px-4 text-[15px] font-semibold hover:bg-background">{id.app.saya.lihat}</Link>
+            )}
           </section>
         ) : (
           <div key={langkah} className="langkah-maju grid gap-5">
@@ -307,7 +316,7 @@ export function AlurPembeli({ token }: { token: string }) {
             {langkah === 1 && t1 && (
               <>
                 <h1 ref={judul} tabIndex={-1} className="text-[26px] font-bold leading-8 tracking-[-0.015em] outline-none">
-                  {t.q1Isi.replace("{n}", formatAngka(ringkas.jumlah)).replace("{s}", satuan).replace("{t}", slot(t1))}
+                  {t.q1Isi.replace("{n}", formatAngka(t1.jumlah)).replace("{s}", satuan).replace("{t}", slot(t1))}
                 </h1>
                 <p className="-mt-2 text-[15px] text-muted">{t.q1Ket}</p>
                 <div>
@@ -387,7 +396,7 @@ export function AlurPembeli({ token }: { token: string }) {
                 <dl className="num grid gap-3 rounded-[var(--radius-lg)] border border-line bg-surface p-4 text-[14px]">
                   <div className="grid gap-1">
                     <dt className="text-muted">{t.jadwal}</dt>
-                    {(opsiDipilih?.tenggat ?? (t1 && t2 ? [{ ...t1, jumlah: usulan }, { ...t2, jumlah: tabel.jumlah - usulan }] : [])).map((x) => (
+                    {(opsiDipilih?.tenggat ?? (t1 && t2 ? [{ ...t1, jumlah: usulan }, { ...t2, jumlah: tabel.jumlah - usulan }] : [])).filter((x) => x.jumlah > 0).map((x) => (
                       <dd key={x.tanggal + x.batas} className="flex justify-between font-semibold"><span>{slot(x)}</span><span>{formatAngka(x.jumlah)} {satuan}</span></dd>
                     ))}
                   </div>
@@ -451,8 +460,9 @@ export function AlurPembeli({ token }: { token: string }) {
                 label={t.cobaIsi.replace("{t}", slot(t1!))}
                 satuan={satuan}
                 langkah={tabel.kelipatanBatch}
-                min={Math.min(tabel.jumlah, Math.ceil(tabel.minimumWajib / tabel.kelipatanBatch) * tabel.kelipatanBatch)}
-                max={tabel.jumlah}
+                min={Math.min(Math.max(tabel.kelipatanBatch, tabel.jumlah - tabel.kelipatanBatch), Math.ceil(tabel.minimumWajib / tabel.kelipatanBatch) * tabel.kelipatanBatch)}
+                // QA-05: dua tenggat → tenggat 2 tidak boleh 0.
+                max={Math.max(tabel.kelipatanBatch, tabel.jumlah - tabel.kelipatanBatch)}
               />
               <div className="num flex justify-between text-[14px] text-muted">
                 <span>{t.sisaIsi.replace("{t}", slot(t2))}</span>
