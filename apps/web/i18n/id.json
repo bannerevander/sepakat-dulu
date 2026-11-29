@@ -249,7 +249,8 @@
   "app": {
     "strip": {
       "keBeranda": "Halaman depan",
-      "umkm": "UMKM"
+      "umkm": "UMKM",
+      "pembeli": "Pembeli"
     },
     "nav": {
       "label": "Navigasi aplikasi",
@@ -267,7 +268,11 @@
       "profil": "Profil publik",
       "papan": "Papan permintaan",
       "catatPendek": "Catat",
-      "saya": "Pesanan saya"
+      "saya": "Pesanan saya",
+      "chat": "Chat",
+      "berandaPembeli": "Beranda",
+      "pesananPembeli": "Pesanan",
+      "cariPendek": "Cari"
     },
     "kotak": {
       "judul": "Kotak Masuk",
@@ -1127,6 +1132,80 @@
       "pilihanSub": "Setiap bengkel menguji jadwalnya sebelum menyanggupi. Pilih, lihat profilnya, lalu minta penawaran.",
       "pilihanSemua": "Lihat semua bengkel",
       "rekomendasiJudul": "Rekomendasi bengkel untuk Anda"
+    },
+    "ruangChat": {
+      "judul": "Chat",
+      "memuat": "Memuat…",
+      "kosongPembeli": "Belum ada chat. Buka profil bengkel lalu tekan \"Chat penjual\".",
+      "kosongUmkm": "Belum ada chat dari pembeli.",
+      "pilih": "Pilih percakapan di kiri untuk mulai membalas.",
+      "belumAdaPesan": "Belum ada pesan",
+      "penawaranDikirim": "📄 Penawaran dikirim",
+      "anda": "Anda: ",
+      "baru": "{n} pesan belum dibaca",
+      "percakapanDengan": "Percakapan dengan {n}",
+      "kembali": "Kembali ke daftar chat",
+      "online": "Online",
+      "terakhir": "Terakhir online {t}",
+      "lihatBengkel": "Lihat bengkel",
+      "riwayat": "Riwayat chat",
+      "mulaiPercakapan": "Tulis pesan pertama Anda. Bengkel membalas di sini, dan penawaran juga dikirim lewat chat ini.",
+      "kartuJudul": "Penawaran",
+      "bukaPenawaran": "Buka penawaran",
+      "lihatPesanan": "Lihat pesanan",
+      "penawaranHilang": "Penawaran ini sudah tidak tersedia.",
+      "status": {
+        "draf": "Disiapkan bengkel",
+        "menunggu_pengesahan": "Disiapkan bengkel",
+        "dibagikan": "Menunggu jawaban pembeli",
+        "diusulkan_pembeli": "Pembeli mengusulkan perubahan",
+        "disepakati": "Terkunci",
+        "ditolak": "Ditolak",
+        "kedaluwarsa": "Kedaluwarsa"
+      },
+      "dibaca": "Dibaca",
+      "terkirim": "Terkirim",
+      "pilihPenawaran": "Kirim penawaran untuk pembeli ini",
+      "batal": "Tutup",
+      "tidakAdaPenawaran": "Belum ada penawaran yang siap dikirim. Buka pesanan, jalankan Uji Hari Apes, lalu tekan \"Bagikan ke pembeli\"; setelah itu penawaran bisa dikirim di sini.",
+      "kirimPenawaran": "Kirim penawaran",
+      "tulis": "Tulis pesan…",
+      "kirim": "Kirim",
+      "chatPenjual": "Chat penjual",
+      "chatPembeli": "Chat dengan pembeli",
+      "chatBengkel": "Chat dengan bengkel",
+      "membuka": "Membuka chat…",
+      "galat": {
+        "umum": "Belum bisa diproses. Coba lagi.",
+        "PERCAKAPAN_TIDAK_ADA": "Percakapan tidak ditemukan.",
+        "CHAT_PENUH": "Percakapan ini sudah penuh.",
+        "TERLALU_SERING": "Terlalu sering. Tunggu sebentar lalu coba lagi.",
+        "TAUTAN_MILIK_AKUN_LAIN": "Pesanan ini milik pembeli lain.",
+        "PENAWARAN_TIDAK_AKTIF": "Penawaran ini belum dibagikan atau sudah berakhir. Bagikan ulang dari halaman pesanan.",
+        "KHUSUS_PEMBELI": "Masuk sebagai pembeli untuk chat dengan bengkel.",
+        "KHUSUS_UMKM": "Hanya akun UMKM yang bisa mengirim penawaran.",
+        "AKSES_DITOLAK": "Tidak bisa membuka chat ini.",
+        "INPUT_TIDAK_VALID": "Pesan tidak valid.",
+        "TAUTAN_TIDAK_BERLAKU": "Tautan penawaran sudah tidak berlaku.",
+        "belumAdaPembeli": "Pembeli belum masuk ke akunnya. Chat terbuka setelah pembeli membuka tautan penawaran dan masuk.",
+        "DATA_BELUM_SAH": "Data produksi belum disahkan. Sahkan kapasitas dulu."
+      }
+    },
+    "dasborPembeli": {
+      "halo": "Halo, {n}",
+      "sub": "Pantau pesanan, balas chat bengkel, dan cari bengkel baru dari sini.",
+      "aktif": "Pesanan berjalan",
+      "menunggu": "Menunggu jawaban Anda",
+      "belumDibaca": "Chat belum dibaca",
+      "permintaan": "Permintaan terkirim",
+      "pesananTerbaru": "Pesanan terbaru",
+      "chatTerbaru": "Chat terbaru",
+      "semuaPesanan": "Semua pesanan",
+      "semuaChat": "Semua chat",
+      "kosongPesanan": "Belum ada pesanan.",
+      "kosongChat": "Belum ada chat.",
+      "cari": "Cari bengkel",
+      "cariSub": "Cari nama, produk, atau kota"
     }
   }
 }
