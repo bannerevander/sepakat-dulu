@@ -100,7 +100,7 @@ export function CariBengkel() {
           e.preventDefault();
           kirim();
         }}
-        className="grid gap-4 rounded-[var(--radius-lg)] border border-line bg-surface p-5 sm:grid-cols-2"
+        className="grid items-start gap-4 rounded-[var(--radius-lg)] border border-line bg-surface p-5 sm:grid-cols-2 lg:grid-cols-4"
       >
         <Bidang label={t.produk} htmlFor="c-produk">
           <select id="c-produk" value={produk} onChange={(e) => setProduk(e.target.value as Produk)} className={isian}>
@@ -116,17 +116,20 @@ export function CariBengkel() {
             {KOTA.map((k) => <option key={k} value={k}>{k}</option>)}
           </select>
         </Bidang>
-        <Bidang label={t.tanggal} htmlFor="c-hari" bantu={t.tanggalBantu}>
+        {/* Teks bantu di bawah kotak agar label dan kotak sejajar dengan isian di sebelahnya. */}
+        <div className="grid gap-1.5">
+          <label htmlFor="c-hari" className="text-[15px] font-semibold">{t.tanggal}</label>
           <select id="c-hari" value={hari} onChange={(e) => setHari(Number(e.target.value))} className={isian} aria-describedby="c-hari-bantu">
             {HARI_PILIHAN.map((i) => <option key={i} value={i}>{formatTanggal(hariCari()[i])}</option>)}
           </select>
-        </Bidang>
+          <p id="c-hari-bantu" className="text-[13px] text-muted">{t.tanggalBantu}</p>
+        </div>
         {galat.length > 0 && (
-          <ul role="alert" className="grid gap-1 rounded-xl border border-kurang-line bg-kurang-bg p-3 text-[14px] font-semibold text-kurang sm:col-span-2">
+          <ul role="alert" className="grid gap-1 rounded-xl border border-kurang-line bg-kurang-bg p-3 text-[14px] font-semibold text-kurang sm:col-span-2 lg:col-span-4">
             {galat.map((g) => <li key={g}>{g}</li>)}
           </ul>
         )}
-        <button type="submit" aria-disabled={jalan} className={`${tombolUtama} sm:col-span-2`}>
+        <button type="submit" aria-disabled={jalan} className={`${tombolUtama} sm:col-span-2 lg:col-span-4`}>
           {jalan ? <Detak ukuran={20} berputar /> : <Search className="size-5" aria-hidden />}
           {jalan ? t.mencari : t.tombol}
         </button>
