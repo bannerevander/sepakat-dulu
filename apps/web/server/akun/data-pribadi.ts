@@ -1,7 +1,7 @@
 import "server-only";
 import type postgres from "postgres";
 import { z } from "zod";
-import { cocokSandi } from "./sandi";
+import { cocokSandi, hashSandi } from "./sandi";
 import { Galat } from "@/server/konfirmasi/workspace";
 
 // FR-PRIV-01 (UU 27/2022): pemilik akun bisa mengunduh datanya dan menghapus akunnya sendiri.
@@ -48,6 +48,32 @@ export async function eksporData(sql: postgres.Sql, akun: string) {
       from public.permintaan_masuk where workspace_id = ${ws}`;
     return { akun: a, usaha: usaha[0] ?? null, profil: profil[0] ?? null, kapasitas, pesanan, kesepakatan, lapor, mitra, permintaan, percakapan, diekspor: new Date().toISOString() };
   });
+}
+
+// Minimal 6 sama dengan daftar (D-19).
+// R08-05: sandi baru tidak boleh spasi saja, berisi karakter kontrol (tak bisa diketik ulang di /masuk), atau sama dengan yang lama.
+export const gantiSandiSkema = z
+  .strictObject({
+    sandiLama: z.string().min(1).max(128),
+    sandiBaru: z.string().min(6).max(128).refine((s) => s.trim().length > 0 && !/[\u0000-\u001f\u007f]/.test(s)),
+  })
+  .refine((d) => d.sandiBaru !== d.sandiLama);
+
+/**
+ * Ganti kata sandi saat sudah masuk; wajib kata sandi lama (sesi yang tertinggal di perangkat lain saja tidak cukup).
+ * shortcut: cookie sesi tanpa tabel sesi, jadi perangkat lain yang sudah masuk tetap masuk sampai cookie-nya
+ * kedaluwarsa (maks. 30 hari); tambah tabel sesi bila perlu "keluar dari semua perangkat".
+ */
+export async function gantiSandi(sql: postgres.Sql, akun: string, sandiLama: string, sandiBaru: string) {
+  // R08-02: scrypt di luar transaksi (tidak menahan koneksi/kunci); simpan dengan compare-and-swap pada hash lama.
+  const [a] = await sql<{ sandi_hash: string }[]>`select sandi_hash from public.akun where id = ${akun}`;
+  if (!a) throw new Galat("MASUK_DIPERLUKAN", 401);
+  if (!(await cocokSandi(sandiLama, a.sandi_hash))) throw new Galat("MASUK_GAGAL", 401);
+  const hashBaru = await hashSandi(sandiBaru);
+  const ganti = await sql`update public.akun set sandi_hash = ${hashBaru} where id = ${akun} and sandi_hash = ${a.sandi_hash} returning id`;
+  // Diganti bersamaan dari tempat lain (atau akun dihapus): sandi lama yang dikirim tidak berlaku lagi.
+  if (!ganti.length) throw new Galat("MASUK_GAGAL", 401);
+  return { diganti: true as const };
 }
 
 export const hapusAkunSkema = z.strictObject({ email: z.string().trim().toLowerCase().max(254), sandi: z.string().min(1).max(128) });

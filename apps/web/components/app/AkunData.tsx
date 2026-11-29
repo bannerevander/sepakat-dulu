@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Download, Trash2 } from "lucide-react";
+import { Download, KeyRound, Trash2 } from "lucide-react";
 import id from "@/i18n/id.json";
-import { Bidang, Kartu, KepalaHalaman, isian, tombolGaris } from "@/components/ui/dasar";
+import { Bidang, Kabar, Kartu, KepalaHalaman, isian, tombolGaris } from "@/components/ui/dasar";
 import { TabPengaturan } from "./TabPengaturan";
 import { Detak } from "./Detak";
 import { useAkun } from "@/lib/akun";
@@ -16,7 +16,11 @@ export function AkunData({ pemasok }: { pemasok: boolean }) {
   const email = akun.status === "ada" || akun.status === "pembeli" ? akun.email : "";
   const [ketik, setKetik] = useState("");
   const [sandi, setSandi] = useState("");
-  const [sibuk, setSibuk] = useState<"" | "ekspor" | "hapus">("");
+  const [sibuk, setSibuk] = useState<"" | "ekspor" | "sandi" | "hapus">("");
+  const [lama, setLama] = useState("");
+  const [baru, setBaru] = useState("");
+  const [ulang, setUlang] = useState("");
+  const [kabarSandi, setKabarSandi] = useState("");
   const [galat, setGalat] = useState("");
 
   const ekspor = async () => {
@@ -36,6 +40,25 @@ export function AkunData({ pemasok }: { pemasok: boolean }) {
     } finally {
       setSibuk("");
     }
+  };
+
+  const gantiSandi = async () => {
+    if (sibuk) return;
+    if (!lama || baru.length < 6 || !baru.trim()) return setKabarSandi(t.sandiPendek);
+    if (baru !== ulang) return setKabarSandi(t.sandiBeda);
+    if (baru === lama) return setKabarSandi(t.sandiSama);
+    setSibuk("sandi");
+    setKabarSandi("");
+    const r = await fetch("/api/akun/sandi", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sandiLama: lama, sandiBaru: baru }) }).catch(() => null);
+    setSibuk("");
+    if (r?.ok) {
+      setLama("");
+      setBaru("");
+      setUlang("");
+      return setKabarSandi(t.sandiDiganti);
+    }
+    const kode = ((await r?.json().catch(() => null)) as { kode?: string } | null)?.kode;
+    setKabarSandi(kode === "MASUK_GAGAL" ? t.sandiLamaSalah : kode === "TERLALU_SERING" ? t.sandiTerlaluSering : kode === "MASUK_DIPERLUKAN" ? t.sesiHabis : kode === "INPUT_TIDAK_VALID" ? t.sandiTidakSah : t.gagal);
   };
 
   const hapus = async () => {
@@ -63,6 +86,28 @@ export function AkunData({ pemasok }: { pemasok: boolean }) {
           {sibuk === "ekspor" ? <Detak ukuran={18} berputar /> : <Download className="size-4" aria-hidden />}
           {t.ekspor}
         </button>
+      </Kartu>
+      <Kartu className="grid gap-3">
+        <h2 className="text-[17px] font-bold">{t.sandiJudul}</h2>
+        <p className="text-[14px] text-muted">{t.sandiIsi}</p>
+        <form method="post" noValidate className="grid gap-3" onSubmit={(e) => { e.preventDefault(); gantiSandi(); }}>
+          {/* Email tersembunyi agar pengelola kata sandi menyimpan sandi baru untuk akun yang benar. */}
+          <input type="email" value={email} autoComplete="username" readOnly hidden />
+          <Bidang label={t.sandiLama} htmlFor="sandi-lama">
+            <input id="sandi-lama" type="password" value={lama} onChange={(e) => setLama(e.target.value)} autoComplete="current-password" maxLength={128} aria-invalid={kabarSandi === t.sandiLamaSalah} className={isian} />
+          </Bidang>
+          <Bidang label={t.sandiBaru} htmlFor="sandi-baru" bantu={t.sandiBantu}>
+            <input id="sandi-baru" type="password" value={baru} onChange={(e) => setBaru(e.target.value)} autoComplete="new-password" aria-describedby="sandi-baru-bantu" maxLength={128} className={isian} />
+          </Bidang>
+          <Bidang label={t.sandiUlang} htmlFor="sandi-ulang">
+            <input id="sandi-ulang" type="password" value={ulang} onChange={(e) => setUlang(e.target.value)} autoComplete="new-password" maxLength={128} className={isian} />
+          </Bidang>
+          <button type="submit" aria-disabled={!!sibuk} aria-busy={sibuk === "sandi"} className={`${tombolGaris} w-fit aria-disabled:opacity-50`}>
+            {sibuk === "sandi" ? <Detak ukuran={18} berputar /> : <KeyRound className="size-4" aria-hidden />}
+            {t.sandiSimpan}
+          </button>
+          <Kabar teks={kabarSandi} galat={!!kabarSandi && kabarSandi !== t.sandiDiganti} />
+        </form>
       </Kartu>
       <Kartu className="grid gap-3 border-kurang-line">
         <h2 className="text-[17px] font-bold text-kurang">{t.hapusJudul}</h2>

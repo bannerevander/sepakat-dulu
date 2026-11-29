@@ -2,8 +2,8 @@ import { randomBytes, randomUUID } from "node:crypto";
 import postgres from "postgres";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { salinContoh } from "../../apps/web/server/akun/contoh";
-import { hapusAkun } from "../../apps/web/server/akun/data-pribadi";
-import { hashSandi } from "../../apps/web/server/akun/sandi";
+import { gantiSandi, gantiSandiSkema, hapusAkun } from "../../apps/web/server/akun/data-pribadi";
+import { cocokSandi, hashSandi } from "../../apps/web/server/akun/sandi";
 import { bacaPeringatan } from "../../apps/web/server/data/peringatan";
 import { catatRealisasi } from "../../apps/web/server/data/realisasi";
 
@@ -44,6 +44,29 @@ it("hapus akun UMKM: wajib email + kata sandi; seluruh usaha (janji, alokasi, bu
   expect(await sql`select 1 from workspaces where id = ${u.ws}`).toHaveLength(0);
   expect(await sql`select 1 from kesepakatan where workspace_id = ${u.ws}`).toHaveLength(0);
   expect(await sql`select 1 from akun where id = ${u.akun}`).toHaveLength(0);
+});
+
+it("ganti kata sandi: wajib sandi lama; sesudahnya hanya sandi baru yang cocok", async () => {
+  const u = await umkmContoh();
+  expect(await gagal(gantiSandi(sql, u.akun, "salah", "baru12345"))).toBe("MASUK_GAGAL");
+  expect(await gantiSandi(sql, u.akun, "rahasia123", "baru12345")).toEqual({ diganti: true });
+  const [a] = await sql<{ sandi_hash: string }[]>`select sandi_hash from akun where id = ${u.akun}`;
+  expect(await cocokSandi("baru12345", a.sandi_hash)).toBe(true);
+  expect(await cocokSandi("rahasia123", a.sandi_hash)).toBe(false);
+  // R08-02: dua penggantian serentak dengan sandi lama yang sama → tepat satu berhasil (compare-and-swap).
+  const hasil = await Promise.all([gantiSandi(sql, u.akun, "baru12345", "satu12345"), gantiSandi(sql, u.akun, "baru12345", "dua12345")].map(gagal));
+  expect(hasil.sort()).toEqual(["MASUK_GAGAL", "lolos"]);
+  const [b] = await sql<{ sandi_hash: string }[]>`select sandi_hash from akun where id = ${u.akun}`;
+  const sandiAkhir = (await cocokSandi("satu12345", b.sandi_hash)) ? "satu12345" : "dua12345";
+  expect(await cocokSandi(sandiAkhir, b.sandi_hash)).toBe(true);
+  await hapusAkun(sql, u.akun, u.email, sandiAkhir);
+});
+
+it("skema ganti sandi: tolak sandi baru spasi saja, berkarakter kontrol, atau sama dengan yang lama", () => {
+  for (const sandiBaru of ["      ", "abc\ndefg", "rahasia123"]) {
+    expect(gantiSandiSkema.safeParse({ sandiLama: "rahasia123", sandiBaru }).success).toBe(false);
+  }
+  expect(gantiSandiSkema.safeParse({ sandiLama: "rahasia123", sandiBaru: "baru 12345" }).success).toBe(true);
 });
 
 it("hapus akun pembeli: nomor WhatsApp di permintaan yang sudah dicatat bengkel ikut dihapus (UU PDP)", async () => {
