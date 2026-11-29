@@ -823,7 +823,7 @@
     "mulai": {
       "judul": "Siapkan usaha Anda",
       "langkah": "Langkah {n} dari 3",
-      "l1": "Nama usaha dan zona waktu",
+      "l1": "Nama, lokasi, dan zona waktu",
       "nama": "Nama usaha",
       "namaContoh": "Contoh: Konveksi Medan-A",
       "zona": "Zona waktu",
@@ -858,7 +858,14 @@
       "limaHari": "Senin–Jumat",
       "enamHari": "Senin–Sabtu",
       "keKapasitas": "Sahkan kapasitas",
-      "galatSabtu": "Sabtu sudah disahkan sebagai hari kerja atau sudah ada lembur. Ubah sel Sabtu di halaman Kapasitas dulu."
+      "galatSabtu": "Sabtu sudah disahkan sebagai hari kerja atau sudah ada lembur. Ubah sel Sabtu di halaman Kapasitas dulu.",
+      "kota": "Kota/kabupaten usaha",
+      "pilihKota": "Pilih kota",
+      "alamat": "Alamat lengkap usaha",
+      "alamatBantu": "Nama jalan, nomor, kelurahan/desa, kecamatan. Tampil di profil bengkel agar pembeli bisa datang.",
+      "alamatContoh": "Jl. Jend. Sudirman No. 12, Kel. Purwokerto Lor, Kec. Purwokerto Timur",
+      "galatKota": "Pilih kota tempat usaha Anda.",
+      "galatAlamat": "Isi alamat lengkap (minimal 10 huruf)."
     },
     "galat": {
       "404Judul": "Halaman tidak ditemukan",
@@ -950,7 +957,8 @@
         "CATATAN": "Catatan paling banyak 280 karakter.",
         "umum": "Permintaan belum terkirim. Coba lagi.",
         "TERLALU_SERING": "Terlalu banyak permintaan dari nomor atau perangkat ini. Coba lagi besok, atau hubungi bengkel lewat WhatsApp."
-      }
+      },
+      "alamat": "Alamat"
     },
     "profilPublik": {
       "judul": "Profil publik",
@@ -978,7 +986,9 @@
       "fotoTerhapus": "Foto dihapus.",
       "fotoGagal": "Foto belum tersimpan. Pakai JPG, PNG, atau WebP lalu coba lagi.",
       "fotoAlt": "Foto usaha {nama}",
-      "fotoKosong": "Belum ada foto. Kartu memakai ilustrasi sektor."
+      "fotoKosong": "Belum ada foto. Kartu memakai ilustrasi sektor.",
+      "alamat": "Alamat lengkap",
+      "alamatBantu": "Tampil di halaman profil bengkel. Boleh dikosongkan."
     },
     "akun": {
       "masukJudul": "Masuk ke Sepakat Dulu",
@@ -1107,7 +1117,7 @@
     "direktori": {
       "heroEyebrow": "Marketplace bengkel UMKM",
       "heroJudul": "Temukan bengkel UMKM yang sanggup",
-      "heroSub": "Cari konveksi, sablon, dan percetakan di sekitar Medan. Lihat rekam jejak janjinya, lalu minta penawaran langsung.",
+      "heroSub": "Cari konveksi, sablon, dan percetakan dari Sumatera sampai Jawa. Lihat rekam jejak janjinya, lalu minta penawaran langsung.",
       "statBengkel": "{n} bengkel",
       "statKota": "{n} kota",
       "statTepat": "Jadwal diuji 1 hari apes",

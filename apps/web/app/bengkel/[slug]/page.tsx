@@ -41,6 +41,11 @@ async function ProfilBengkel({ params }: { params: Promise<{ slug: string }> }) 
           <MapPin className="size-4" aria-hidden />
           {b.kota} · {id.app.sektor[b.sektor]}
         </p>
+        {b.alamat && (
+          <p className="text-[14px] text-muted">
+            <span className="font-semibold text-foreground">{t.alamat}:</span> {b.alamat}
+          </p>
+        )}
         <p className="text-[15px]">{b.deskripsi}</p>
         {!b.contoh && <TombolChat mulai={{ slug: b.slug }} label={id.app.ruangChat.chatPenjual} className="mt-2 justify-items-start" />}
       </div>

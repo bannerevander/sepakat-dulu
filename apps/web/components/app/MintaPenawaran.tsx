@@ -10,7 +10,8 @@ import { Detak } from "./Detak";
 import { kirimPermintaan, pasangPermintaan } from "@/app/cari/aksi";
 import { useAkun } from "@/lib/akun";
 import { PerluMasukPembeli } from "./PerluMasukPembeli";
-import { hariCari, HARI_PILIHAN, KOTA, type Produk } from "@/lib/cari/umum";
+import { hariCari, HARI_PILIHAN, type Produk } from "@/lib/cari/umum";
+import { OpsiKota } from "@/components/ui/OpsiKota";
 import { formatTanggal } from "@/lib/format";
 
 const t = id.app.bengkel;
@@ -112,7 +113,7 @@ export function MintaPenawaran({ slug, nama, produk: daftarProduk, papan = false
           <Bidang label={tp.kota} htmlFor="m-kota">
             <select id="m-kota" value={kota} onChange={(e) => setKota(e.target.value)} className={isian}>
               <option value="">{id.app.cari.semuaKota}</option>
-              {KOTA.map((k) => <option key={k} value={k}>{k}</option>)}
+              <OpsiKota />
             </select>
           </Bidang>
         )}
