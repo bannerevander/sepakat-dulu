@@ -41,7 +41,7 @@ export function FormAkun({ mode }: { mode: "masuk" | "daftar" }) {
       const j = ((await r.json().catch(() => null)) as { jenis?: Jenis; siap?: boolean } | null) ?? {};
       const ke = tujuanAman(params.get("ke") ?? "", window.location.origin);
       // UMKM baru menyiapkan usaha dulu; pembeli kembali ke halaman asal (mis. profil bengkel) atau Pesanan saya.
-      const tujuan = j.jenis === "pembeli" ? (ke ?? "/saya") : daftar && !j.siap ? "/mulai" : (ke ?? "/beranda");
+      const tujuan = j.jenis === "pembeli" ? (ke ?? "/pembeli") : daftar && !j.siap ? "/mulai" : (ke ?? "/beranda");
       // Muat ulang penuh agar data akun sebelumnya di memori browser hilang.
       return window.location.assign(tujuan);
     }

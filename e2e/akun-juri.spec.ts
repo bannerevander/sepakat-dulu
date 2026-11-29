@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 import { daftar, daftarPembeli } from "./akun";
 
 test("akun percobaan juri: uji → bagikan tautan bertoken → pembeli memilih → kunci → Bukti Sepakat", async ({ page, browser }, info) => {
+  // Dua konteks browser + polling chat: lebih lama dari batas bawaan saat server dev sibuk.
+  test.setTimeout(90_000);
   await daftar(page, { contoh: true });
   await page.goto("/beranda");
   // Akun percobaan tampil seperti akun biasa: tanpa label atau panduan khusus.
@@ -38,11 +40,35 @@ test("akun percobaan juri: uji → bagikan tautan bertoken → pembeli memilih �
   await expect(pb.getByRole("heading", { name: "Pilihan diterima" })).toBeVisible();
 
   // Pesanan tersimpan di akun pembeli dan bisa dibuka lagi dari Pesanan saya.
-  await pb.goto("/saya");
+  await pb.goto("/pembeli/pesanan");
   await expect(pb.getByRole("button", { name: /Konveksi Medan-A · 500 tas/ })).toBeVisible();
   await pb.getByRole("button", { name: /Konveksi Medan-A · 500 tas/ }).click();
   await expect(pb).toHaveURL(/\/b\/[A-Za-z0-9_-]{43}$/);
   await expect(pb.getByRole("heading", { name: "Pilihan diterima" })).toBeVisible();
+
+  // D-28: chat ala marketplace. Pembeli mulai dari penawaran; bengkel membalas dan mengirim kartu penawaran di chat.
+  await pb.getByRole("button", { name: "Chat dengan bengkel" }).click();
+  await expect(pb).toHaveURL(/\/pembeli\/chat\/[0-9a-f-]{36}$/, { timeout: 15_000 });
+  const tulisPb = pb.getByRole("textbox", { name: "Tulis pesan…" });
+  await tulisPb.fill("Bisa kirim contoh bahan dulu?");
+  await tulisPb.press("Enter");
+  await expect(pb.getByRole("log").getByText("Bisa kirim contoh bahan dulu?")).toBeVisible();
+  await expect(pb.getByRole("log").getByLabel("Terkirim")).toBeVisible();
+
+  await page.goto("/chat");
+  await page.getByRole("link", { name: /Bisa kirim contoh bahan dulu\?/ }).click();
+  await expect(page.getByRole("log").getByText("Bisa kirim contoh bahan dulu?")).toBeVisible();
+  await page.getByRole("textbox", { name: "Tulis pesan…" }).fill("Bisa, besok kami kirim.");
+  await page.getByRole("button", { name: "Kirim", exact: true }).click();
+  await page.getByRole("button", { name: "Kirim penawaran" }).click();
+  await page.getByRole("button", { name: /500 tas/ }).click();
+  await expect(page.getByRole("log").getByRole("link", { name: "Lihat pesanan" })).toBeVisible();
+
+  // Pembeli melihat balasan + kartu penawaran (polling), lalu bengkel melihat tanda dibaca.
+  await expect(pb.getByRole("log").getByText("Bisa, besok kami kirim.")).toBeVisible({ timeout: 15_000 });
+  await expect(pb.getByRole("log").getByRole("button", { name: "Buka penawaran" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("log").getByLabel("Dibaca").first()).toBeVisible({ timeout: 15_000 });
+  await expect(pb.getByText("Online")).toBeVisible();
   await ctx.close();
 
   await page.goto(detail);
@@ -86,7 +112,9 @@ test("halaman depan: judul, CTA daftar tanpa demo, dan simulasi", async ({ page 
   expect(scrollW).toBeLessThanOrEqual(390);
 });
 
-test("chat pembeli ↔ UMKM dengan penanda pesan baru di Kotak Masuk dan tautan pembeli (D-22)", async ({ page, browser }, info) => {
+test("chat terpisah dari Kotak Masuk: lencana Chat, dashboard pembeli, chat dari detail pesanan (D-28)", async ({ page, browser }, info) => {
+  // Dua konteks browser + polling chat: lebih lama dari batas bawaan saat server dev sibuk.
+  test.setTimeout(90_000);
   await daftar(page, { contoh: true });
   await page.goto("/beranda");
   await page.getByRole("link", { name: /Panitia Pameran UMKM/ }).first().click();
@@ -96,32 +124,35 @@ test("chat pembeli ↔ UMKM dengan penanda pesan baru di Kotak Masuk dan tautan 
   await page.keyboard.press("Escape");
   const detail = page.url();
 
-  // Pembeli di browser terpisah dengan akun pembeli (D-26): chat tersimpan di akunnya.
+  // Pembeli (akun sendiri, D-26) mulai chat dari penawaran.
   const ctx = await browser.newContext({ baseURL: info.project.use.baseURL });
   const pb = await ctx.newPage();
   await daftarPembeli(pb, tautan!);
-  await pb.getByRole("button", { name: /Pesan dengan/ }).click();
-  await pb.getByLabel("Tulis pesan").fill("Apakah bisa warna biru?");
+  await pb.getByRole("button", { name: "Chat dengan bengkel" }).click();
+  await expect(pb).toHaveURL(/\/pembeli\/chat\/[0-9a-f-]{36}$/, { timeout: 15_000 });
+  await pb.getByRole("textbox", { name: "Tulis pesan…" }).fill("Apakah bisa warna biru?");
   await pb.getByRole("button", { name: "Kirim", exact: true }).click();
   await expect(pb.getByRole("log").getByText("Apakah bisa warna biru?")).toBeVisible();
 
-  // UMKM: penanda di Kotak Masuk dan di Detail pesanan, lalu membalas.
+  // UMKM: chat masuk ke menu Chat (lencana), bukan ke "Perlu tindakan" di Kotak Masuk.
   await page.goto("/beranda");
-  await expect(page.getByText("1 pesan baru dari pembeli")).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Chat/ }).getByText("1 pesan belum dibaca")).toBeAttached({ timeout: 20_000 });
+  await expect(page.getByText(/pesan baru/)).toHaveCount(0);
   await page.goto(detail);
-  await expect(page.getByText("1 pesan baru", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: /Pesan dengan/ }).click();
+  await page.getByRole("button", { name: "Chat dengan pembeli" }).click();
+  await expect(page).toHaveURL(/\/chat\/[0-9a-f-]{36}$/, { timeout: 15_000 });
   await expect(page.getByRole("log").getByText("Apakah bisa warna biru?")).toBeVisible();
-  await page.getByLabel("Tulis pesan").fill("Bisa, tanpa biaya tambahan.");
+  await page.getByRole("textbox", { name: "Tulis pesan…" }).fill("Bisa, tanpa biaya tambahan.");
   await page.getByRole("button", { name: "Kirim", exact: true }).click();
   await expect(page.getByRole("log").getByText("Bisa, tanpa biaya tambahan.")).toBeVisible();
-  await page.goto("/beranda");
-  await expect(page.getByText(/pesan baru dari pembeli/)).toHaveCount(0);
 
-  // Pembeli melihat penanda balasan baru, lalu membacanya.
-  await pb.reload();
-  await expect(pb.getByText("1 pesan baru", { exact: true })).toBeVisible();
-  await pb.getByRole("button", { name: /Pesan dengan/ }).click();
+  // Pembeli: dashboard menampilkan chat belum dibaca, lalu membukanya dari daftar chat.
+  await pb.goto("/pembeli");
+  await expect(pb.getByRole("heading", { name: /^Halo, e2e-pb-/ })).toBeVisible();
+  await expect(pb.getByRole("link", { name: /Bisa, tanpa biaya tambahan\./ })).toBeVisible({ timeout: 15_000 });
+  await pb.getByRole("navigation").getByRole("link", { name: /^Chat/ }).click();
+  await expect(pb).toHaveURL(/\/pembeli\/chat$/);
+  await pb.getByRole("link", { name: /Bisa, tanpa biaya tambahan\./ }).click();
   await expect(pb.getByRole("log").getByText("Bisa, tanpa biaya tambahan.")).toBeVisible();
   await ctx.close();
 });

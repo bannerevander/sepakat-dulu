@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ChevronRight, MessageCircle, PackagePlus } from "lucide-react";
+import { ChevronRight, PackagePlus } from "lucide-react";
 import id from "@/i18n/id.json";
 import { Lencana, type KunciStatus } from "@/components/ui/Lencana";
 import { IkonWhatsApp } from "@/components/ui/IkonWhatsApp";
@@ -15,7 +15,7 @@ import type { HasilDasbor } from "@/server/kontrak-pemasok";
 
 const t = id.app.kotak;
 type Menunggu = "anda" | "pembeli" | null;
-interface Baris { id: string; pembeli: string; jumlah: number; satuan: string; ringkas: string; status: KunciStatus; menunggu: Menunggu; aksi: string; href: string; wa?: string | null; pesanBaru?: number }
+interface Baris { id: string; pembeli: string; jumlah: number; satuan: string; ringkas: string; status: KunciStatus; menunggu: Menunggu; aksi: string; href: string; wa?: string | null }
 
 // design.md §10.2: siapa yang ditunggu untuk tiap status penawaran.
 const PETA: Record<string, [KunciStatus, Menunggu]> = {
@@ -37,7 +37,6 @@ function barisPesanan(p: DataKotakMasuk["pesanan"][number]): Baris {
   return {
     id: p.id, pembeli: p.label, jumlah: p.jumlah, satuan: satuanDari(p.produk), ringkas: wajib(p.tanggalWajib),
     status, menunggu, aksi: (t.aksi as Record<string, string>)[s] ?? "", href: p.idPenawaran ? `/pesanan/${p.idPenawaran}` : "/beranda",
-    pesanBaru: p.pesanBaru,
   };
 }
 
@@ -64,8 +63,8 @@ export function KotakMasuk() {
   }, []);
 
   const semua = data ? [...data.permintaan.map(barisPermintaan), ...data.pesanan.map(barisPesanan)] : [];
-  // Pesan pembeli yang belum dibaca juga menunggu tindakan Anda (D-22).
-  const milikSaya = (p: Baris) => p.menunggu === "anda" || !!p.pesanBaru;
+  // D-28: chat masuk ke menu Chat, bukan ke "Perlu tindakan".
+  const milikSaya = (p: Baris) => p.menunggu === "anda";
   const perlu = semua.filter(milikSaya);
   const lain = semua.filter((p) => !milikSaya(p));
   const daftar = seg === "perlu" ? perlu : lain;
@@ -112,12 +111,6 @@ export function KotakMasuk() {
               <ChevronRight className="row-span-3 size-5 text-[var(--netral-400)] transition-transform group-hover:translate-x-0.5" aria-hidden />
               <span className="flex flex-wrap items-center gap-2">
                 <Lencana status={p.status} />
-                {!!p.pesanBaru && (
-                  <span className="num inline-flex items-center gap-1 rounded-full border border-jingga-200 bg-accent-tint px-2 py-0.5 text-[12px] font-semibold text-accent-fg">
-                    <MessageCircle className="size-3.5" aria-hidden />
-                    {t.pesanBaru.replace("{n}", String(p.pesanBaru))}
-                  </span>
-                )}
                 <span className="num text-[13px] text-muted">{p.ringkas}</span>
               </span>
               {p.menunggu && (
