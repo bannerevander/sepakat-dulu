@@ -9,6 +9,7 @@ import {
   type JenisHari,
   type KebijakanLembur,
   type ProfilYurisdiksi,
+  type TawaranMitraInput,
 } from "./tipe";
 
 const JENIS_HARI_SAH: ReadonlySet<JenisHari> = new Set([
@@ -320,6 +321,59 @@ function validasiProfilYurisdiksi(
   cekBatas(profil.batasLembur.tahun, "tahun");
 }
 
+function validasiTawaranMitra(
+  tawaran: TawaranMitraInput,
+  indeks: number,
+  galat: InfoGalatMesin[],
+): void {
+  const prefiks = `tawaranMitra[${indeks}]`;
+  if (!tawaran || typeof tawaran !== "object") {
+    galat.push({
+      kode: "TAWARAN_MITRA_TIDAK_VALID",
+      field: prefiks,
+      pesan: `${prefiks} harus berupa objek tawaran mitra yang valid.`,
+    });
+    return;
+  }
+  if (typeof tawaran.id !== "string" || tawaran.id.trim().length === 0) {
+    galat.push({
+      kode: "TAWARAN_MITRA_TIDAK_VALID",
+      field: `${prefiks}.id`,
+      pesan: `${prefiks}.id tidak boleh kosong.`,
+    });
+  }
+  if (typeof tawaran.nama !== "string" || tawaran.nama.trim().length === 0) {
+    galat.push({
+      kode: "TAWARAN_MITRA_TIDAK_VALID",
+      field: `${prefiks}.nama`,
+      pesan: `${prefiks}.nama tidak boleh kosong.`,
+    });
+  }
+  periksaBilanganBulatNonNegatif(tawaran.jumlah, `${prefiks}.jumlah`, galat);
+  if (!parseTanggalLokal(tawaran.tanggalSiap)) {
+    galat.push({
+      kode: "TANGGAL_TIDAK_VALID",
+      field: `${prefiks}.tanggalSiap`,
+      pesan: `Tanggal siap mitra "${String(tawaran.tanggalSiap)}" tidak berformat YYYY-MM-DD yang valid.`,
+    });
+  }
+  if (
+    tawaran.batasSiap !== "sebelum_produksi" &&
+    tawaran.batasSiap !== "setelah_produksi"
+  ) {
+    galat.push({
+      kode: "TAWARAN_MITRA_TIDAK_VALID",
+      field: `${prefiks}.batasSiap`,
+      pesan: `${prefiks}.batasSiap harus "sebelum_produksi" atau "setelah_produksi".`,
+    });
+  }
+  periksaBilanganBulatNonNegatif(
+    tawaran.hargaPerUnit,
+    `${prefiks}.hargaPerUnit`,
+    galat,
+  );
+}
+
 /** Menghitung sisa serah = jumlahTotal - jumlahTerserah dengan validasi ketat (FR-ORD-01, AT-07). */
 export function hitungSisaSerah(
   jumlahTotal: number,
@@ -525,6 +579,21 @@ export function validasiInputMesin(input: InputMesin): HasilValidasi {
   // Profil yurisdiksi opsional
   if (input.profilYurisdiksi !== undefined) {
     validasiProfilYurisdiksi(input.profilYurisdiksi, galat);
+  }
+
+  // Tawaran mitra opsional (FR-NET-00, §8.5 L6)
+  if (input.tawaranMitra !== undefined) {
+    if (!Array.isArray(input.tawaranMitra)) {
+      galat.push({
+        kode: "TAWARAN_MITRA_TIDAK_VALID",
+        field: "tawaranMitra",
+        pesan: "tawaranMitra harus berupa daftar tawaran.",
+      });
+    } else {
+      for (let i = 0; i < input.tawaranMitra.length; i++) {
+        validasiTawaranMitra(input.tawaranMitra[i], i, galat);
+      }
+    }
   }
 
   // Konfigurasi tuas

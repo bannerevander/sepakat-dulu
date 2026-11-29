@@ -4,6 +4,7 @@
 export { cariJalanAman } from "./cariJalanAman";
 export { hitungSiap } from "./hitungSiap";
 export {
+  bandingkanSlotTanggal,
   batasKeSlot,
   indeksEfektifTenggat,
   kunciMingguSenin,
@@ -68,6 +69,7 @@ export {
   type StatusUjiJanji,
   type Tahap,
   type TanggalLokal,
+  type TawaranMitraInput,
   type TenggatInput,
   type TenggatTerjadwal,
 } from "./tipe";

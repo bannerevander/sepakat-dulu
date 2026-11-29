@@ -1,9 +1,10 @@
-// Implementasi cariJalanAman untuk P0 (FR-ENG-03, requirement.md §8.5–§8.6):
-// tuas L1–L4, pencarian satu tuas dengan pencarian biner, penempatan L4 serakah-tangguh,
+// Implementasi cariJalanAman (FR-ENG-03, FR-NET-00, requirement.md §8.5–§8.6):
+// tuas L1–L4 & L6 (Mitra-lite), pencarian satu tuas dengan pencarian biner, penempatan L4 serakah-tangguh,
 // dominasi per komponen sejenis, pengurutan deterministik, maks 3 opsi (maks 1 lembur),
-// serta uji batas atas sebelum status `ditahan` (AT-06).
+// serta uji batas atas sebelum status `ditahan` (AT-06, AT-14, AT-15).
 import { siapkanMatriksKapasitas } from "./hitungSiap";
 import {
+  bandingkanSlotTanggal,
   batasKeSlot,
   indeksEfektifTenggat,
   kunciBulan,
@@ -32,6 +33,7 @@ import {
   type PenempatanLemburSel,
   type ProfilYurisdiksi,
   type RincianTuas,
+  type TawaranMitraInput,
   type TenggatInput,
   type TenggatTerjadwal,
 } from "./tipe";
@@ -39,6 +41,7 @@ import {
   hitungSiapTerburukPadaIndeks,
   jalankanUjiJanjiTervalidasi,
   urutkanTenggat,
+  type AlokasiMitraInternal,
 } from "./ujiJanji";
 import { pastikanValidInputMesin } from "./validasi";
 
@@ -57,6 +60,7 @@ interface VektorDominasi {
   l2Hari: number;
   l3SlotT0: number;
   l3SlotT1: number;
+  l6Unit: number;
   l4Jam: number;
   biaya: number;
 }
@@ -72,6 +76,8 @@ interface KandidatInternal {
   vektor: VektorDominasi;
   kunciTahapUrut: string;
   indeksTenggatUrut: number;
+  idMitraUrut: string;
+  kunciMitraSekunder: string;
 }
 
 interface SaldoLemburTahap {
@@ -136,6 +142,7 @@ function bangunVektorDominasi(
     l2Hari: 0,
     l3SlotT0: 0,
     l3SlotT1: 0,
+    l6Unit: 0,
     l4Jam: 0,
     biaya,
   };
@@ -150,6 +157,9 @@ function bangunVektorDominasi(
       case "L3":
         if (t.indeksTenggat === 0) v.l3SlotT0 += t.mundurSlot;
         else v.l3SlotT1 += t.mundurSlot;
+        break;
+      case "L6":
+        v.l6Unit += t.jumlahUnit;
         break;
       case "L4":
         v.l4Jam += t.totalJam;
@@ -166,6 +176,7 @@ function mendominasi(a: VektorDominasi, b: VektorDominasi): boolean {
     a.l2Hari <= b.l2Hari &&
     a.l3SlotT0 <= b.l3SlotT0 &&
     a.l3SlotT1 <= b.l3SlotT1 &&
+    a.l6Unit <= b.l6Unit &&
     a.l4Jam <= b.l4Jam &&
     a.biaya <= b.biaya;
   if (!semuaTakLebihBuruk) return false;
@@ -174,6 +185,7 @@ function mendominasi(a: VektorDominasi, b: VektorDominasi): boolean {
     a.l2Hari < b.l2Hari ||
     a.l3SlotT0 < b.l3SlotT0 ||
     a.l3SlotT1 < b.l3SlotT1 ||
+    a.l6Unit < b.l6Unit ||
     a.l4Jam < b.l4Jam ||
     a.biaya < b.biaya
   );
@@ -185,6 +197,7 @@ function vektorSama(a: VektorDominasi, b: VektorDominasi): boolean {
     a.l2Hari === b.l2Hari &&
     a.l3SlotT0 === b.l3SlotT0 &&
     a.l3SlotT1 === b.l3SlotT1 &&
+    a.l6Unit === b.l6Unit &&
     a.l4Jam === b.l4Jam &&
     a.biaya === b.biaya
   );
@@ -781,6 +794,8 @@ function cariTuasL4(
         vektor: bangunVektorDominasi([rincian], totalBiaya),
         kunciTahapUrut,
         indeksTenggatUrut: -1,
+        idMitraUrut: "",
+        kunciMitraSekunder: "",
       },
       fallback: null,
     };
@@ -793,6 +808,143 @@ function cariTuasL4(
         ? { tuas: [rincian], biaya: totalBiaya, hasilUji: hasilSekarang }
         : null,
   };
+}
+
+/** Urutan deterministik daftar tawaran mitra agar hasil tidak bergantung urutan array input (INV-7). */
+function urutkanTawaranMitra(
+  tawaranMitra: readonly TawaranMitraInput[],
+): TawaranMitraInput[] {
+  return tawaranMitra.slice().sort((a, b) => {
+    if (a.id !== b.id) return a.id < b.id ? -1 : 1;
+    const slotCmp = bandingkanSlotTanggal(
+      a.tanggalSiap,
+      a.batasSiap,
+      b.tanggalSiap,
+      b.batasSiap,
+    );
+    if (slotCmp !== 0) return slotCmp;
+    if (a.hargaPerUnit !== b.hargaPerUnit) return a.hargaPerUnit - b.hargaPerUnit;
+    if (a.jumlah !== b.jumlah) return b.jumlah - a.jumlah;
+    return a.nama < b.nama ? -1 : a.nama > b.nama ? 1 : 0;
+  });
+}
+
+/**
+ * Pencarian tuas L6 (Mitra-lite, FR-NET-00, §8.5):
+ * Untuk setiap tawaran mitra, cari kelipatan batch terkecil x = b, 2b, ... <= min(kuota, P, Q_terlayani)
+ * yang membuat ujiJanji aman. Unit mitra hanya mengurangi kebutuhan lokal pada tenggat dengan slot >= slot siap mitra.
+ */
+function cariTuasL6(
+  input: InputMesin,
+  tenggatTerurut: readonly TenggatTerjadwal[],
+  tawaranMitra: readonly TawaranMitraInput[],
+): {
+  kandidatAman: KandidatInternal[];
+  fallback: { tuas: RincianTuas[]; biaya: number; hasilUji: HasilUjiJanji } | null;
+} {
+  const kandidatAman: KandidatInternal[] = [];
+  let fallback: { tuas: RincianTuas[]; biaya: number; hasilUji: HasilUjiJanji } | null =
+    null;
+
+  const P = input.sisaSerah - input.stokJadi;
+  const b = input.kelipatanBatch;
+  const daftar = urutkanTawaranMitra(tawaranMitra);
+
+  for (const tawaran of daftar) {
+    if (tawaran.jumlah < b || P < b) continue;
+
+    // Cari tenggat paling awal yang slotnya >= slot siap mitra (§8.5)
+    let mPertama = -1;
+    for (let m = 0; m < tenggatTerurut.length; m++) {
+      if (
+        bandingkanSlotTanggal(
+          tenggatTerurut[m].tanggal,
+          tenggatTerurut[m].batas,
+          tawaran.tanggalSiap,
+          tawaran.batasSiap,
+        ) >= 0
+      ) {
+        mPertama = m;
+        break;
+      }
+    }
+    if (mPertama === -1) continue;
+
+    // Batasi x <= total kebutuhan tenggat yang benar-benar bisa dilayani mitra agar tenggat sebelumnya tidak kekurangan pasokan lokal
+    let qTerlayani = 0;
+    for (let m = mPertama; m < tenggatTerurut.length; m++) {
+      qTerlayani += tenggatTerurut[m].jumlah;
+    }
+
+    const xMax = Math.min(tawaran.jumlah, P, qTerlayani);
+    const kMax = Math.floor(xMax / b);
+    if (kMax < 1) continue;
+
+    const evaluasiK = (k: number) => {
+      const x = k * b;
+      const kontribusiPerTenggat = tenggatTerurut.map((_, m) =>
+        m >= mPertama ? x : 0,
+      );
+      const uji = jalankanUjiJanjiTervalidasi(input, {
+        totalUnit: x,
+        kontribusiPerTenggat,
+        slotSiapTerakhir: {
+          tanggal: tawaran.tanggalSiap,
+          batas: tawaran.batasSiap,
+        },
+      });
+      const lolos =
+        uji.status === "aman" &&
+        minimumWajibTerpenuhi(uji.tenggat, input.minimumWajib);
+      return { lolos, hasil: { x, uji } };
+    };
+
+    const buatRincianL6 = (x: number): RincianTuas => ({
+      kode: "L6",
+      pemilik: "pemasok",
+      idMitra: tawaran.id,
+      namaMitra: tawaran.nama,
+      jumlahUnit: x,
+      tanggalSiap: tawaran.tanggalSiap,
+      batasSiap: tawaran.batasSiap,
+      hargaPerUnit: tawaran.hargaPerUnit,
+      biaya: x * tawaran.hargaPerUnit,
+    });
+
+    // Uji batas atas tawaran lebih dulu agar tawaran yang pasti kurang tidak membuang iterasi pencarian biner
+    const evMax = evaluasiK(kMax);
+    if (!evMax.lolos) {
+      const rincianMaks = buatRincianL6(evMax.hasil.x);
+      fallback = pilihFallbackLebihBaik(fallback, {
+        tuas: [rincianMaks],
+        biaya: rincianMaks.biaya,
+        hasilUji: evMax.hasil.uji,
+      });
+      continue;
+    }
+
+    const lebihKecil =
+      kMax > 1 ? cariBinerMinimal(1, kMax - 1, evaluasiK) : null;
+    const terpilih = lebihKecil ? lebihKecil.hasil : evMax.hasil;
+    const rincian = buatRincianL6(terpilih.x);
+
+    kandidatAman.push({
+      tuas: [rincian],
+      pemilikTindakan: ["pemasok", "mitra"],
+      biaya: rincian.biaya,
+      pakaiLembur: false,
+      pakaiMitra: true,
+      mulaiProduksi: input.mulaiProduksi,
+      hasilUji: terpilih.uji,
+      vektor: bangunVektorDominasi([rincian], rincian.biaya),
+      kunciTahapUrut: "",
+      indeksTenggatUrut: mPertama,
+      idMitraUrut: tawaran.id,
+      kunciMitraSekunder: `${tawaran.tanggalSiap}|${tawaran.batasSiap}|${tawaran.nama}`,
+    });
+  }
+
+  return { kandidatAman, fallback };
 }
 
 /** Uji batas atas (§8.6 langkah 8): pasang semua tuas diizinkan pada besaran maksimum sekaligus, relaksasi batas mingguan. */
@@ -897,12 +1049,104 @@ function jalankanUjiBatasAtas(
     }
   }
 
-  const hasilBatasAtas = jalankanUjiJanjiTervalidasi({
-    ...input,
-    mulaiProduksi: mulaiMax,
-    tenggat: tenggatMax,
-    ekstra: ekstraMax,
-  });
+  // 5. L6 pada besaran maksimum gabungan tawaran mitra yang siap tepat waktu (§8.5, §8.6 langkah 8)
+  let mitraBatasAtas: AlokasiMitraInternal | undefined;
+  if (input.tawaranMitra && input.tawaranMitra.length > 0) {
+    const b = input.kelipatanBatch;
+    const P = input.sisaSerah - input.stokJadi;
+    let kapT0 = 0;
+    let kapT1Hanya = 0;
+    let slotTerakhirT0: { tanggal: string; batas: BatasWaktuTenggat } | null =
+      null;
+    let slotTerakhirT1: { tanggal: string; batas: BatasWaktuTenggat } | null =
+      null;
+
+    const idTawaranTerhitung = new Set<string>();
+    for (const tawaran of urutkanTawaranMitra(input.tawaranMitra)) {
+      if (idTawaranTerhitung.has(tawaran.id)) continue;
+      idTawaranTerhitung.add(tawaran.id);
+      const maksBatchTawaran = Math.floor(tawaran.jumlah / b) * b;
+      if (maksBatchTawaran <= 0) continue;
+      if (
+        bandingkanSlotTanggal(
+          terurutMax[0].tanggal,
+          terurutMax[0].batas,
+          tawaran.tanggalSiap,
+          tawaran.batasSiap,
+        ) >= 0
+      ) {
+        kapT0 += maksBatchTawaran;
+        if (
+          !slotTerakhirT0 ||
+          bandingkanSlotTanggal(
+            tawaran.tanggalSiap,
+            tawaran.batasSiap,
+            slotTerakhirT0.tanggal,
+            slotTerakhirT0.batas,
+          ) > 0
+        ) {
+          slotTerakhirT0 = {
+            tanggal: tawaran.tanggalSiap,
+            batas: tawaran.batasSiap,
+          };
+        }
+      } else if (
+        terurutMax.length === 2 &&
+        bandingkanSlotTanggal(
+          terurutMax[1].tanggal,
+          terurutMax[1].batas,
+          tawaran.tanggalSiap,
+          tawaran.batasSiap,
+        ) >= 0
+      ) {
+        kapT1Hanya += maksBatchTawaran;
+        if (
+          !slotTerakhirT1 ||
+          bandingkanSlotTanggal(
+            tawaran.tanggalSiap,
+            tawaran.batasSiap,
+            slotTerakhirT1.tanggal,
+            slotTerakhirT1.batas,
+          ) > 0
+        ) {
+          slotTerakhirT1 = {
+            tanggal: tawaran.tanggalSiap,
+            batas: tawaran.batasSiap,
+          };
+        }
+      }
+    }
+
+    const pakaiT0 = Math.floor(Math.min(kapT0, P) / b) * b;
+    const pakaiT1 =
+      terurutMax.length === 2
+        ? Math.floor(
+            Math.min(kapT1Hanya, P - pakaiT0, terurutMax[1].jumlah) / b,
+          ) * b
+        : 0;
+    const totalMitra = pakaiT0 + pakaiT1;
+
+    if (totalMitra > 0) {
+      const slotSiapTerakhir =
+        pakaiT1 > 0 && slotTerakhirT1 ? slotTerakhirT1 : slotTerakhirT0!;
+      mitraBatasAtas = {
+        totalUnit: totalMitra,
+        kontribusiPerTenggat:
+          terurutMax.length === 2 ? [pakaiT0, totalMitra] : [pakaiT0],
+        slotSiapTerakhir,
+      };
+    }
+  }
+
+  const hasilBatasAtas = jalankanUjiJanjiTervalidasi(
+    {
+      ...input,
+      mulaiProduksi: mulaiMax,
+      tenggat: tenggatMax,
+      ekstra: ekstraMax,
+    },
+    mitraBatasAtas,
+  );
 
   const batasAtasLolos =
     hasilBatasAtas.status === "aman" &&
@@ -961,22 +1205,32 @@ function bandingkanKandidat(a: KandidatInternal, b: KandidatInternal): number {
   const rankB = peringkatTuasUtama(b);
   if (rankA !== rankB) return rankA - rankB;
 
-  // Besaran per jenis secara leksikografis (§8.6 langkah 6)
+  // Besaran per jenis secara leksikografis (§8.6 langkah 6: L1, L2, L3, L5, L6, L4)
   if (a.vektor.l1Unit !== b.vektor.l1Unit) return a.vektor.l1Unit - b.vektor.l1Unit;
   if (a.vektor.l2Hari !== b.vektor.l2Hari) return a.vektor.l2Hari - b.vektor.l2Hari;
   const l3A = a.vektor.l3SlotT0 + a.vektor.l3SlotT1;
   const l3B = b.vektor.l3SlotT0 + b.vektor.l3SlotT1;
   if (l3A !== l3B) return l3A - l3B;
+  if (a.vektor.l6Unit !== b.vektor.l6Unit) return a.vektor.l6Unit - b.vektor.l6Unit;
   if (a.vektor.l4Jam !== b.vektor.l4Jam) return a.vektor.l4Jam - b.vektor.l4Jam;
 
   if (a.kunciTahapUrut !== b.kunciTahapUrut) {
     return a.kunciTahapUrut < b.kunciTahapUrut ? -1 : 1;
   }
-  return a.indeksTenggatUrut - b.indeksTenggatUrut;
+  if (a.indeksTenggatUrut !== b.indeksTenggatUrut) {
+    return a.indeksTenggatUrut - b.indeksTenggatUrut;
+  }
+  if (a.idMitraUrut !== b.idMitraUrut) {
+    return a.idMitraUrut < b.idMitraUrut ? -1 : 1;
+  }
+  if (a.kunciMitraSekunder !== b.kunciMitraSekunder) {
+    return a.kunciMitraSekunder < b.kunciMitraSekunder ? -1 : 1;
+  }
+  return 0;
 }
 
 /**
- * FR-ENG-03 · Mencari maksimal 3 opsi Jalan Aman memakai tuas yang diizinkan (P0: L1–L4 satu tuas),
+ * FR-ENG-03 · Mencari maksimal 3 opsi Jalan Aman memakai tuas yang diizinkan (L1–L4 & L6 satu tuas),
  * atau mengembalikan `ditahan` setelah uji batas atas (§8.5–§8.6).
  */
 export function cariJalanAman(input: InputMesin): HasilJalanAman {
@@ -1078,6 +1332,8 @@ export function cariJalanAman(input: InputMesin): HasilJalanAman {
           vektor: bangunVektorDominasi([rincian], biaya),
           kunciTahapUrut: "",
           indeksTenggatUrut: 0,
+          idMitraUrut: "",
+          kunciMitraSekunder: "",
         });
       } else {
         const maks = dom.buatInput(dom.kMax);
@@ -1135,6 +1391,8 @@ export function cariJalanAman(input: InputMesin): HasilJalanAman {
           vektor: bangunVektorDominasi([rincian], 0),
           kunciTahapUrut: "",
           indeksTenggatUrut: -1,
+          idMitraUrut: "",
+          kunciMitraSekunder: "",
         });
       } else {
         const mulaiMaks = dom[dom.length - 1];
@@ -1213,6 +1471,8 @@ export function cariJalanAman(input: InputMesin): HasilJalanAman {
           vektor: bangunVektorDominasi([rincian], 0),
           kunciTahapUrut: "",
           indeksTenggatUrut: idx,
+          idMitraUrut: "",
+          kunciMitraSekunder: "",
         });
       } else {
         const slotMaks = dom[dom.length - 1];
@@ -1266,6 +1526,23 @@ export function cariJalanAman(input: InputMesin): HasilJalanAman {
     }
   }
 
+  // Tuas L6 (Mitra-lite, FR-NET-00, §8.5): ikut pencarian satu tuas bila tawaranMitra tersedia
+  if (
+    input.tawaranMitra &&
+    input.tawaranMitra.length > 0 &&
+    minimumWajibTerpenuhi(tenggatTerurut, input.minimumWajib)
+  ) {
+    const { kandidatAman: l6Aman, fallback: l6Fallback } = cariTuasL6(
+      input,
+      tenggatTerurut,
+      input.tawaranMitra,
+    );
+    kandidatAman.push(...l6Aman);
+    if (l6Fallback) {
+      fallbackTerbaik = pilihFallbackLebihBaik(fallbackTerbaik, l6Fallback);
+    }
+  }
+
   // Langkah 5 (§8.6): buang duplikat & opsi terdominasi (hanya bandingkan komponen sejenis)
   const takTerdominasi: KandidatInternal[] = [];
   for (let i = 0; i < kandidatAman.length; i++) {
@@ -1278,7 +1555,7 @@ export function cariJalanAman(input: InputMesin): HasilJalanAman {
         dibuang = true;
         break;
       }
-      if (j < i && vektorSama(a.vektor, b.vektor) && bandingkanKandidat(a, b) <= 0) {
+      if (j < i && vektorSama(a.vektor, b.vektor) && bandingkanKandidat(a, b) === 0) {
         dibuang = true;
         break;
       }

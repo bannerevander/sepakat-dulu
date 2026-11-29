@@ -7,6 +7,7 @@ import {
   siapkanMatriksKapasitas,
 } from "./hitungSiap";
 import {
+  bandingkanSlotTanggal,
   batasKeSlot,
   indeksEfektifTenggat,
   nilaiSlotLokal,
@@ -15,12 +16,14 @@ import {
 import { hitungSidikJariInput } from "./sidikJari";
 import type {
   BarisKartuBukti,
+  BatasWaktuTenggat,
   HasilTanggalSemuaSiap,
   HasilUjiJanji,
   InputMesin,
   JadwalReservasi,
   ReservasiTahap,
   SkenarioHariApes,
+  TanggalLokal,
   TenggatInput,
   TenggatTerjadwal,
 } from "./tipe";
@@ -144,14 +147,59 @@ function cariTanggalSemuaSiap(
   };
 }
 
+/** Alokasi kapasitas mitra internal saat mengevaluasi opsi L6 (§8.5). */
+export interface AlokasiMitraInternal {
+  /** Total unit produksi lokal yang dialihkan ke mitra (0 <= totalUnit <= P). */
+  totalUnit: number;
+  /** Kontribusi unit mitra pada masing-masing tenggat terurut (panjang = tenggatTerurut.length). */
+  kontribusiPerTenggat: readonly number[];
+  /** Slot paling akhir seluruh unit mitra siap (untuk tanggalSemuaSiap). */
+  slotSiapTerakhir: {
+    tanggal: TanggalLokal;
+    batas: BatasWaktuTenggat;
+  };
+}
+
+function gabungTanggalSemuaSiapDenganMitra(
+  siapLokal: HasilTanggalSemuaSiap,
+  slotMitra: { tanggal: TanggalLokal; batas: BatasWaktuTenggat },
+  hari: readonly TanggalLokal[],
+): HasilTanggalSemuaSiap {
+  if (siapLokal.status === "butuh_data_kalender") {
+    return siapLokal;
+  }
+  if (
+    bandingkanSlotTanggal(
+      siapLokal.tanggal,
+      siapLokal.batas,
+      slotMitra.tanggal,
+      slotMitra.batas,
+    ) >= 0
+  ) {
+    return siapLokal;
+  }
+  return {
+    status: "siap",
+    indeksHari: hari.indexOf(slotMitra.tanggal),
+    tanggal: slotMitra.tanggal,
+    batas: slotMitra.batas,
+    slot: batasKeSlot(slotMitra.batas),
+  };
+}
+
 /**
  * Inti `ujiJanji` (boleh dipanggil setelah validasi, mis. dari `cariJalanAman`).
  */
-export function jalankanUjiJanjiTervalidasi(input: InputMesin): HasilUjiJanji {
+export function jalankanUjiJanjiTervalidasi(
+  input: InputMesin,
+  mitra?: AlokasiMitraInternal,
+): HasilUjiJanji {
   const H = input.hari.length;
   const S = input.tahap.length;
   const R = input.mulaiProduksi;
-  const P = input.sisaSerah - input.stokJadi;
+  const totalMitra = mitra ? mitra.totalUnit : 0;
+  const P = input.sisaSerah - input.stokJadi - totalMitra;
+  const targetLokal = input.sisaSerah - totalMitra;
   const jenisHari = normalisasiJenisHari(H, input.jenisHari);
   const tenggatTerurut = urutkanTenggat(input.tenggat, input.hari);
 
@@ -223,8 +271,10 @@ export function jalankanUjiJanjiTervalidasi(input: InputMesin): HasilUjiJanji {
     kum += tenggatTerurut[m].jumlah;
     kebutuhanKumulatif[m] = kum;
     const em = indeksEfektif[m];
-    const sNom = em < 0 ? input.stokJadi : nominal.siap[em];
-    const kPot = em < 0 ? input.stokJadi : nominal.kapasitasPotensial[em];
+    const kontribusi = mitra ? mitra.kontribusiPerTenggat[m] : 0;
+    const sNom = (em < 0 ? input.stokJadi : nominal.siap[em]) + kontribusi;
+    const kPot =
+      (em < 0 ? input.stokJadi : nominal.kapasitasPotensial[em]) + kontribusi;
     siapNominalTenggat[m] = sNom;
     kapPotTenggat[m] = kPot;
     siapTerburukTenggat[m] = sNom;
@@ -262,7 +312,8 @@ export function jalankanUjiJanjiTervalidasi(input: InputMesin): HasilUjiJanji {
 
       for (let m = 0; m < M; m++) {
         const em = indeksEfektif[m];
-        const sSken = em < 0 ? input.stokJadi : sken.siap[em];
+        const kontribusi = mitra ? mitra.kontribusiPerTenggat[m] : 0;
+        const sSken = (em < 0 ? input.stokJadi : sken.siap[em]) + kontribusi;
         if (sSken < siapTerburukTenggat[m]) {
           siapTerburukTenggat[m] = sSken;
           skenarioTerburukTenggat[m] = {
@@ -301,7 +352,7 @@ export function jalankanUjiJanjiTervalidasi(input: InputMesin): HasilUjiJanji {
   const sudahSemuaSiapTerburukDiAkhirJanji =
     batasSkenarioJanji >= 0 &&
     batasSkenarioJanji <= batasDiketahui &&
-    siapTerburukHorizon[batasSkenarioJanji] >= input.sisaSerah;
+    siapTerburukHorizon[batasSkenarioJanji] >= targetLokal;
 
   if (!sudahSemuaSiapTerburukDiAkhirJanji && batasSkenarioJanji < batasDiketahui) {
     const mulaiSetelah = Math.max(R, batasSkenarioJanji + 1);
@@ -430,20 +481,36 @@ export function jalankanUjiJanjiTervalidasi(input: InputMesin): HasilUjiJanji {
     menungguJawabanPembeli: input.minimumWajib === null,
   };
 
-  const tanggalSemuaSiapNominal = cariTanggalSemuaSiap(
+  const siapLokalNominal = cariTanggalSemuaSiap(
     nominal.siap,
-    input.sisaSerah,
+    targetLokal,
     input.stokJadi,
     input.hari,
     batasDiketahui,
   );
-  const tanggalSemuaSiapTerburuk = cariTanggalSemuaSiap(
+  const siapLokalTerburuk = cariTanggalSemuaSiap(
     siapTerburukHorizon,
-    input.sisaSerah,
+    targetLokal,
     input.stokJadi,
     input.hari,
     batasDiketahui,
   );
+  const tanggalSemuaSiapNominal =
+    mitra && totalMitra > 0
+      ? gabungTanggalSemuaSiapDenganMitra(
+          siapLokalNominal,
+          mitra.slotSiapTerakhir,
+          input.hari,
+        )
+      : siapLokalNominal;
+  const tanggalSemuaSiapTerburuk =
+    mitra && totalMitra > 0
+      ? gabungTanggalSemuaSiapDenganMitra(
+          siapLokalTerburuk,
+          mitra.slotSiapTerakhir,
+          input.hari,
+        )
+      : siapLokalTerburuk;
 
   return {
     status,
