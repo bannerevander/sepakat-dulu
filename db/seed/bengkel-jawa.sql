@@ -26,23 +26,23 @@ create temporary table jawa_bengkel (
 
 insert into jawa_bengkel values
   ('20000000-0000-4000-8000-000000000007', 'konveksi-purwokerto-d', 'Konveksi Purwokerto-D', 'Purwokerto',
-    'Kec. Purwokerto Utara, Kab. Banyumas, Jawa Tengah (alamat simulasi)', 'konveksi',
+    'Kec. Purwokerto Utara, Kab. Banyumas, Jawa Tengah (alamat contoh)', 'konveksi',
     array['seragam','kaos'], 50, 'Seragam batik kampus dan kaos komunitas, 9 penjahit.', 14, 15,
     'konveksi-v1', 250, 120, 250, 30, 15, 'purwokerto@test.com'),
   ('20000000-0000-4000-8000-000000000008', 'percetakan-banyumas', 'Percetakan Banyumas', 'Purwokerto',
-    'Kec. Purwokerto Timur, Kab. Banyumas, Jawa Tengah (alamat simulasi)', 'percetakan',
+    'Kec. Purwokerto Timur, Kab. Banyumas, Jawa Tengah (alamat contoh)', 'percetakan',
     array['buku','kemasan'], 300, 'Buku acara kampus, brosur, dan kemasan oleh-oleh.', 19, 20,
     'percetakan-demo-medan-v1', 2500, 2500, 2000, 400, null, 'banyumas@test.com'),
   ('20000000-0000-4000-8000-000000000009', 'tas-kanvas-sokaraja', 'Tas Kanvas Sokaraja', 'Purwokerto',
-    'Kec. Sokaraja, Kab. Banyumas, Jawa Tengah (alamat simulasi)', 'konveksi',
+    'Kec. Sokaraja, Kab. Banyumas, Jawa Tengah (alamat contoh)', 'konveksi',
     array['tas'], 30, 'Tas kanvas dan goodie bag seminar, 6 penjahit rumahan.', 9, 10,
     'konveksi-demo-tembung-v1', 100, 60, 100, 15, 10, 'sokaraja@test.com'),
   ('20000000-0000-4000-8000-000000000010', 'konveksi-bandung-e', 'Konveksi Bandung-E', 'Bandung',
-    'Kec. Coblong, Kota Bandung, Jawa Barat (alamat simulasi)', 'konveksi',
+    'Kec. Coblong, Kota Bandung, Jawa Barat (alamat contoh)', 'konveksi',
     array['kaos','tas'], 100, 'Kaos dan tas promosi untuk acara, 15 penjahit.', 21, 22,
     'konveksi-v1', 400, 220, 400, 50, 25, 'bandung@test.com'),
   ('20000000-0000-4000-8000-000000000011', 'kemasan-sidoarjo', 'Kemasan Sidoarjo', 'Sidoarjo',
-    'Kec. Sidoarjo, Kab. Sidoarjo, Jawa Timur (alamat simulasi)', 'percetakan',
+    'Kec. Sidoarjo, Kab. Sidoarjo, Jawa Timur (alamat contoh)', 'percetakan',
     array['kemasan'], 500, 'Kotak kemasan kue kering dan makanan.', null, null,
     'percetakan-demo-amplas-v1', 1500, 1500, 1200, 300, 150, 'sidoarjo@test.com');
 
@@ -182,12 +182,12 @@ on conflict do nothing;
 -- Alamat simulasi tingkat kecamatan untuk enam bengkel contoh Sumatera Utara yang belum punya alamat.
 update public.profil_publik p set alamat = v.alamat
 from (values
-  ('konveksi-medan-a', 'Kec. Medan Kota, Kota Medan, Sumatera Utara (alamat simulasi)'),
-  ('konveksi-binjai-b', 'Kec. Binjai Kota, Kota Binjai, Sumatera Utara (alamat simulasi)'),
-  ('sablon-deli-jaya', 'Kec. Percut Sei Tuan, Kab. Deli Serdang, Sumatera Utara (alamat simulasi)'),
-  ('seragam-tembung', 'Kec. Medan Tembung, Kota Medan, Sumatera Utara (alamat simulasi)'),
-  ('percetakan-medan-c', 'Kec. Medan Petisah, Kota Medan, Sumatera Utara (alamat simulasi)'),
-  ('kemasan-amplas', 'Kec. Medan Amplas, Kota Medan, Sumatera Utara (alamat simulasi)')
+  ('konveksi-medan-a', 'Kec. Medan Kota, Kota Medan, Sumatera Utara (alamat contoh)'),
+  ('konveksi-binjai-b', 'Kec. Binjai Kota, Kota Binjai, Sumatera Utara (alamat contoh)'),
+  ('sablon-deli-jaya', 'Kec. Percut Sei Tuan, Kab. Deli Serdang, Sumatera Utara (alamat contoh)'),
+  ('seragam-tembung', 'Kec. Medan Tembung, Kota Medan, Sumatera Utara (alamat contoh)'),
+  ('percetakan-medan-c', 'Kec. Medan Petisah, Kota Medan, Sumatera Utara (alamat contoh)'),
+  ('kemasan-amplas', 'Kec. Medan Amplas, Kota Medan, Sumatera Utara (alamat contoh)')
 ) v(slug, alamat)
 where p.slug = v.slug and p.alamat is null;
 
