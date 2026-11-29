@@ -1,5 +1,7 @@
 import "server-only";
 import { z } from "zod";
+import { KOTA } from "@/lib/cari/umum";
+import { simpanProfilSaya } from "@/server/data/profil-publik";
 import { Galat, type Tx } from "@/server/konfirmasi/workspace";
 
 const SEKTOR = { konveksi: "konveksi-v1", percetakan: "percetakan-v1" } as const;
@@ -12,6 +14,9 @@ export const aturUsaha = z.strictObject({
   sektor: z.enum(["konveksi", "percetakan"]),
   polaHariKerja: z.union([z.literal(5), z.literal(6)]),
   kapasitas: z.array(z.number().int().min(0).max(99_990)).min(1).max(5),
+  // Lokasi usaha saat daftar (opsional bagi klien lama): disimpan ke profil publik yang masih tersembunyi.
+  kota: z.enum(KOTA).optional(),
+  alamat: z.string().trim().min(10).max(300).optional(),
 });
 export type AturUsaha = z.infer<typeof aturUsaha>;
 
@@ -44,11 +49,13 @@ export async function buatWorkspace(tx: Tx, akun: string) {
 }
 
 export async function bacaUsaha(tx: Tx, workspace: string) {
-  const [u] = await tx<{ nama: string; zonaWaktu: string; sektor: string; polaHariKerja: number; hariIni: string; contoh: boolean }[]>`
+  const [u] = await tx<{ nama: string; zonaWaktu: string; sektor: string; polaHariKerja: number; hariIni: string; contoh: boolean; kota: string | null; alamat: string | null }[]>`
     select w.nama, w.zona_waktu as "zonaWaktu", s.kode as sektor, w.pola_hari_kerja as "polaHariKerja",
       coalesce(w.hari_tetap, (clock_timestamp() at time zone w.zona_waktu)::date)::text as "hariIni",
-      w.hari_tetap is not null as contoh
-    from public.workspaces w join public.template_sektor s on s.id = w.template_id where w.id = ${workspace}`;
+      w.hari_tetap is not null as contoh, p.kota, p.alamat
+    from public.workspaces w join public.template_sektor s on s.id = w.template_id
+    left join public.profil_publik p on p.workspace_id = w.id
+    where w.id = ${workspace}`;
   return { ...u, sektor: sektorDari(u.sektor) };
 }
 
@@ -99,5 +106,17 @@ export async function simpanUsaha(tx: Tx, workspace: string, u: AturUsaha) {
     on conflict (workspace_id, tahap_id, tanggal) do update set
       jenis_hari = excluded.jenis_hari, kapasitas_normal = excluded.kapasitas_normal, cadangan = 0
       where public.kapasitas_harian.disahkan_pada is null`;
+  if (u.kota) {
+    const [ada] = await tx`select 1 from public.profil_publik where workspace_id = ${workspace}`;
+    if (ada) {
+      await tx`update public.profil_publik set kota = ${u.kota}, alamat = ${u.alamat ?? null} where workspace_id = ${workspace}`;
+    } else {
+      // Profil awal tersembunyi; pemilik melengkapi produk & deskripsi lalu menampilkannya di Profil publik.
+      await simpanProfilSaya(tx, workspace, {
+        tampil: false, nama: u.nama, kota: u.kota, alamat: u.alamat,
+        produk: [u.sektor === "percetakan" ? "buku" : "kaos"], minimum: 0, deskripsi: "",
+      });
+    }
+  }
   return { tersimpan: true as const };
 }

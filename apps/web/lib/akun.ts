@@ -11,6 +11,9 @@ export interface Usaha {
   hariIni: string;
   /** Akun percobaan juri berisi data contoh (D-18). */
   contoh: boolean;
+  /** Lokasi usaha dari profil publik (diisi saat daftar). */
+  kota?: string | null;
+  alamat?: string | null;
 }
 // D-26: "ada" = akun UMKM (punya usaha), "pembeli" = akun pembeli tanpa workspace.
 export type Akun = { status: "memuat" } | { status: "tidak" } | { status: "ada"; email: string; usaha: Usaha } | { status: "pembeli"; email: string };
