@@ -12,7 +12,7 @@ const webp = (...c: number[][]) => {
   return new Uint8Array([...Buffer.from("RIFF"), ...le(isi.length), ...isi]);
 };
 
-describe("bersihkanMetadata (R03-14)", () => {
+describe("bersihkanMetadata", () => {
   it("JPEG: membuang EXIF/GPS (APP1), IPTC (APP13), komentar; JFIF dan data gambar tetap", () => {
     const jfif = seg(0xe0, [...Buffer.from("JFIF\0"), 1, 1]);
     const hasil = bersihkanMetadata(jpeg(jfif, seg(0xe1, gps), seg(0xed, [9, 9]), seg(0xfe, [7])))!;

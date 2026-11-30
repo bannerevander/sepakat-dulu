@@ -19,7 +19,7 @@ export async function jalankan(req: NextRequest, aksi: () => Promise<unknown>) {
       req.method !== "GET" &&
       ((req.headers.has("origin") &&
         req.headers.get("origin") !== req.nextUrl.origin) ||
-        // Permintaan sah dari aplikasi sendiri selalu same-origin; same-site (subdomain lain) juga ditolak (R03-06).
+        // Permintaan sah dari aplikasi sendiri selalu same-origin; same-site (subdomain lain) juga ditolak.
         (req.headers.has("sec-fetch-site") && req.headers.get("sec-fetch-site") !== "same-origin"))
     )
       throw new Galat("AKSES_DITOLAK", 403);

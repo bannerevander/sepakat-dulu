@@ -5,7 +5,7 @@ import { simpanProfilSaya } from "@/server/data/profil-publik";
 import { Galat, type Tx } from "@/server/konfirmasi/workspace";
 
 const SEKTOR = { konveksi: "konveksi-v1", percetakan: "percetakan-v1" } as const;
-// Template bengkel contoh memakai kode berawalan sektor (mis. "percetakan-demo-medan-v1"), temuan R05-07.
+// Template bengkel contoh memakai kode berawalan sektor (mis. "percetakan-demo-medan-v1").
 const sektorDari = (kode: string) => (kode.startsWith("percetakan") ? "percetakan" : kode.startsWith("konveksi") ? "konveksi" : "lain");
 
 export const aturUsaha = z.strictObject({
@@ -73,11 +73,11 @@ export async function simpanUsaha(tx: Tx, workspace: string, u: AturUsaha) {
       from (select id, versi from public.template_sektor where kode = ${SEKTOR[u.sektor]} order by versi desc limit 1) s
       where w.id = ${workspace}`;
     await pasangTahap(tx, workspace);
-    // Produk profil mungkin tidak cocok lagi dengan sektor baru: sembunyikan sampai pemilik meninjau (R03-07).
+    // Produk profil mungkin tidak cocok lagi dengan sektor baru: sembunyikan sampai pemilik meninjau.
     await tx`update public.profil_publik set sektor = ${u.sektor}, tampil = false where workspace_id = ${workspace}`;
   }
-  // Sabtu tidak boleh dijadikan hari istirahat bila sudah sah sebagai hari kerja atau sudah ada lembur (H-03, INV-6;
-  // temuan Neon R03-07). Pemilik mengubah sel itu dulu di halaman Kapasitas.
+  // Sabtu tidak boleh dijadikan hari istirahat bila sudah sah sebagai hari kerja atau sudah ada lembur (INV-6).
+  // Pemilik mengubah sel itu dulu di halaman Kapasitas.
   if (u.polaHariKerja === 5) {
     const [sabtu] = await tx`
       select 1 from public.kapasitas_harian c

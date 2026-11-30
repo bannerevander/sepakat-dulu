@@ -174,7 +174,7 @@ export async function bacaInput(tx: Tx, id: string, perkiraan = false) {
   // FR-NET-00: tawaran kapasitas dari bengkel lain yang masih berlaku dan bersisa (dipakai tuas L6).
   const mitra = await tx<{ id: string; nama: string; jumlah: number; tanggal: string; batas: "sebelum_produksi" | "setelah_produksi"; harga: number }[]>`
     select id::text, nama_samaran as nama,
-      -- R07-09: revisi janji boleh memakai lagi kuota yang dipegang janji lamanya sendiri.
+      -- Revisi janji boleh memakai lagi kuota yang dipegang janji lamanya sendiri.
       (jumlah - terpakai + coalesce((select sum((t ->> 'jumlahUnit')::int) from public.kesepakatan k
         join public.opsi_penawaran o on o.id = k.opsi_id cross join lateral jsonb_array_elements(o.tuas) t
         where k.id = ${p.lama ?? null}::uuid and t ->> 'kode' = 'L6' and t ->> 'idMitra' = tawaran_mitra.id::text), 0))::int as jumlah,

@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   // Mesin diimpor sebagai sumber TypeScript dari workspace (H-07).
   transpilePackages: ["@sepakat/engine"],
   cacheComponents: true,
-  // NFR-S-05 (temuan Neon R03-06): cegah clickjacking pada tombol setuju/kunci, dan MIME sniffing.
+  // NFR-S-05: cegah clickjacking pada tombol setuju/kunci, dan MIME sniffing.
   async headers() {
     return [{
       source: "/:path*",

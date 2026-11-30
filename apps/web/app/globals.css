@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
-/* Token desain: salinan planning/design-tokens.css (sumber kebenaran ada di sana). */
+/* Token desain (warna, ukuran, gerak). Komponen hanya memakai token semantik di bawah ini. */
 /* Sepakat Dulu — token desain v1.0 (25 Nov 2026)
  * Sumber tunggal warna, tipografi, jarak, radius, bayangan, dan gerak.
- * Aturan pakai ada di planning/design.md. Komponen HANYA memakai token semantik (lapisan 2),
+ * Komponen HANYA memakai token semantik (lapisan 2),
  * tidak pernah heks mentah atau token primitif secara langsung.
  * Disalin apa adanya ke apps/web/app/globals.css saat kerangka dibuat.
  */
@@ -144,7 +144,7 @@
   --shadow-sheet: 0 -8px 32px rgb(26 30 41 / 0.16);
   --shadow-cap: 3px 3px 0 var(--indigo-700); /* "bayangan logo": khusus kartu Bukti Sepakat & segel Janji terkunci */
 
-  /* ── Gerak (lihat design.md §8) ─────────────────────────────────── */
+  /* ── Gerak ─────────────────────────────────── */
   --dur-press: 90ms;    /* umpan balik tekan */
   --dur-fast: 160ms;    /* aksen status, hover, digit bergulir */
   --dur-base: 240ms;    /* panel/lembar masuk, langkah pembeli, banner status */
@@ -232,7 +232,7 @@ body {
 ::selection { background: var(--indigo-100); color: var(--indigo-900); }
 .num { font-variant-numeric: tabular-nums; }
 
-/* Gerak halaman depan (design.md §8). Semua mati di prefers-reduced-motion lewat token. */
+/* Gerak halaman depan. Semua mati di prefers-reduced-motion lewat token. */
 @keyframes naik { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes muncul { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ganti { from { opacity: .2; transform: translateY(4px); } to { opacity: 1; transform: none; } }

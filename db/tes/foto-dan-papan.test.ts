@@ -41,7 +41,7 @@ afterEach(() => {
 });
 afterAll(async () => sql?.end());
 
-// Struktur minimal yang sah (R03-14: server mengurai struktur dan membuang EXIF/GPS).
+// Struktur minimal yang sah (server mengurai struktur dan membuang EXIF/GPS).
 const WEBP_SAH = Buffer.concat([Buffer.from("RIFF"), Buffer.from([16, 0, 0, 0]), Buffer.from("WEBP"), Buffer.from("VP8 "), Buffer.from([4, 0, 0, 0, 1, 2, 3, 4])]);
 const JPEG_KEPALA = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0xff, 0xda, 0x00, 0x02]);
 const JPEG_SAH = Buffer.concat([JPEG_KEPALA, Buffer.from([1, 2, 3, 0xff, 0xd9])]);

@@ -15,7 +15,7 @@ export const POST = (req: NextRequest) =>
     if (!(await laju.ambil("atur-ulang-ip/" + ip, 20, 15 * 60_000))) throw new Galat("TERLALU_SERING", 429);
     const { token, sandiBaru } = aturUlangSkema.parse(await masukan(req));
     const r = Response.json(await aturUlangSandi(db(), token, sandiBaru));
-    // R09-04: sesi lama di browser ini dihapus; masuk lagi dengan sandi baru.
+    // Sesi lama di browser ini dihapus; masuk lagi dengan sandi baru.
     r.headers.append("Set-Cookie", `${COOKIE_AKUN}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
     return r;
   });

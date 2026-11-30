@@ -51,7 +51,7 @@ export async function eksporData(sql: postgres.Sql, akun: string) {
 }
 
 // Minimal 6 sama dengan daftar (D-19).
-// R08-05: sandi baru tidak boleh spasi saja, berisi karakter kontrol (tak bisa diketik ulang di /masuk), atau sama dengan yang lama.
+// Sandi baru tidak boleh spasi saja, berisi karakter kontrol (tak bisa diketik ulang di /masuk), atau sama dengan yang lama.
 export const sandiBaruSkema = z.string().min(6).max(128).refine((s) => s.trim().length > 0 && !/[\u0000-\u001f\u007f]/.test(s));
 export const gantiSandiSkema = z
   .strictObject({ sandiLama: z.string().min(1).max(128), sandiBaru: sandiBaruSkema })
@@ -63,7 +63,7 @@ export const gantiSandiSkema = z
  * kedaluwarsa (maks. 30 hari); tambah tabel sesi bila perlu "keluar dari semua perangkat".
  */
 export async function gantiSandi(sql: postgres.Sql, akun: string, sandiLama: string, sandiBaru: string) {
-  // R08-02: scrypt di luar transaksi (tidak menahan koneksi/kunci); simpan dengan compare-and-swap pada hash lama.
+  // Scrypt di luar transaksi (tidak menahan koneksi/kunci); simpan dengan compare-and-swap pada hash lama.
   const [a] = await sql<{ sandi_hash: string }[]>`select sandi_hash from public.akun where id = ${akun}`;
   if (!a) throw new Galat("MASUK_DIPERLUKAN", 401);
   if (!(await cocokSandi(sandiLama, a.sandi_hash))) throw new Galat("MASUK_GAGAL", 401);
@@ -71,7 +71,7 @@ export async function gantiSandi(sql: postgres.Sql, akun: string, sandiLama: str
   const ganti = await sql`update public.akun set sandi_hash = ${hashBaru} where id = ${akun} and sandi_hash = ${a.sandi_hash} returning id`;
   // Diganti bersamaan dari tempat lain (atau akun dihapus): sandi lama yang dikirim tidak berlaku lagi.
   if (!ganti.length) throw new Galat("MASUK_GAGAL", 401);
-  // R09-09: tautan lupa sandi yang masih aktif tidak boleh menimpa sandi yang baru diganti.
+  // Tautan lupa sandi yang masih aktif tidak boleh menimpa sandi yang baru diganti.
   await sql`delete from public.reset_sandi where akun_id = ${akun}`;
   return { diganti: true as const };
 }
@@ -86,13 +86,13 @@ export async function hapusAkun(sql: postgres.Sql, akun: string, email: string, 
   return sql.begin(async (tx) => {
     const [a] = await tx<{ email: string; sandi_hash: string }[]>`select email, sandi_hash from public.akun where id = ${akun} for update`;
     if (!a) throw new Galat("MASUK_DIPERLUKAN", 401);
-    // R07-13: penghapusan permanen wajib email + kata sandi (sesi yang tertinggal saja tidak cukup).
+    // Penghapusan permanen wajib email + kata sandi (sesi yang tertinggal saja tidak cukup).
     if (a.email.toLowerCase() !== email || !(await cocokSandi(sandi, a.sandi_hash))) throw new Galat("MASUK_GAGAL", 401);
-    // R07-01: kunci workspace agar tidak balapan dengan konfirmasi/kapasitas; lembur dihapus lebih dulu.
+    // Kunci workspace agar tidak balapan dengan konfirmasi/kapasitas; lembur dihapus lebih dulu.
     await tx`select id from public.workspaces where akun_id = ${akun} for update`;
     await tx`set constraints all deferred`;
     await tx`delete from public.pengecualian_lembur where workspace_id in (select id from public.workspaces where akun_id = ${akun})`;
-    // R07-02: nomor WhatsApp pembeli dihapus dari permintaan dan tautan yang tetap disimpan bengkel.
+    // Nomor WhatsApp pembeli dihapus dari permintaan dan tautan yang tetap disimpan bengkel.
     await tx`delete from public.permintaan_terbuka where akun_pembeli_id = ${akun}`;
     await tx`delete from public.permintaan_masuk where akun_pembeli_id = ${akun} and status = 'baru'`;
     await tx`update public.permintaan_masuk set kontak_whatsapp = null, kontak_dihapus_pada = clock_timestamp()

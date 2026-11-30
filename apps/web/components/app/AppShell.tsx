@@ -12,7 +12,7 @@ import { useAkun } from "@/lib/akun";
 const t = id.app;
 
 async function keluar() {
-  // UX-15: tombol keluar dekat tombol lain di HP; minta konfirmasi agar tidak keluar tanpa sengaja.
+  // Tombol keluar dekat tombol lain di HP; minta konfirmasi agar tidak keluar tanpa sengaja.
   if (!window.confirm(t.akun.keluarYakin)) return;
   await fetch("/api/akun/keluar", { method: "POST" }).catch(() => null);
   window.location.replace("/masuk");
@@ -42,7 +42,7 @@ function BilahAkun({ email, nama }: { email: string; nama: string }) {
   );
 }
 
-// design.md §6.2: sidebar desktop lengkap; tab bar HP maksimal 4.
+// Sidebar desktop lengkap; tab bar HP maksimal 4.
 const SEMUA = {
   beranda: { href: "/beranda", label: t.nav.beranda, ikon: House },
   catat: { href: "/pesanan/baru", label: t.nav.catatPendek, ikon: PackagePlus },

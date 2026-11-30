@@ -1,7 +1,7 @@
 import "server-only";
 import postgres from "postgres";
 
-// AGENTS.md §8: koneksi Postgres langsung lewat Supavisor mode transaksi (port 6543),
+// Koneksi Postgres langsung lewat Supavisor mode transaksi (port 6543),
 // jadi prepared statement dimatikan. Dibuat malas agar build/CI tanpa DATABASE_URL tetap jalan.
 let klien: postgres.Sql | undefined;
 

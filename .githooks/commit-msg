@@ -1,6 +1,0 @@
-#!/bin/sh
-# Kontributor repo ini hanya pemilik akun. Tolak trailer/atribusi AI di pesan commit.
-if grep -qiE '^(co-authored-by|generated[- ]by|signed-off-by):.*(claude|anthropic|openai|gpt|gemini|codex|copilot|cursor|kiro|bot)|generated with \[?claude|🤖' "$1"; then
-  echo "commit-msg: atribusi AI tidak diizinkan di repo ini (lihat AGENTS.md)." >&2
-  exit 1
-fi

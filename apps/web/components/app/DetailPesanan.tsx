@@ -33,7 +33,7 @@ function judulTuas(r: RincianTuas, satuan: string, tenggat2?: SlotTenggat) {
   if (r.kode === "L2") return tc.tuas.L2.replace("{t}", formatTanggal(r.tanggalBaru));
   if (r.kode === "L3") return tc.tuas.L3.replace("{t}", slot({ tanggal: r.tanggalBaru, batas: r.batasBaru }));
   if (r.kode === "L4") {
-    // UX-22: sebut tahap dan hari lembur, bukan hanya total jam.
+    // Sebut tahap dan hari lembur, bukan hanya total jam.
     const rinci = [...new Set(r.penempatan.map((p) => `${p.namaTahap} ${formatTanggal(p.tanggal, true)}`))].join(", ");
     return tc.tuas.L4.replace("{j}", String(r.totalJam)) + (rinci ? ` · ${rinci}` : "");
   }
@@ -346,7 +346,7 @@ export function DetailPesanan({ id: idp }: { id: string }) {
             )}
           </div>
 
-          {/* UX-13: di HP, kartu janji terkunci / pilihan pembeli tampil lebih dulu. */}
+          {/* Di HP, kartu janji terkunci / pilihan pembeli tampil lebih dulu. */}
           <div className={`grid gap-5 lg:sticky lg:top-16 ${terkunci || st.respons ? "order-first lg:order-none" : ""}`}>
             {!terkunci && !st.respons && (
               <Kartu>

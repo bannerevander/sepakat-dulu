@@ -11,7 +11,7 @@ import { periksaKebutuhan, periksaPermintaan, slugPublik } from "./validasi";
 
 const SEPULUH_MENIT = 10 * 60_000;
 const SEHARI = 24 * 60 * 60_000;
-// Review Claude: 5 terlalu ketat untuk juri yang mencoba beberapa jumlah; 10 tetap jauh dari ~15 langkah pencarian biner kapasitas.
+// 5 terlalu ketat untuk juri yang mencoba beberapa jumlah; 10 tetap jauh dari ~15 langkah pencarian biner kapasitas.
 const VARIASI_JUMLAH = 10;
 
 // Kode terpisah agar UI yang sudah memakai kamus "umum" tetap menampilkan galat.

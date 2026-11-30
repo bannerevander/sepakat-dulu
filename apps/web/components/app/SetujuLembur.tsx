@@ -33,7 +33,7 @@ export function SetujuLembur({ token }: { token: string }) {
     setSibuk(true);
     const r = await fetch(`/api/setuju/${token}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ setuju: k === "ya" }) }).catch(() => null);
     setSibuk(false);
-    // Tautan dibuat ulang / rencana lembur berubah / sudah dikunci → tautan tidak berlaku lagi (R03-13).
+    // Tautan dibuat ulang / rencana lembur berubah / sudah dikunci → tautan tidak berlaku lagi.
     const kode = r && !r.ok ? ((await r.json().catch(() => null)) as { kode?: string } | null)?.kode : null;
     if (r?.ok) {
       setGalat("");

@@ -7,9 +7,9 @@ import { tombolUtama } from "@/components/ui/dasar";
 import type { HasilChat, Sisi } from "@/server/pembeli/chat";
 
 const t = id.app.chat;
-// Zona waktu perangkat yang melihat (R04-11); hanya dirender di klien setelah data dimuat.
+// Zona waktu perangkat yang melihat; hanya dirender di klien setelah data dimuat.
 const jam = (iso: string) => new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
-// Galat yang tidak akan pulih dengan mencoba lagi: polling dihentikan (R04-08).
+// Galat yang tidak akan pulih dengan mencoba lagi: polling dihentikan.
 const MATI = ["TAUTAN_TIDAK_BERLAKU", "MASUK_DIPERLUKAN", "AKSES_DITOLAK", "KHUSUS_PEMBELI", "TAUTAN_MILIK_AKUN_LAIN"];
 const teksGalat = (kode?: string) => (t.galat as Record<string, string>)[kode ?? ""] ?? t.galat.umum;
 
@@ -32,7 +32,7 @@ export function ChatPenawaran({ url, sisi, lawan, hanyaBaca = false, judul: Judu
   const [galat, setGalat] = useState("");
   const [mati, setMati] = useState(false);
   const bawah = useRef<HTMLDivElement>(null);
-  // Nomor urut permintaan: respons yang datang setelah respons lebih baru dibuang (R04-05).
+  // Nomor urut permintaan: respons yang datang setelah respons lebih baru dibuang.
   const urut = useRef(0);
   const idPanel = useId();
   const idIsi = useId();

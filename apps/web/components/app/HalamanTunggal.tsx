@@ -6,7 +6,7 @@ import id from "@/i18n/id.json";
 import { TombolKembali } from "./TombolKembali";
 import { NavPembeliAtas } from "./NavPembeli";
 
-/** Kerangka halaman tanpa akun (pembeli, pekerja, galat): satu kolom 480 px di tengah (design.md §6.1). */
+/** Kerangka halaman tanpa akun (pembeli, pekerja, galat): satu kolom 480 px di tengah. */
 export function HalamanTunggal({ judul, sub, children, lebar = false, akun = false, kembali }: { judul: string; sub?: string; children: ReactNode; lebar?: boolean | "penuh"; akun?: boolean; kembali?: string }) {
   // "penuh": halaman bergaya marketplace (Cari bengkel, D-20).
   const maks = lebar === "penuh" ? "max-w-[1080px]" : lebar ? "max-w-[720px]" : "max-w-[480px]";
@@ -44,7 +44,7 @@ export function TautanTidakBerlaku() {
         <CirclePause className="size-12 text-muted" aria-hidden />
         <h1 className="text-[20px] font-bold">{t.tidakBerlaku}</h1>
         <p className="text-[15px] text-muted">{t.tidakBerlakuIsi}</p>
-        {/* UX-26: bukan jalan buntu. */}
+        {/* Bukan jalan buntu. */}
         <div className="mt-2 flex flex-wrap justify-center gap-2">
           <Link href="/pembeli/pesanan" className="inline-flex h-11 items-center rounded-xl bg-primary px-4 text-[15px] font-semibold text-primary-fg hover:bg-primary-hover">{t.kePesananSaya}</Link>
           <Link href="/" className="inline-flex h-11 items-center rounded-xl border border-line-strong px-4 text-[15px] font-semibold hover:bg-background">{id.app.galat.keDepan}</Link>

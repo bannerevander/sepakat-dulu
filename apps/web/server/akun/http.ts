@@ -44,7 +44,7 @@ export function daftar(req: NextRequest) {
     await ambilLaju(req);
     const hash = await hashSandi(sandi);
     const [id, siap] = await db().begin(async (tx): Promise<[string, boolean]> => {
-      // Email bengkel contoh dicadangkan untuk akun UMKM pengelolanya (R05-07).
+      // Email bengkel contoh dicadangkan untuk akun UMKM pengelolanya.
       if (jenis === "pembeli" && (await tx`select 1 from public.akun_bengkel where email = ${email}`).length) throw new Galat("INPUT_TIDAK_VALID", 422);
       const [a] = await tx<{ id: string; contoh: boolean }[]>`insert into public.akun (email, sandi_hash, jenis, nama) values (${email}, ${hash}, ${jenis}, ${jenis === "pembeli" ? nama : null})
         on conflict (email) do nothing
@@ -70,7 +70,7 @@ export function masuk(req: NextRequest) {
   return jalankan(req, async () => {
     const { email, sandi } = skema.parse(await masukan(req));
     await ambilLaju(req);
-    // Per email juga (lintas IP), karena kata sandi minimal 6 (D-19): 20 percobaan per 15 menit (temuan Neon R03-05).
+    // Per email juga (lintas IP), karena kata sandi minimal 6 (D-19): 20 percobaan per 15 menit.
     if (!(await laju.ambil("masuk/" + email, 20, 15 * 60_000))) throw new Galat("TERLALU_SERING", 429);
     const [a] = await db()<{ id: string; sandi_hash: string; jenis: Jenis }[]>`select id, sandi_hash, jenis from public.akun where email = ${email}`;
     const cocok = await cocokSandi(sandi, a?.sandi_hash ?? HASH_TIRUAN);

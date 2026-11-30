@@ -3,7 +3,7 @@ import { slugPublik } from "@/server/cari/validasi";
 import { fotoPublik } from "@/server/data/foto";
 
 // Foto publik bengkel. Cache pendek agar foto yang dihapus/disembunyikan cepat hilang; ?v= yang tidak cocok
-// dengan versi tersimpan tidak di-cache (temuan Neon R03-08).
+// Dengan versi tersimpan tidak di-cache.
 export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: string }> }) {
   const slug = slugPublik.safeParse((await ctx.params).slug);
   const f = slug.success ? await fotoPublik(slug.data) : null;

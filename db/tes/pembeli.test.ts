@@ -151,9 +151,9 @@ it("bengkel contoh diambil alih saat email-nya mendaftar; permintaan pembeli mas
   const lagi = (await (await sayaRute(req("saya", pembeli.cookie))).json()) as DataPesananSaya;
   expect(lagi.permintaan).toEqual([]);
   expect(lagi.pesanan).toEqual([expect.objectContaining({ id: idPesanan, bengkel: "Konveksi Binjai-B", bisaDibuka: false })]);
-  // Email bengkel contoh tidak bisa dipakai akun pembeli (R05-07).
+  // Email bengkel contoh tidak bisa dipakai akun pembeli.
   expect((await daftarRute(req("akun/daftar", null, { email: "deli@test.com", sandi: "rahasia1", jenis: "pembeli" }, "198.51.100.23"))).status).toBe(422);
-  // idPermintaan yang sudah dicatat tidak mengikat pesanan baru ke pembeli yang sama (R05-06).
+  // IdPermintaan yang sudah dicatat tidak mengikat pesanan baru ke pembeli yang sama.
   const ulang = await catatRute(req("pesanan", umkm, order));
   const { idPesanan: idUlang } = (await ulang.json()) as { idPesanan: string };
   expect(await sql`select akun_pembeli_id from pesanan where id = ${idUlang}`).toEqual([{ akun_pembeli_id: null }]);
@@ -185,7 +185,7 @@ it("R-05: tautan dicabut tidak bisa dipakai mengklaim; pesanan terikat tertutup 
   const chatB = await chatGet(new NextRequest(`https://localhost/api/b/${baru}/chat?tandai=1`, { headers: { cookie: b.cookie } }), ctxToken(baru));
   expect(await kode(chatB)).toEqual({ status: 403, kode: "TAUTAN_MILIK_AKUN_LAIN" });
 
-  // Token akun: hanya pemilik; terbit ulang mematikannya (R05-04).
+  // Token akun: hanya pemilik; terbit ulang mematikannya.
   const buka = await bukaRute(req(`saya/pesanan/${idPesanan}/buka`, a.cookie, {}), { params: Promise.resolve({ id: idPesanan }) });
   const { token: tokenAkun } = (await buka.json()) as { token: string };
   expect((await ringkasanRute(req(`b/${tokenAkun}`, null), ctxToken(tokenAkun))).status).toBe(404);

@@ -24,7 +24,7 @@ const GAYA: Record<Status, { ikon: typeof ShieldCheck; kelas: string; ikonKelas:
 
 const isi = (s: Status, n: number) => t.status[s].isi.replace("{n}", String(n)).replace("{k}", String(n - 400));
 
-/** Angka bergulir ala iOS: hanya digit yang berubah bergeser (design.md §8, G2). */
+/** Angka bergulir ala iOS: hanya digit yang berubah bergeser. */
 function AngkaGulir({ nilai, arah }: { nilai: number; arah: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   const lama = useRef(nilai);

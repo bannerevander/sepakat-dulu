@@ -1,4 +1,4 @@
-// Pembersih metadata foto usaha (temuan Neon R03-14): foto publik tidak boleh membawa koordinat GPS / EXIF,
+// Pembersih metadata foto usaha: foto publik tidak boleh membawa koordinat GPS / EXIF,
 // termasuk unggahan yang melewati kompresi kanvas di browser. Struktur berkas juga diperiksa; berkas rusak → null.
 // Murni (tanpa I/O) agar bisa diuji langsung.
 

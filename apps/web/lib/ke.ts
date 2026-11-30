@@ -1,7 +1,7 @@
 /**
  * Tujuan ?ke= setelah Masuk/Daftar: hanya jalur internal origin sendiri. Tolak karakter kontrol dan "\" (peramban
  * membuang tab/newline: "/\t/x" → "//x"), "//x", URL cacat, dan jalur yang setelah normalisasi titik menjadi "//x"
- * (mis. "/.//evil.com" → pathname "//evil.com", temuan R05-03; R03-01, R04-10).
+ * (mis. "/.//evil.com" → pathname "//evil.com").
  */
 export function tujuanAman(ke: string, origin: string): string | null {
   if (!ke.startsWith("/") || ke.startsWith("//") || /[\u0000-\u001f\u007f\\]/.test(ke)) return null;

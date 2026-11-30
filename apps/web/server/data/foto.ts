@@ -27,7 +27,7 @@ export async function bacaBerkas(req: NextRequest): Promise<Uint8Array> {
 }
 
 export async function simpanFoto(tx: Tx, workspace: string, data: Uint8Array) {
-  // Jenis ditentukan dari struktur berkas (bukan header browser); EXIF/GPS dibuang sebelum disimpan (R03-14).
+  // Jenis ditentukan dari struktur berkas (bukan header browser); EXIF/GPS dibuang sebelum disimpan.
   const bersih = bersihkanMetadata(data);
   if (!bersih) throw new Galat("INPUT_TIDAK_VALID", 415);
   const [f] = await tx<{ versi: number }[]>`

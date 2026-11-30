@@ -114,7 +114,7 @@ test("Cari bengkel: bengkel contoh berlabel; papan permintaan → tanggapi → K
   await kartuJuri.getByRole("button", { name: "Tanggapi" }).click();
   await expect(kartuJuri.getByText("Sudah ditanggapi")).toBeVisible();
 
-  // Akun usaha biasa menanggapi; permintaan (beserta tombol WhatsApp pembeli) masuk ke Kotak Masuk-nya (R03-09).
+  // Akun usaha biasa menanggapi; permintaan (beserta tombol WhatsApp pembeli) masuk ke Kotak Masuk-nya.
   const umkm = await page.context().browser()!.newContext({ baseURL: test.info().project.use.baseURL });
   const p2 = await umkm.newPage();
   await daftar(p2);

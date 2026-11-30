@@ -12,7 +12,7 @@ import { pilihan } from "./kelayakan";
 // FR-GATE-03 (P1): persetujuan lembur digital pekerja. Tanpa akun dan tanpa nama; hanya jumlah ya/tidak (H-08).
 export const COOKIE_PERANGKAT = "__Host-sepakat-perangkat";
 const sha256 = (isi: string) => createHash("sha256").update(isi).digest("hex");
-// Batas wajar perangkat per undangan; mencegah penggelembungan baris (temuan Neon R03-04).
+// Batas wajar perangkat per undangan; mencegah penggelembungan baris.
 const MAKS_PERANGKAT = 500;
 
 export interface BarisLembur { tahap: string; tanggal: string; jam: number }
@@ -34,7 +34,7 @@ async function lemburPilihan(tx: Tx, id: string): Promise<BarisLembur[]> {
   }
 }
 
-// Sidik jari rencana lembur yang ditanyakan ke pekerja (temuan Neon R03-02): suara hanya berlaku untuk rencana ini.
+// Sidik jari rencana lembur yang ditanyakan ke pekerja: suara hanya berlaku untuk rencana ini.
 const sidikLembur = (lembur: BarisLembur[]) => sha256(JSON.stringify(lembur.map((l) => [l.tahap, l.tanggal, l.jam])));
 
 export function bacaUndangan(sql: postgres.Sql, id: string, akun: string): Promise<HasilUndangan> {

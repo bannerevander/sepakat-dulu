@@ -54,7 +54,7 @@ it("ganti kata sandi: wajib sandi lama; sesudahnya hanya sandi baru yang cocok",
   const [a] = await sql<{ sandi_hash: string }[]>`select sandi_hash from akun where id = ${u.akun}`;
   expect(await cocokSandi("baru12345", a.sandi_hash)).toBe(true);
   expect(await cocokSandi("rahasia123", a.sandi_hash)).toBe(false);
-  // R08-02: dua penggantian serentak dengan sandi lama yang sama → tepat satu berhasil (compare-and-swap).
+  // Dua penggantian serentak dengan sandi lama yang sama → tepat satu berhasil (compare-and-swap).
   const hasil = await Promise.all([gantiSandi(sql, u.akun, "baru12345", "satu12345"), gantiSandi(sql, u.akun, "baru12345", "dua12345")].map(gagal));
   expect(hasil.sort()).toEqual(["MASUK_GAGAL", "lolos"]);
   const [b] = await sql<{ sandi_hash: string }[]>`select sandi_hash from akun where id = ${u.akun}`;

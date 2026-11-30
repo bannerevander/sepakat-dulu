@@ -7,7 +7,7 @@ import { LencanaChat, NAV_PEMBELI, useBelumDibaca } from "./AppShell";
 import { TautanAkun } from "./TautanAkun";
 import { useAkun } from "@/lib/akun";
 
-// UX-08: di halaman publik (Cari, profil bengkel), pembeli yang sudah masuk tetap punya menu pembeli. Menu dipasang
+// Di halaman publik (Cari, profil bengkel), pembeli yang sudah masuk tetap punya menu pembeli. Menu dipasang
 // di header dan sebagai tab bawah (sibling isi halaman), sehingga isi halaman tidak dirakit ulang saat status akun terbaca.
 const aktifDi = (path: string, href: string) =>
   href === "/pembeli" ? path === "/pembeli" : href === "/cari" ? path.startsWith("/cari") || path.startsWith("/bengkel/") : path.startsWith(href);

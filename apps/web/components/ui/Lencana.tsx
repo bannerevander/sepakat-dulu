@@ -3,7 +3,7 @@ import id from "@/i18n/id.json";
 
 export type KunciStatus = keyof typeof id.app.status;
 
-// Status selalu ikon + teks + warna (design.md §4.4, NFR-A-03).
+// Status selalu ikon + teks + warna.
 const GAYA: Record<KunciStatus, { ikon: typeof ShieldCheck; kelas: string }> = {
   aman: { ikon: ShieldCheck, kelas: "border-aman-line bg-aman-bg text-aman [&_svg]:text-aman-icon" },
   rapuh: { ikon: TriangleExclamationPoint, kelas: "border-rawan-line bg-rawan-bg text-rawan [&_svg]:text-rawan-icon" },

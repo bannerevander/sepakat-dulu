@@ -22,7 +22,7 @@ export function GET(req: NextRequest) {
 export function PUT(req: NextRequest) {
   return jalankan(req, async () => {
     const akun = wajibAkun(req);
-    // Akun tanpa workspace (pembeli) ditolak sebelum berkas dibaca (R05-09).
+    // Akun tanpa workspace (pembeli) ditolak sebelum berkas dibaca.
     if (!(await db().begin((tx) => workspaceAkun(tx, akun)))) throw new Galat("KHUSUS_UMKM", 403);
     const data = await bacaBerkas(req);
     return db().begin(async (tx) => {

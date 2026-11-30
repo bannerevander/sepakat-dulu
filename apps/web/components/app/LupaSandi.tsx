@@ -10,7 +10,7 @@ import { TombolKembali } from "./TombolKembali";
 
 const langganKosong = () => () => {};
 const t = id.app.lupaSandi;
-// R09-06: di halaman sandi baru tidak ada email yang dikirim, jadi galat umum memakai teks layanan biasa.
+// Di halaman sandi baru tidak ada email yang dikirim, jadi galat umum memakai teks layanan biasa.
 const galatDari = (kode: string | undefined, mode: "minta" | "atur") =>
   mode === "atur" && kode === "INPUT_TIDAK_VALID"
     ? t.sandiPendek
@@ -63,7 +63,7 @@ export function LupaSandi({ mode }: { mode: "minta" | "atur" }) {
 
   const tautanBaru = mode === "atur" && token === "";
   const salahIsian = [t.sandiPendek, t.sandiBeda, t.galat.INPUT_TIDAK_VALID].includes(galat);
-  // R09-10: fokus pindah ke hasil saat formulir diganti, agar pengguna keyboard/pembaca layar tidak tersesat.
+  // Fokus pindah ke hasil saat formulir diganti, agar pengguna keyboard/pembaca layar tidak tersesat.
   useEffect(() => {
     if (selesai || tautanBaru) hasil.current?.focus();
   }, [selesai, tautanBaru]);

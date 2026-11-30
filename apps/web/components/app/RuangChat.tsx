@@ -58,7 +58,7 @@ function Avatar({ nama, slug, foto, online }: { nama: string; slug: string | nul
 /** D-28: ruang chat ala marketplace untuk pembeli dan UMKM (daftar + percakapan, dibaca, terakhir online, kartu penawaran). */
 export function RuangChat({ sisi, dasar }: { sisi: Sisi; dasar: string }) {
   const router = useRouter();
-  // R06-08: hanya UUID yang dipakai di URL API.
+  // Hanya UUID yang dipakai di URL API.
   const idParam = useParams<{ id?: string }>().id;
   const idAktif = idParam && /^[0-9a-f-]{36}$/i.test(idParam) ? idParam : undefined;
   const [daftar, setDaftar] = useState<RingkasPercakapan[] | null>(null);
