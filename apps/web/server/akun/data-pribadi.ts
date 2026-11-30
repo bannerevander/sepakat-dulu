@@ -52,11 +52,9 @@ export async function eksporData(sql: postgres.Sql, akun: string) {
 
 // Minimal 6 sama dengan daftar (D-19).
 // R08-05: sandi baru tidak boleh spasi saja, berisi karakter kontrol (tak bisa diketik ulang di /masuk), atau sama dengan yang lama.
+export const sandiBaruSkema = z.string().min(6).max(128).refine((s) => s.trim().length > 0 && !/[\u0000-\u001f\u007f]/.test(s));
 export const gantiSandiSkema = z
-  .strictObject({
-    sandiLama: z.string().min(1).max(128),
-    sandiBaru: z.string().min(6).max(128).refine((s) => s.trim().length > 0 && !/[\u0000-\u001f\u007f]/.test(s)),
-  })
+  .strictObject({ sandiLama: z.string().min(1).max(128), sandiBaru: sandiBaruSkema })
   .refine((d) => d.sandiBaru !== d.sandiLama);
 
 /**
@@ -73,6 +71,8 @@ export async function gantiSandi(sql: postgres.Sql, akun: string, sandiLama: str
   const ganti = await sql`update public.akun set sandi_hash = ${hashBaru} where id = ${akun} and sandi_hash = ${a.sandi_hash} returning id`;
   // Diganti bersamaan dari tempat lain (atau akun dihapus): sandi lama yang dikirim tidak berlaku lagi.
   if (!ganti.length) throw new Galat("MASUK_GAGAL", 401);
+  // R09-09: tautan lupa sandi yang masih aktif tidak boleh menimpa sandi yang baru diganti.
+  await sql`delete from public.reset_sandi where akun_id = ${akun}`;
   return { diganti: true as const };
 }
 
