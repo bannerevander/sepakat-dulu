@@ -21,6 +21,23 @@ async function tandaiContoh(email: string) {
   }
 }
 
+// D-32: token atur ulang dibuat langsung (email tidak dikirim di lokal); yang tersimpan hanya hash-nya.
+export async function tokenReset(email: string) {
+  const url = new URL(process.env.E2E_DATABASE_URL ?? "postgres://tidak-diatur");
+  if (!["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) throw new Error("E2E_DATABASE_URL harus lokal");
+  const { createHash, randomBytes } = await import("node:crypto");
+  const token = randomBytes(32).toString("base64url");
+  const sql = postgres(url.href, { max: 1, onnotice: () => {} });
+  try {
+    await sql`insert into public.reset_sandi (token_hash, akun_id, kedaluwarsa)
+      select ${createHash("sha256").update(token).digest("hex")}, id, now() + interval '30 minutes' from public.akun where email = ${email}
+      on conflict (akun_id) do update set token_hash = excluded.token_hash, kedaluwarsa = excluded.kedaluwarsa`;
+  } finally {
+    await sql.end();
+  }
+  return token;
+}
+
 export async function daftar(page: Page, { contoh = false } = {}) {
   const email = `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@contoh.test`;
   if (contoh) await tandaiContoh(email);
