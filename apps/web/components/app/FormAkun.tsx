@@ -125,6 +125,32 @@ export function FormAkun({ mode }: { mode: "masuk" | "daftar" }) {
               {t.lupaSandi}
             </Link>
           )}
+          {!daftar && (
+            <div className="-mt-2 text-[12px] leading-relaxed text-muted sm:text-[13px]">
+              <p>
+                {t.coba.judul} ({t.coba.sandiLabel} <span className="font-semibold text-foreground">{t.coba.sandi}</span>):
+              </p>
+              <p className="flex flex-wrap gap-x-3">
+                {([[t.coba.umkm, t.coba.emailUmkm], [t.coba.pembeli, t.coba.emailPembeli]] as const).map(([peran, email]) => (
+                  <span key={email}>
+                    {peran}{" "}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        const f = e.currentTarget.form!;
+                        (f.elements.namedItem("email") as HTMLInputElement).value = email;
+                        (f.elements.namedItem("sandi") as HTMLInputElement).value = t.coba.sandi;
+                        (f.querySelector("[type=submit]") as HTMLButtonElement).focus();
+                      }}
+                      className="font-semibold text-primary underline underline-offset-2"
+                    >
+                      {email}
+                    </button>
+                  </span>
+                ))}
+              </p>
+            </div>
+          )}
           <p id="a-galat" role="alert" className="text-[14px] font-semibold text-kurang empty:hidden">{galat}</p>
           <button type="submit" disabled={sibuk || !siap} className={tombolUtama}>
             {sibuk ? t.memproses : daftar ? t.daftar : t.masuk}

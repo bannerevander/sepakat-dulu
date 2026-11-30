@@ -1063,6 +1063,15 @@
         "LAYANAN_TIDAK_TERSEDIA": "Layanan sedang sibuk. Coba lagi sebentar lagi.",
         "KHUSUS_PEMBELI": "Fitur ini untuk akun pembeli. Keluar, lalu masuk dengan akun pembeli."
       },
+      "coba": {
+        "judul": "Untuk uji coba",
+        "umkm": "UMKM",
+        "pembeli": "Pembeli",
+        "emailUmkm": "purwokerto@test.com",
+        "emailPembeli": "pembeli@test.com",
+        "sandiLabel": "kata sandi",
+        "sandi": "123456"
+      },
       "keCari": "Anda pembeli? Cari bengkel yang sanggup",
       "memuat": "Memuat…",
       "jenisLabel": "Saya mendaftar sebagai",
