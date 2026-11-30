@@ -11,13 +11,13 @@ import { Galat } from "@/server/konfirmasi/workspace";
 export const UMUR_TOKEN_MENIT = 30;
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
-// R09-01: format email sama dengan daftar, jadi input kosong/salah ketik ditolak (bukan dijawab "terkirim").
+// Format email sama dengan daftar, jadi input kosong/salah ketik ditolak (bukan dijawab "terkirim").
 export const mintaResetSkema = z.strictObject({ email: z.string().trim().toLowerCase().pipe(z.email().max(254)) });
 export const aturUlangSkema = z.strictObject({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/), sandiBaru: sandiBaruSkema });
 
 /** Token mentah untuk dikirim lewat email bila email terdaftar, null bila tidak. Token lama akun itu dibatalkan. */
 export async function buatTokenReset(sql: postgres.Sql, email: string): Promise<string | null> {
-  // R09-05: satu kueri atomik; token lama akun itu tertimpa (unique akun_id), jadi paling banyak satu yang aktif.
+  // Satu kueri atomik; token lama akun itu tertimpa (unique akun_id), jadi paling banyak satu yang aktif.
   const token = randomBytes(32).toString("base64url");
   const r = await sql`
     insert into public.reset_sandi (token_hash, akun_id, kedaluwarsa)

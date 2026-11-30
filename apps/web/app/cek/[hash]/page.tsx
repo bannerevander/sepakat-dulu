@@ -4,7 +4,7 @@ import id from "@/i18n/id.json";
 import { CekBukti } from "@/components/app/CekBukti";
 import { TautanTidakBerlaku } from "@/components/app/HalamanTunggal";
 
-// OG generik: isi kesepakatan tidak boleh tercetak di cache pratinjau pihak ketiga (design.md §13.3).
+// OG generik: isi kesepakatan tidak boleh tercetak di cache pratinjau pihak ketiga.
 export const metadata: Metadata = {
   title: id.app.cek.judul,
   robots: { index: false },

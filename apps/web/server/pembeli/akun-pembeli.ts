@@ -8,7 +8,7 @@ import { Galat, type Tx } from "@/server/konfirmasi/workspace";
 const sha256 = (isi: string) => createHash("sha256").update(isi).digest("hex");
 
 /**
- * Ikat pesanan ke akun pembeli pada interaksi pertama (R05-01): dipanggil di dalam transaksi aksi, setelah token
+ * Ikat pesanan ke akun pembeli pada interaksi pertama: dipanggil di dalam transaksi aksi, setelah token
  * terbukti sah, sehingga tautan dicabut/kedaluwarsa tidak bisa dipakai mengklaim dan ikatan batal bila aksi gagal.
  */
 export async function ikatPesanan(tx: Tx, penawaran: string, akun: string) {
@@ -19,7 +19,7 @@ export async function ikatPesanan(tx: Tx, penawaran: string, akun: string) {
   if (!p || p.pemilik !== akun) throw new Galat("TAUTAN_MILIK_AKUN_LAIN", 403);
 }
 
-// Syarat tautan masih bisa dibuka = syarat dariToken(…, terminal) di layanan.ts (R05-05).
+// Syarat tautan masih bisa dibuka = syarat dariToken(…, terminal) di layanan.ts.
 const bisaDibuka = (sql: postgres.Sql) => sql`l.dicabut_pada is null and l.kedaluwarsa_pada > clock_timestamp()
   and n.berlaku_sampai > clock_timestamp() and n.status in ('dibagikan', 'diusulkan_pembeli', 'disepakati', 'ditolak')
   and w.akun_id is not null`;

@@ -67,7 +67,7 @@ const lawanNama = (sql: S, p: Pihak) =>
 const lawanAktif = (sql: S, p: Pihak) => (p.sisi === "pembeli" ? sql`au.terakhir_aktif` : sql`ap.terakhir_aktif`);
 const dibacaSaya = (sql: S, p: Pihak) => (p.sisi === "pembeli" ? sql`c.dibaca_pembeli_pada` : sql`c.dibaca_pemasok_pada`);
 const dibacaLawan = (sql: S, p: Pihak) => (p.sisi === "pembeli" ? sql`c.dibaca_pemasok_pada` : sql`c.dibaca_pembeli_pada`);
-// R06-07: slug/foto bengkel hanya untuk pembeli dan hanya bila profil tampil; UMKM tidak memakai foto usahanya sendiri.
+// Slug/foto bengkel hanya untuk pembeli dan hanya bila profil tampil; UMKM tidak memakai foto usahanya sendiri.
 const profilLawan = (sql: S, p: Pihak) =>
   p.sisi === "pembeli"
     ? sql`case when pp.tampil then pp.slug end as slug,
@@ -162,7 +162,7 @@ async function simpan(
 }
 
 export async function kirimPesan(sql: postgres.Sql, id: string, p: Pihak, isi: string) {
-  // Batas laju di luar transaksi (LajuDb memakai koneksi sendiri, R04-01).
+  // Batas laju di luar transaksi (LajuDb memakai koneksi sendiri).
   if (!(await laju.ambil("pesan/" + p.akun, 60, 10 * 60_000))) throw new Galat("TERLALU_SERING", 429);
   await simpan(sql, id, p, { jenis: "teks", isi });
   return bacaPercakapan(sql, id, p, false);
@@ -170,8 +170,8 @@ export async function kirimPesan(sql: postgres.Sql, id: string, p: Pihak, isi: s
 
 /**
  * UMKM mengirim kartu penawaran ke dalam chat (pengganti kirim tautan lewat WhatsApp). Hanya penawaran versi terbaru yang
- * sudah dibagikan dan tautannya masih berlaku (gerbang pengesahan + Uji Hari Apes sudah dilewati saat dibagikan, R06-03).
- * Pengikatan pesanan ke pembeli percakapan ini dan penyimpanan kartu terjadi dalam satu transaksi (R06-02).
+ * Sudah dibagikan dan tautannya masih berlaku (gerbang pengesahan + Uji Hari Apes sudah dilewati saat dibagikan).
+ * Pengikatan pesanan ke pembeli percakapan ini dan penyimpanan kartu terjadi dalam satu transaksi.
  */
 export async function kirimPenawaran(sql: postgres.Sql, id: string, p: Pihak, idPenawaran: string) {
   if (p.sisi !== "pemasok") throw new Galat("KHUSUS_UMKM", 403);
@@ -196,10 +196,10 @@ export async function kirimPenawaran(sql: postgres.Sql, id: string, p: Pihak, id
 
 /** Buka (atau buat) percakapan: pembeli dari profil bengkel / tautan penawaran, UMKM dari pesanan berpembeli. */
 export async function mulaiPercakapan(sql: postgres.Sql, p: Pihak, r: z.infer<typeof mulaiSkema>): Promise<{ id: string }> {
-  // R06-09: peran yang salah ditolak dengan kode yang jelas.
+  // Peran yang salah ditolak dengan kode yang jelas.
   if ("idPesanan" in r && p.sisi !== "pemasok") throw new Galat("KHUSUS_UMKM", 403);
   if (!("idPesanan" in r) && p.sisi !== "pembeli") throw new Galat("KHUSUS_PEMBELI", 403);
-  // R06-04: batas laju sebelum kueri apa pun, juga untuk percobaan yang gagal.
+  // Batas laju sebelum kueri apa pun, juga untuk percobaan yang gagal.
   if (!(await laju.ambil("mulai-chat/" + p.akun, 30, 10 * 60_000))) throw new Galat("TERLALU_SERING", 429);
   return sql.begin(async (tx) => {
     let ws: string | undefined, pembeli: string | undefined;
@@ -209,7 +209,7 @@ export async function mulaiPercakapan(sql: postgres.Sql, p: Pihak, r: z.infer<ty
         where p.slug = ${r.slug} and p.tampil and w.akun_id is not null and not w.demo`;
       pembeli = p.akun;
     } else if ("token" in r) {
-      // R06-01: syarat tautan sama persis dengan menjawab penawaran (dicabut, kedaluwarsa, versi lama, demo, pemilik),
+      // Syarat tautan sama persis dengan menjawab penawaran (dicabut, kedaluwarsa, versi lama, demo, pemilik),
       // diperiksa dan dikunci di transaksi yang sama dengan pengikatan pesanan.
       const l = await dariToken(tx, r.token, true, p.akun);
       await ikatPesanan(tx, l.penawaran_id, p.akun);

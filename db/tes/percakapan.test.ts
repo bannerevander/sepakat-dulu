@@ -116,24 +116,24 @@ it("D-28: pihak lain tidak bisa membaca, menulis, atau memulai percakapan orang 
 it("R-06: peran salah, tautan tidak berlaku, penawaran belum aktif, dan profil UMKM tidak bocor", async () => {
   const b = await bengkel();
   const a = await pembeli();
-  // R06-09: peran yang salah.
+  // Peran yang salah.
   expect(await gagal(mulaiPercakapan(sql, b.pihak, { token: b.token }))).toBe("KHUSUS_PEMBELI");
   expect(await gagal(mulaiPercakapan(sql, a, { idPesanan: b.pesanan }))).toBe("KHUSUS_UMKM");
 
-  // R06-01: tautan kedaluwarsa atau dicabut tidak membuka chat dan tidak mengikat pesanan.
+  // Tautan kedaluwarsa atau dicabut tidak membuka chat dan tidak mengikat pesanan.
   await sql`update tautan_pembeli set kedaluwarsa_pada = clock_timestamp() - interval '1 minute' where penawaran_id = ${b.id}`;
   expect(await gagal(mulaiPercakapan(sql, a, { token: b.token }))).toBe("TAUTAN_TIDAK_BERLAKU");
   await sql`update tautan_pembeli set kedaluwarsa_pada = clock_timestamp() + interval '1 day', dicabut_pada = clock_timestamp() where penawaran_id = ${b.id}`;
   expect(await gagal(mulaiPercakapan(sql, a, { token: b.token }))).toBe("TAUTAN_TIDAK_BERLAKU");
   expect((await sql`select akun_pembeli_id from pesanan where id = ${b.pesanan}`)[0].akun_pembeli_id).toBeNull();
 
-  // R06-03: penawaran yang tautannya dicabut tidak bisa dikirim lewat chat, dan gagalnya tidak mengikat pesanan (R06-02).
+  // Penawaran yang tautannya dicabut tidak bisa dikirim lewat chat, dan gagalnya tidak mengikat pesanan.
   const [c] = await sql<{ id: string }[]>`
     insert into percakapan (workspace_id, akun_pembeli_id) values (${(b.pihak as { ws: string }).ws}, ${a.akun}) returning id`;
   expect(await gagal(kirimPenawaran(sql, c.id, b.pihak, b.id))).toBe("PENAWARAN_TIDAK_AKTIF");
   expect((await sql`select akun_pembeli_id from pesanan where id = ${b.pesanan}`)[0].akun_pembeli_id).toBeNull();
   expect((await bacaPercakapan(sql, c.id, a, false)).pesan).toEqual([]);
 
-  // R06-07: UMKM tidak menerima slug/foto (bukan profil pembeli).
+  // UMKM tidak menerima slug/foto (bukan profil pembeli).
   expect((await daftarPercakapan(sql, b.pihak)).percakapan[0]).toMatchObject({ id: c.id, slug: null, foto: null });
 });

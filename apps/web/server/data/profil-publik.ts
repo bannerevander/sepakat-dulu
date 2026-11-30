@@ -129,7 +129,7 @@ export async function simpanProfilSaya(tx: Tx, workspace: string, p: UbahProfilS
     return { tersimpan: true as const, slug: lama.slug };
   }
   // Profil baru: coba slug dari nama, lalu berakhiran id workspace. "do nothing" menunggu transaksi lain yang
-  // memakai slug sama lalu lanjut ke kandidat berikutnya, sehingga simpan serentak tidak gagal.
+  // Memakai slug sama lalu lanjut ke kandidat berikutnya, sehingga simpan serentak tidak gagal.
   const dasar = slugDari(p.nama);
   for (const slug of [dasar, `${dasar}-${workspace.slice(0, 6)}`, `${dasar}-${workspace.replaceAll("-", "")}`]) {
     const [baru] = await tx<{ slug: string }[]>`

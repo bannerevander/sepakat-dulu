@@ -1,4 +1,4 @@
-// Implementasi hitungSiap (FR-ENG-01, requirement.md §8.3).
+// Implementasi hitungSiap (FR-ENG-01).
 // Fungsi murni dan deterministik.
 import { normalisasiJenisHari } from "./kalender";
 import type {

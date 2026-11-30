@@ -18,7 +18,7 @@ const t = id.app.kotak;
 type Menunggu = "anda" | "pembeli" | null;
 interface Baris { id: string; pembeli: string; jumlah: number; satuan: string; ringkas: string; status: KunciStatus; menunggu: Menunggu; aksi: string; href: string; wa?: string | null }
 
-// design.md §10.2: siapa yang ditunggu untuk tiap status penawaran.
+// Siapa yang ditunggu untuk tiap status penawaran.
 const PETA: Record<string, [KunciStatus, Menunggu]> = {
   draf: ["belumDiuji", "anda"],
   menunggu_pengesahan: ["perkiraan", "anda"],
@@ -133,7 +133,7 @@ export function KotakMasuk() {
         ))}
       </ul>
 
-      {/* UX-9: UMKM yang belum punya pesanan mendapat langkah awal yang jelas. */}
+      {/* UMKM yang belum punya pesanan mendapat langkah awal yang jelas. */}
       {data && semua.length === 0 && (
         <ol className="mt-4 grid gap-2 rounded-[var(--radius-lg)] border border-indigo-200 bg-tint p-4 text-[15px]">
           <li className="font-bold text-tint-fg">{t.mulaiJudul}</li>

@@ -66,7 +66,7 @@ export function Kapasitas() {
       setSibuk(false);
     }
   };
-  // R07-06: libur/hari kerja berlaku untuk SEMUA tahap pada tanggal itu agar jenis hari seragam.
+  // Libur/hari kerja berlaku untuk SEMUA tahap pada tanggal itu agar jenis hari seragam.
   const ubahJenis = async (tanggal: string, jenis: "kerja" | "libur") => {
     if (!data) return;
     setSibuk(true);

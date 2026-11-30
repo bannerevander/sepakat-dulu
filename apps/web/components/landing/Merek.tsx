@@ -1,6 +1,6 @@
 import Image from "next/image";
 
-// Logo lengkap + wordmark teks hidup (design.md §3.2): "Sepakat" navy, "Dulu" indigo.
+// Logo lengkap + wordmark teks hidup: "Sepakat" navy, "Dulu" indigo.
 // ringkasHp: di layar < 360 px (atau HP dengan huruf besar) hanya ikon, agar nav tidak bertabrakan.
 export function Merek({ terang = false, ringkasHp = false }: { terang?: boolean; ringkasHp?: boolean }) {
   return (

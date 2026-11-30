@@ -1,4 +1,4 @@
-// Pemformat tunggal (design.md §5.3). Mengikuti EYD V: "Rp150.000" tanpa spasi, jam dengan titik.
+// Pemformat tunggal. Mengikuti EYD V: "Rp150.000" tanpa spasi, jam dengan titik.
 const angka = new Intl.NumberFormat("id-ID");
 // Tanggal lokal "YYYY-MM-DD" dibaca sebagai UTC supaya hari tidak bergeser oleh zona waktu perangkat.
 const tgl = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" });

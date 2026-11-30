@@ -1,4 +1,4 @@
-// Motif "Detak": 12 takik stopwatch (design.md §8.1). Dipakai sebagai spinner tunggu dan cincin segel.
+// Motif "Detak": 12 takik stopwatch. Dipakai sebagai spinner tunggu dan cincin segel.
 export function Detak({ ukuran = 20, berputar = false, className = "" }: { ukuran?: number; berputar?: boolean; className?: string }) {
   return (
     <svg viewBox="-62 -62 124 124" width={ukuran} height={ukuran} aria-hidden className={`${berputar ? "detak-putar" : ""} ${className}`}>

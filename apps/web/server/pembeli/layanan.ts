@@ -86,7 +86,7 @@ export async function dariToken(tx: Tx, token: string, terminal = false, akun: s
     and p.berlaku_sampai>clock_timestamp() and not exists
     (select 1 from penawaran n where n.pesanan_id=p.pesanan_id and n.versi>p.versi)`;
   if (!l) tautanTidakBerlaku();
-  // D-26 (R05-02): token khusus akun dari Pesanan saya hanya berlaku bagi pembeli pemilik pesanan.
+  // D-26: token khusus akun dari Pesanan saya hanya berlaku bagi pembeli pemilik pesanan.
   if (l.lewat_akun && l.pemilik !== akun) tautanTidakBerlaku();
   return l;
 }
@@ -99,7 +99,7 @@ export async function jawabMinimum(
 ): Promise<HasilSimpan> {
   return sql.begin(async (tx) => {
     const l = await dariToken(tx, token, false, akun);
-    // Ikat di dalam transaksi setelah token sah (R05-01): ikut batal bila langkah berikutnya gagal.
+    // Ikat di dalam transaksi setelah token sah: ikut batal bila langkah berikutnya gagal.
     await ikatPesanan(tx, l.penawaran_id, akun);
     const [p] =
       await tx`select o.jumlah_total-o.jumlah_terserah as sisa from pesanan o join penawaran p
@@ -229,7 +229,7 @@ export async function ringkasanPembeli(
 ): Promise<RingkasanPembeli> {
   return sql.begin(async (tx) => {
     const l = await dariToken(tx, token, true, akun);
-    // D-26 (R05-02): pesanan milik pembeli lain ditolak; tanpa akun hanya melihat ringkasan umum tanpa jawaban pembeli.
+    // D-26: pesanan milik pembeli lain ditolak; tanpa akun hanya melihat ringkasan umum tanpa jawaban pembeli.
     const berhak = !l.pemilik || akun === l.pemilik || akun === l.pemilik_ws;
     if (!berhak && akun) throw new Galat("TAUTAN_MILIK_AKUN_LAIN", 403);
     const [p] =

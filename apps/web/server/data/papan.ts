@@ -34,7 +34,7 @@ export interface BarisPapan {
 }
 
 // Papan bersifat global dan nyata: tenggat dibandingkan dengan tanggal sungguhan di zona workspace,
-// bukan hari_tetap akun percobaan. Terbaru dulu, maks. 50.
+// Bukan hari_tetap akun percobaan. Terbaru dulu, maks. 50.
 export async function bacaPapan(tx: Tx, workspace: string): Promise<{ permintaan: BarisPapan[] }> {
   const permintaan = await tx<BarisPapan[]>`
     select r.id, r.keluarga_produk as produk, r.jumlah, r.kota, to_char(r.tanggal_wajib, 'YYYY-MM-DD') as "tanggalWajib",

@@ -1,4 +1,4 @@
-// Implementasi cariJalanAman (FR-ENG-03, FR-NET-00, requirement.md §8.5–§8.6):
+// Implementasi cariJalanAman (FR-ENG-03, FR-NET-00):
 // tuas L1–L4 & L6 (Mitra-lite), pencarian satu tuas dengan pencarian biner, penempatan L4 serakah-tangguh,
 // dominasi per komponen sejenis, pengurutan deterministik, maks 3 opsi (maks 1 lembur),
 // serta uji batas atas sebelum status `ditahan` (AT-06, AT-14, AT-15).

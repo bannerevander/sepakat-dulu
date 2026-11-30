@@ -1,4 +1,4 @@
-// API publik mesin hitung Sepakat Dulu (planning/requirement.md §8).
+// API publik mesin hitung Sepakat Dulu.
 // Fungsi murni dan deterministik: tanpa I/O, tanpa Date.now(), tanpa Math.random().
 
 export { cariJalanAman } from "./cariJalanAman";

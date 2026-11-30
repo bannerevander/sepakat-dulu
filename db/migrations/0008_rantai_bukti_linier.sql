@@ -1,6 +1,6 @@
 begin;
 
--- rantai Bukti Sepakat harus linier per workspace — satu akar dan satu anak per induk —
+-- Rantai Bukti Sepakat harus linier per workspace — satu akar dan satu anak per induk —
 -- ditegakkan DB, bukan hanya oleh kunci baris workspace di transaksi konfirmasi.
 create unique index kesepakatan_rantai_akar_idx
   on public.kesepakatan (workspace_id)

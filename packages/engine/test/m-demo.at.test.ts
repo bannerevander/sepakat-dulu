@@ -9,7 +9,7 @@ import {
 } from "../src/index";
 
 /**
- * Data mitra M-DEMO persis sesuai planning/requirement.md §13.3:
+ * Data mitra M-DEMO persis sesuai tabel uji penerimaan:
  * Sama seperti K-DEMO, tetapi acara satu hari: 500 tas wajib lengkap Kamis sore,
  * prasyarat tidak bisa dimajukan, tenggat tidak bisa digeser.
  */
@@ -72,7 +72,7 @@ const TAWARAN_MITRA_B: TawaranMitraInput = {
   hargaPerUnit: 8_000,
 };
 
-describe("Uji Penerimaan M-DEMO / Tuas L6 Mitra-lite (requirement.md §13.3)", () => {
+describe("Uji Penerimaan M-DEMO / Tuas L6 Mitra-lite", () => {
   it("AT-14: Tanpa mitra -> terburuk Kamis 360 < 500, lembur maks 6 jam (+120) hanya mencapai kapasitas 520 / terburuk 480 -> ditahan (tidak_mungkin)", () => {
     const input = buatInputMDemo();
 

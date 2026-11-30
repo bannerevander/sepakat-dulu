@@ -290,7 +290,7 @@ describe("Profil publik dan Permintaan akun (D-18)", () => {
     expect(await kirimPermintaan(slugA, { ...formulir, catatan: "x".repeat(281) })).toEqual({ ok: false, galat: ["CATATAN"] });
     expect(await sql`select id from public.permintaan_masuk where workspace_id = ${a.ws}`).toHaveLength(0);
 
-    // Permintaan sah masuk Kotak Masuk A saja (tidak terlihat di B); nomor WA tampil untuk bengkel penerima (R03-09).
+    // Permintaan sah masuk Kotak Masuk A saja (tidak terlihat di B); nomor WA tampil untuk bengkel penerima.
     expect(await kirimPermintaan(slugA, { ...formulir, kontak: nomorUji })).toEqual({ ok: true });
     expect(await sql`
       select kontak_whatsapp, label_pembeli, status

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import id from "@/i18n/id.json";
 
-// Kelas tombol design.md §9.1, dipakai bersama agar semua halaman seragam.
+// Kelas tombol, dipakai bersama agar semua halaman seragam.
 export const tombolUtama =
   "inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-base font-semibold text-primary-fg transition-colors hover:bg-primary-hover disabled:bg-sunken disabled:text-disabled";
 export const tombolGaris =
@@ -17,7 +17,7 @@ export function Kartu({ children, className = "", rapat = false }: { children: R
   return <section className={`rounded-[var(--radius-lg)] border border-line bg-surface ${rapat ? "" : "p-5"} ${className}`}>{children}</section>;
 }
 
-/** Header halaman turunan: tombol kembali + judul + satu kalimat (design.md §6.2). */
+/** Header halaman turunan: tombol kembali + judul + satu kalimat. */
 export function KepalaHalaman({ judul, sub, kembali = true, kanan }: { judul: string; sub?: string; kembali?: boolean; kanan?: ReactNode }) {
   return (
     <div className="grid gap-2">
@@ -38,10 +38,10 @@ export function KepalaHalaman({ judul, sub, kembali = true, kanan }: { judul: st
   );
 }
 
-/** Isian angka −/+ dengan langkah tetap (design.md §9.2). Nilai dibulatkan ke kelipatan saat ditinggalkan. */
+/** Isian angka −/+ dengan langkah tetap. Nilai dibulatkan ke kelipatan saat ditinggalkan. */
 export { IsianAngka } from "./IsianAngka";
 
-/** Label di atas isian + teks bantu + galat (design.md §9.16). */
+/** Label di atas isian + teks bantu + galat. */
 export function Bidang({ label, htmlFor, bantu, galat, children }: { label: string; htmlFor?: string; bantu?: string; galat?: string; children: ReactNode }) {
   return (
     <div className="grid gap-1.5">
@@ -79,7 +79,7 @@ export function Segmen<T extends string>({ pilihan, nilai, ubah, label }: { pili
   );
 }
 
-/** Pesan status singkat yang diumumkan pembaca layar (design.md §9.15). */
+/** Pesan status singkat yang diumumkan pembaca layar. */
 /** Pesan singkat setelah aksi. `galat` = merah + role alert (bukan warna sukses). */
 export function Kabar({ teks, galat = false }: { teks: string; galat?: boolean }) {
   return (

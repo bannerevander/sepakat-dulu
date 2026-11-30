@@ -10,7 +10,7 @@ type Ctx = { params: Promise<{ id: string }> };
 export const GET = (req: NextRequest, ctx: Ctx) =>
   jalankan(req, async () => {
     const p = await pihakDari(db(), wajibAkun(req));
-    // R06-05: tanda dibaca hanya dari halaman aplikasi sendiri; tanpa Sec-Fetch-Site dianggap bukan.
+    // Tanda dibaca hanya dari halaman aplikasi sendiri; tanpa Sec-Fetch-Site dianggap bukan.
     const tandai = req.nextUrl.searchParams.get("tandai") === "1" && req.headers.get("sec-fetch-site") === "same-origin";
     return bacaPercakapan(db(), idPenawaran.parse((await ctx.params).id), p, tandai);
   });

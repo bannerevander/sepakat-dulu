@@ -8,7 +8,7 @@ create table public.pesan_chat (
   penawaran_id uuid not null references public.penawaran (id) on delete cascade,
   pengirim text not null check (pengirim in ('pembeli', 'pemasok')),
   isi text not null check (char_length(isi) between 1 and 1000),
-  -- clock_timestamp(): waktu sisip sebenarnya, bukan awal transaksi (R04-05).
+  -- Clock_timestamp(): waktu sisip sebenarnya, bukan awal transaksi.
   dibuat_pada timestamptz not null default clock_timestamp()
 );
 alter table public.pesan_chat enable row level security;

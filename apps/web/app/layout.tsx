@@ -10,7 +10,7 @@ const jakarta = Plus_Jakarta_Sans({
   display: "swap",
 });
 
-// Satu berkas statis 21,7 KB (opsz 96, wght 800); hanya dipakai untuk judul besar (design.md §5.1).
+// Satu berkas statis 21,7 KB (opsz 96, wght 800); hanya dipakai untuk judul besar.
 const bricolage = localFont({
   src: "./fonts/bricolage-grotesque-800-opsz96-latin.woff2",
   weight: "800",

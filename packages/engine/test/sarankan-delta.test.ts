@@ -58,7 +58,7 @@ function buatDeretTanggalUnik(jumlah: number): TanggalLokal[] {
   return hasil;
 }
 
-describe("Uji Penerimaan Belajar Otomatis — sarankanDelta (requirement.md §8.8, §13.3)", () => {
+describe("Uji Penerimaan Belajar Otomatis — sarankanDelta", () => {
   it("AT-17: 12 hari kekurangan jahit seed [0,0,0,0,20,20,40,40,40,40,60,0] -> saran Δ = 40, n = 12, rentang 2–17 Nov 2026", () => {
     const hasil = sarankanDelta({
       kunciTahap: "jahit",

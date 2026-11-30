@@ -10,7 +10,7 @@ import {
 } from "../src/index";
 
 /**
- * Data konveksi K-DEMO persis sesuai planning/requirement.md §13.3.
+ * Data konveksi K-DEMO persis sesuai tabel uji penerimaan.
  * Hari ini = Jumat 2026-11-27; horizon kerja = Sen 2026-11-30 s.d. Jum 2026-12-04.
  */
 function buatInputKDemo(timpa: Partial<InputMesin> = {}): InputMesin {
@@ -68,7 +68,7 @@ function buatInputKDemo(timpa: Partial<InputMesin> = {}): InputMesin {
   };
 }
 
-describe("Uji Penerimaan K-DEMO (requirement.md §13.3)", () => {
+describe("Uji Penerimaan K-DEMO", () => {
   it("AT-01: 400 Kamis + 100 Jumat -> nominal 400, terburuk 360 (Selasa, jahit), rapuh, kurang 40", () => {
     const hasil = ujiJanji(buatInputKDemo());
 

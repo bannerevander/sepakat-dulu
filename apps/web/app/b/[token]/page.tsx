@@ -4,7 +4,7 @@ import id from "@/i18n/id.json";
 import { AlurPembeli } from "@/components/app/AlurPembeli";
 import { TautanTidakBerlaku } from "@/components/app/HalamanTunggal";
 
-// OG generik tanpa data pesanan (NFR-S-09, design.md §13.3).
+// OG generik tanpa data pesanan (NFR-S-09).
 export const metadata: Metadata = {
   title: id.app.pembeli.untukAnda,
   robots: { index: false },

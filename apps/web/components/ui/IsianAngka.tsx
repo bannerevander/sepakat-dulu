@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import id from "@/i18n/id.json";
 
-/** Stepper angka −/+ dengan isian ketik (design.md §9.16). */
+/** Stepper angka −/+ dengan isian ketik. */
 export function IsianAngka({
   nilai,
   ubah,
@@ -32,7 +32,7 @@ export function IsianAngka({
   awalan?: string;
 }) {
   const jepit = (n: number) => Math.min(max, Math.max(min, Math.round(n / langkah) * langkah));
-  // UX-28: selama mengetik, kotak boleh kosong; angka dijepit saat keluar dari kotak, bukan saat menghapus.
+  // Selama mengetik, kotak boleh kosong; angka dijepit saat keluar dari kotak, bukan saat menghapus.
   const [teks, setTeks] = useState<string | null>(null);
   const tinggi = kecil ? "h-11" : "h-[52px]";
   return (

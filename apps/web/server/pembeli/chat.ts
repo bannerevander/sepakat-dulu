@@ -13,10 +13,10 @@ import { ikatPesanan } from "./akun-pembeli";
 // tidak bertabrakan dengan transaksi Kunci janji.
 const laju = new LajuDb();
 const sha256 = (isi: string) => createHash("sha256").update(isi).digest("hex");
-// Batas pesan per penawaran = jumlah yang dimuat, jadi riwayat tidak pernah terpotong diam-diam (R04-03).
+// Batas pesan per penawaran = jumlah yang dimuat, jadi riwayat tidak pernah terpotong diam-diam.
 export const MAKS_PESAN = 200;
 const STATUS_CHAT = ["dibagikan", "diusulkan_pembeli", "disepakati", "ditolak"];
-// NUL ditolak Postgres; karakter kontrol lain tidak berguna di chat teks (R04-09).
+// NUL ditolak Postgres; karakter kontrol lain tidak berguna di chat teks.
 const kontrol = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 
 export const kirimChat = z.strictObject({ isi: z.string().trim().min(1).max(1000).refine((s) => !kontrol.test(s)) });
@@ -24,7 +24,7 @@ export type Sisi = "pembeli" | "pemasok";
 export interface PesanChat { id: string; dari: Sisi; isi: string; pada: string }
 export interface HasilChat { pesan: PesanChat[]; belumDibaca: number }
 
-/** ?tandai=1 hanya dari halaman sendiri: navigasi lintas situs tidak boleh mengubah penanda baca (R04-04). */
+/** ?tandai=1 hanya dari halaman sendiri: navigasi lintas situs tidak boleh mengubah penanda baca. */
 export const tandaiDiminta = (req: NextRequest) =>
   req.nextUrl.searchParams.get("tandai") === "1" && (req.headers.get("sec-fetch-site") ?? "same-origin") === "same-origin";
 
@@ -39,7 +39,7 @@ async function dariTokenChat(tx: Tx, token: string, akun: string) {
       and w.akun_id is not null and p.status in ${tx(STATUS_CHAT)}
       and not exists (select 1 from penawaran n where n.pesanan_id = p.pesanan_id and n.versi > p.versi)`;
   if (!p || (p.lewat_akun && p.pemilik !== akun)) tautanTidakBerlaku();
-  // D-26 (R05-02): percakapan pesanan milik pembeli lain tidak bisa dibaca atau dikirimi.
+  // D-26: percakapan pesanan milik pembeli lain tidak bisa dibaca atau dikirimi.
   if (p.pemilik && p.pemilik !== akun) throw new Galat("TAUTAN_MILIK_AKUN_LAIN", 403);
   return p;
 }
@@ -61,7 +61,7 @@ async function baca(tx: Tx, penawaran: string, sisi: Sisi, tandai: boolean): Pro
   const kolom = sisi === "pembeli" ? tx`pembeli_pada` : tx`pemasok_pada`;
   const lawan = pesan.filter((p) => p.dari !== sisi).map((p) => p.id);
   // Tandai sampai pesan lawan terakhir yang benar-benar dikirim ke klien (bukan jam server), maju saja,
-  // dan tanpa tulis bila tidak ada yang baru (R04-05, R04-04).
+  // Dan tanpa tulis bila tidak ada yang baru.
   if (tandai && lawan.length)
     await tx`insert into chat_dibaca (penawaran_id, ${kolom})
       select ${penawaran}, max(dibuat_pada) from pesan_chat where id in ${tx(lawan)}
@@ -90,7 +90,7 @@ export function bacaChatPembeli(sql: postgres.Sql, token: string, tandai: boolea
 }
 
 // Batas laju diambil di luar sql.begin: LajuDb meminjam koneksi sendiri, jadi di dalam transaksi bisa
-// menghabiskan pool (R04-01). Token diperiksa dulu agar token palsu tetap 404 dan kuota per penawaran (R04-07).
+// Menghabiskan pool. Token diperiksa dulu agar token palsu tetap 404 dan kuota per penawaran.
 export async function kirimChatPembeli(sql: postgres.Sql, token: string, isi: string, akun: string) {
   const { id } = await sql.begin((tx) => dariTokenChat(tx, token, akun));
   if (!(await laju.ambil("chat-pembeli/" + id, 20, 10 * 60_000))) throw new Galat("TERLALU_SERING", 429);
@@ -109,7 +109,7 @@ export async function kirimChatPemasok(sql: postgres.Sql, id: string, akun: stri
   if (!(await laju.ambil("chat-pemasok/" + akun, 60, 10 * 60_000))) throw new Galat("TERLALU_SERING", 429);
   return sql.begin(async (tx) => {
     const p = await milikAkun(tx, id, akun);
-    // Draf belum sampai ke pembeli, jadi belum ada lawan bicara (R04-09).
+    // Draf belum sampai ke pembeli, jadi belum ada lawan bicara.
     if (!STATUS_CHAT.includes(p.status)) throw new Galat("PENAWARAN_TIDAK_AKTIF", 409);
     return kirim(tx, p, "pemasok", isi);
   });

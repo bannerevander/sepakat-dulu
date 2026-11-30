@@ -21,7 +21,7 @@ export const POST = (req: NextRequest) =>
     const { email } = mintaResetSkema.parse(await masukan(req));
     // Di Vercel tanpa pengaturan email: beri tahu, jangan diam-diam berpura-pura terkirim.
     if (!emailSiap() && process.env.VERCEL === "1") throw new Galat("LAYANAN_TIDAK_TERSEDIA", 503);
-    // R09-02: per email (terdaftar atau tidak, jadi bukan petunjuk) agar kotak masuk korban tidak dibanjiri,
+    // Per email (terdaftar atau tidak, jadi bukan petunjuk) agar kotak masuk korban tidak dibanjiri,
     // dan pagar harian global di bawah batas kirim Gmail (~500/hari).
     if (!(await laju.ambil("lupa/" + email, 3, JAM / 4))) throw new Galat("TERLALU_SERING", 429);
     if (!(await laju.ambil("lupa-hari/" + email, 6, 24 * JAM))) throw new Galat("TERLALU_SERING", 429);
@@ -33,7 +33,7 @@ export const POST = (req: NextRequest) =>
       const tautan = `${dasar}/atur-ulang-sandi#${token}`;
       after(() =>
         kirimEmail(email, t.subjek, t.isi.replace("{tautan}", tautan).replace("{m}", String(UMUR_TOKEN_MENIT))).catch((e: { code?: string; responseCode?: number }) =>
-          // R09-08: hanya kode galat; pesan nodemailer bisa memuat alamat email.
+          // Hanya kode galat; pesan nodemailer bisa memuat alamat email.
           console.error("Email atur ulang sandi gagal dikirim:", e?.code ?? "galat", e?.responseCode ?? ""),
         ),
       );

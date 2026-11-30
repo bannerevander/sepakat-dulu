@@ -16,7 +16,7 @@ type KunciMetrik = keyof typeof t.metrik;
 const persen = (r: { pembilang: number; penyebut: number } | null): [string, string] | null =>
   r && r.penyebut > 0 ? [`${Math.round((r.pembilang / r.penyebut) * 100)}%`, `${formatAngka(r.pembilang)}/${formatAngka(r.penyebut)}`] : null;
 
-// FR-DASH-01: penyebut nol tampil "Belum ada …", bukan 0% atau 100% (design.md §9.13).
+// FR-DASH-01: penyebut nol tampil "Belum ada …", bukan 0% atau 100%.
 function nilai(d: HasilDasbor, r: Rentang): Record<KunciMetrik, [string, string] | null> {
   // Batas kebijakan per minggu; rentang 30 hari dibandingkan dengan 4 minggu.
   const minggu = r === "30" ? 4 : 1;

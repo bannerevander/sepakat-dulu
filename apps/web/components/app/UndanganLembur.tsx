@@ -21,7 +21,7 @@ export function UndanganLembur({ idPenawaran, pakai }: { idPenawaran: string; pa
     muat();
   }, [muat]);
 
-  // Satu permintaan pada satu waktu: klik ganda tidak boleh menampilkan token yang sudah ditimpa (R03-13).
+  // Satu permintaan pada satu waktu: klik ganda tidak boleh menampilkan token yang sudah ditimpa.
   const terbitkan = async () => {
     if (sibuk) return;
     setSibuk(true);

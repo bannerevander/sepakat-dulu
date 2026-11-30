@@ -4,7 +4,7 @@ import id from "@/i18n/id.json";
 import { SetujuLembur } from "@/components/app/SetujuLembur";
 import { TautanTidakBerlaku } from "@/components/app/HalamanTunggal";
 
-// OG generik: rincian lembur tidak boleh tercetak di pratinjau tautan (design.md §13.3).
+// OG generik: rincian lembur tidak boleh tercetak di pratinjau tautan.
 export const metadata: Metadata = { title: id.app.setuju.judul, robots: { index: false }, referrer: "no-referrer" };
 
 // Token hanya diketahui saat diminta (Cache Components): baca params di dalam Suspense.
