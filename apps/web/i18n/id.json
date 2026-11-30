@@ -1075,7 +1075,8 @@
       "masukPembeliJudul": "Masuk sebagai pembeli",
       "keluarYakin": "Keluar dari akun ini?",
       "nama": "Nama Anda (opsional)",
-      "namaBantu": "Tampil ke bengkel saat chat. Boleh nama acara atau instansi."
+      "namaBantu": "Tampil ke bengkel saat chat. Boleh nama acara atau instansi.",
+      "lupaSandi": "Lupa kata sandi?"
     },
     "papan": {
       "nav": "Papan permintaan",
@@ -1337,6 +1338,33 @@
       "sandiTerlaluSering": "Terlalu banyak percobaan. Tunggu 15 menit lalu coba lagi.",
       "sesiHabis": "Sesi Anda sudah berakhir. Silakan masuk lagi.",
       "sandiTidakSah": "Kata sandi baru tidak bisa dipakai. Pakai huruf, angka, atau simbol, minimal 6 karakter, dan berbeda dari yang lama."
+    },
+    "lupaSandi": {
+      "mintaJudul": "Lupa kata sandi",
+      "mintaSub": "Masukkan email akun Anda. Kami kirim tautan untuk membuat kata sandi baru.",
+      "kirimTautan": "Kirim tautan",
+      "terkirim": "Kalau email itu terdaftar, tautan sudah kami kirim.",
+      "terkirimKet": "Buka email dalam 30 menit dan ikuti tautannya. Tidak ada? Periksa folder Spam atau Promosi.",
+      "keMasuk": "Ke halaman Masuk",
+      "aturJudul": "Buat kata sandi baru",
+      "aturSub": "Kata sandi baru dipakai untuk masuk berikutnya.",
+      "sandiBaru": "Kata sandi baru",
+      "sandiUlang": "Ulangi kata sandi baru",
+      "sandiBeda": "Kata sandi baru dan ulangannya tidak sama.",
+      "simpan": "Simpan kata sandi baru",
+      "berhasil": "Kata sandi sudah diganti. Silakan masuk dengan kata sandi baru. Perangkat lain yang sedang masuk tetap masuk sampai Anda menekan Keluar di sana.",
+      "mintaLagi": "Minta tautan baru",
+      "galat": {
+        "INPUT_TIDAK_VALID": "Periksa lagi alamat email Anda.",
+        "TERLALU_SERING": "Terlalu banyak percobaan. Tunggu 15 menit lalu coba lagi.",
+        "TAUTAN_TIDAK_BERLAKU": "Tautan ini sudah tidak berlaku (lewat 30 menit atau sudah dipakai). Minta tautan baru.",
+        "LAYANAN_TIDAK_TERSEDIA": "Pengiriman email sedang tidak tersedia. Coba lagi nanti."
+      },
+      "email": {
+        "subjek": "Buat kata sandi baru — Sepakat Dulu",
+        "isi": "Halo,\n\nAda permintaan untuk membuat kata sandi baru bagi akun Sepakat Dulu dengan email ini.\nBuka tautan berikut dalam {m} menit:\n\n{tautan}\n\nKalau Anda tidak memintanya, abaikan email ini. Kata sandi Anda tidak berubah.\n\nSepakat Dulu"
+      },
+      "sandiPendek": "Kata sandi baru minimal 6 karakter, bukan spasi saja, dan tanpa karakter khusus seperti tab atau baris baru."
     }
   }
 }

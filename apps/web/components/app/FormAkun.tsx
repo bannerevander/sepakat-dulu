@@ -120,6 +120,11 @@ export function FormAkun({ mode }: { mode: "masuk" | "daftar" }) {
               </button>
             </div>
           </Bidang>
+          {!daftar && (
+            <Link href="/lupa-sandi" className="-my-3 inline-flex min-h-11 items-center justify-self-end px-1 text-[14px] font-semibold text-primary underline-offset-2 hover:underline">
+              {t.lupaSandi}
+            </Link>
+          )}
           <p id="a-galat" role="alert" className="text-[14px] font-semibold text-kurang empty:hidden">{galat}</p>
           <button type="submit" disabled={sibuk || !siap} className={tombolUtama}>
             {sibuk ? t.memproses : daftar ? t.daftar : t.masuk}

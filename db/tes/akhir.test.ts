@@ -4,6 +4,7 @@ import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { salinContoh } from "../../apps/web/server/akun/contoh";
 import { gantiSandi, gantiSandiSkema, hapusAkun } from "../../apps/web/server/akun/data-pribadi";
 import { cocokSandi, hashSandi } from "../../apps/web/server/akun/sandi";
+import { aturUlangSandi, buatTokenReset } from "../../apps/web/server/akun/reset-sandi";
 import { bacaPeringatan } from "../../apps/web/server/data/peringatan";
 import { catatRealisasi } from "../../apps/web/server/data/realisasi";
 
@@ -67,6 +68,30 @@ it("skema ganti sandi: tolak sandi baru spasi saja, berkarakter kontrol, atau sa
     expect(gantiSandiSkema.safeParse({ sandiLama: "rahasia123", sandiBaru }).success).toBe(false);
   }
   expect(gantiSandiSkema.safeParse({ sandiLama: "rahasia123", sandiBaru: "baru 12345" }).success).toBe(true);
+});
+
+it("lupa kata sandi: token hanya untuk email terdaftar, tersimpan sebagai hash, sekali pakai, kedaluwarsa ditolak", async () => {
+  const u = await umkmContoh();
+  expect(await buatTokenReset(sql, "tidak-ada-" + randomUUID() + "@contoh.test")).toBeNull();
+  const lama = await buatTokenReset(sql, u.email);
+  const token = await buatTokenReset(sql, u.email);
+  expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+  const simpan = await sql<{ token_hash: string }[]>`select token_hash from reset_sandi where akun_id = ${u.akun}`;
+  expect(simpan).toHaveLength(1); // token yang lebih dulu dibatalkan
+  expect(simpan[0].token_hash).not.toContain(token!);
+  expect(await gagal(aturUlangSandi(sql, lama!, "baru12345"))).toBe("TAUTAN_TIDAK_BERLAKU");
+  // Dua pemakaian serentak dengan token yang sama → tepat satu berhasil.
+  const hasil = await Promise.all([aturUlangSandi(sql, token!, "satu12345"), aturUlangSandi(sql, token!, "dua12345")].map(gagal));
+  expect(hasil.sort()).toEqual(["TAUTAN_TIDAK_BERLAKU", "lolos"]);
+  const [a] = await sql<{ sandi_hash: string }[]>`select sandi_hash from akun where id = ${u.akun}`;
+  const sandi = (await cocokSandi("satu12345", a.sandi_hash)) ? "satu12345" : "dua12345";
+  expect(await cocokSandi(sandi, a.sandi_hash)).toBe(true);
+  expect(await cocokSandi("rahasia123", a.sandi_hash)).toBe(false);
+  const basi = await buatTokenReset(sql, u.email);
+  await sql`update reset_sandi set kedaluwarsa = now() - interval '1 minute' where akun_id = ${u.akun}`;
+  expect(await gagal(aturUlangSandi(sql, basi!, "tiga12345"))).toBe("TAUTAN_TIDAK_BERLAKU");
+  await hapusAkun(sql, u.akun, u.email, sandi);
+  expect(await sql`select 1 from reset_sandi where akun_id = ${u.akun}`).toHaveLength(0);
 });
 
 it("hapus akun pembeli: nomor WhatsApp di permintaan yang sudah dicatat bengkel ikut dihapus (UU PDP)", async () => {
