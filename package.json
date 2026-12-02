@@ -4,6 +4,7 @@
   "packageManager": "pnpm@12.9.1",
   "scripts": {
     "dev": "pnpm --filter web dev",
+    "db:siapkan": "node --env-file=apps/web/.env.local db/siapkan.mjs",
     "build": "pnpm --filter web build",
     "typecheck": "pnpm -r --if-present typecheck",
     "lint": "pnpm -r --if-present lint",

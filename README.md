@@ -104,23 +104,50 @@ e2e/               Uji end-to-end Playwright (UMKM + pembeli)
 
 ## Menjalankan secara lokal
 
-Kebutuhan: Node.js 24, pnpm 12, dan PostgreSQL 17.
+Cara tercepat untuk mencoba adalah membuka [sepakat-dulu.vercel.app](https://sepakat-dulu.vercel.app). Untuk menjalankannya di komputer sendiri:
 
-```bash
-pnpm install
-cp apps/web/.env.example apps/web/.env.local   # lalu isi nilainya
-pnpm dev                                        # http://localhost:3000
-```
+**Kebutuhan:** Node.js 24, pnpm 12 (`corepack enable` lalu `corepack prepare pnpm@12.9.1 --activate`), dan PostgreSQL 17 kosong. Database bisa berupa PostgreSQL lokal atau proyek Supabase gratis.
 
-Variabel lingkungan (lihat [`apps/web/.env.example`](apps/web/.env.example)):
+1. **Unduh kode dan pasang dependensi**
 
-| Variabel | Fungsi |
-| --- | --- |
-| `DATABASE_URL` | Koneksi PostgreSQL (Supabase transaction pooler, port 6543) |
-| `RATE_LIMIT_SECRET` | Rahasia acak ≥ 32 byte untuk tanda sesi dan batas laju |
-| `BUKTI_SECRET` | Opsional, kunci pembungkus Bukti Sepakat |
-| `EMAIL_PENGIRIM`, `EMAIL_SANDI_APLIKASI` | Opsional, Gmail dan sandi aplikasinya untuk email atur ulang kata sandi |
-| `NEXT_PUBLIC_SITE_URL` | Opsional, alamat publik untuk tautan di email |
+   ```bash
+   git clone https://github.com/bannerevander/sepakat-dulu.git
+   cd sepakat-dulu
+   pnpm install
+   ```
+
+2. **Isi variabel lingkungan.** Salin `apps/web/.env.example` menjadi `apps/web/.env.local`, lalu isi minimal dua nilai berikut:
+
+   ```bash
+   DATABASE_URL=postgres://postgres:katasandi@127.0.0.1:5432/sepakat
+   RATE_LIMIT_SECRET=<hasil perintah: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))">
+   ```
+
+3. **Siapkan database.** Perintah ini membuat seluruh tabel (migrasi `db/migrations` berurutan) dan mengisi bengkel contoh:
+
+   ```bash
+   pnpm db:siapkan
+   ```
+
+4. **Jalankan website**
+
+   ```bash
+   pnpm dev          # mode pengembangan: http://localhost:3000
+   # atau mode produksi:
+   pnpm build && pnpm --filter web start
+   ```
+
+5. Buka `http://localhost:3000`, klik **Daftar**, lalu buat akun **UMKM** atau **Pembeli**. Bengkel contoh langsung bisa dicari di halaman **Cari bengkel**.
+
+**Variabel lingkungan** (lihat [`apps/web/.env.example`](apps/web/.env.example)):
+
+| Variabel | Wajib | Fungsi |
+| --- | --- | --- |
+| `DATABASE_URL` | Ya | Koneksi PostgreSQL. Di Supabase pakai *transaction pooler* (port 6543). |
+| `RATE_LIMIT_SECRET` | Ya | Rahasia acak ≥ 32 byte untuk tanda sesi dan batas laju. |
+| `BUKTI_SECRET` | Tidak | Kunci pembungkus Bukti Sepakat. Bila kosong, diturunkan dari `RATE_LIMIT_SECRET`. |
+| `EMAIL_PENGIRIM`, `EMAIL_SANDI_APLIKASI` | Tidak | Gmail dan sandi aplikasinya untuk email atur ulang kata sandi. Bila kosong, email tidak dikirim. |
+| `NEXT_PUBLIC_SITE_URL` | Tidak | Alamat publik untuk tautan di email. |
 
 Rahasia hanya disimpan di variabel lingkungan dan tidak pernah di repositori.
 
