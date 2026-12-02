@@ -20,7 +20,7 @@ const bricolage = localFont({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://sepakat-dulu.vercel.app"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://sepakat-dulu.vercel.app"),
   title: { default: id.meta.judul, template: `%s · ${id.meta.nama}` },
   description: id.meta.deskripsi,
   applicationName: id.meta.nama,
