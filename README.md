@@ -119,7 +119,7 @@ Cara tercepat untuk mencoba adalah membuka [sepakat-dulu.vercel.app](https://sep
 2. **Isi variabel lingkungan.** Salin `apps/web/.env.example` menjadi `apps/web/.env.local`, lalu isi minimal dua nilai berikut:
 
    ```bash
-   DATABASE_URL=postgres://postgres:katasandi@127.0.0.1:5432/sepakat
+   DATABASE_URL=postgres://postgres:<kata-sandi-postgres-anda>@localhost:5432/sepakat
    RATE_LIMIT_SECRET=<hasil perintah: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))">
    ```
 
